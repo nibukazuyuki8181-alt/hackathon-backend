@@ -1,0 +1,39 @@
+package handler
+
+import (
+	"context"
+	"net/http"
+	"strings"
+
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
+)
+
+type identityKey struct{}
+
+var errUnauthorized = domain.NewError(domain.KindUnauthorized, "unauthorized", "ログインしてください")
+
+// requireAuth は、Authorization: Bearer <Firebase の IDトークン> を検証し、
+// ログインした人を context に入れる。検証できなければ 401 を返す。
+func requireAuth(v domain.AuthVerifier) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+			if !ok || strings.TrimSpace(token) == "" {
+				writeError(w, r, errUnauthorized)
+				return
+			}
+			id, err := v.VerifyIDToken(r.Context(), strings.TrimSpace(token))
+			if err != nil || id.FirebaseUID == "" {
+				writeError(w, r, errUnauthorized)
+				return
+			}
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), identityKey{}, id)))
+		})
+	}
+}
+
+// identityFrom は、requireAuth が入れたログイン中の人を取り出す。
+func identityFrom(ctx context.Context) domain.AuthIdentity {
+	id, _ := ctx.Value(identityKey{}).(domain.AuthIdentity)
+	return id
+}

@@ -1,0 +1,19 @@
+# ローカル開発用の MySQL。起動: docker compose up -d db
+# パスワードはローカル専用の値（本番は Secret Manager）。
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: local
+      MYSQL_DATABASE: hackathon
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci --default-time-zone=+00:00
+    ports:
+      - "3306:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-plocal"]
+      interval: 3s
+      retries: 30
+volumes:
+  db-data:

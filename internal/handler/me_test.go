@@ -1,0 +1,102 @@
+package handler
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/usecase"
+)
+
+// fakeVerifier は "token-<uid>" を正しいトークンとして扱う。
+type fakeVerifier struct{}
+
+func (fakeVerifier) VerifyIDToken(_ context.Context, token string) (domain.AuthIdentity, error) {
+	uid, ok := strings.CutPrefix(token, "token-")
+	if !ok {
+		return domain.AuthIdentity{}, errors.New("invalid token")
+	}
+	return domain.AuthIdentity{FirebaseUID: uid, Email: uid + "@example.com"}, nil
+}
+
+type memUsers struct{ m map[string]domain.User }
+
+func (f *memUsers) FindByFirebaseUID(_ context.Context, uid string) (domain.User, error) {
+	u, ok := f.m[uid]
+	if !ok {
+		return domain.User{}, domain.ErrNotFound
+	}
+	return u, nil
+}
+
+func (f *memUsers) Create(_ context.Context, u domain.User) (domain.User, error) {
+	u.ID = uint64(len(f.m) + 1)
+	f.m[u.FirebaseUID] = u
+	return u, nil
+}
+
+func newTestRouter() http.Handler {
+	return NewRouter(Deps{
+		Auth:  fakeVerifier{},
+		Users: usecase.NewUserUsecase(&memUsers{m: map[string]domain.User{}}, nil),
+	})
+}
+
+func do(h http.Handler, method, path, token, body string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestMe_RequiresLogin(t *testing.T) {
+	h := newTestRouter()
+	for _, token := range []string{"", "broken"} {
+		rec := do(h, http.MethodGet, "/me", token, "")
+		if rec.Code != http.StatusUnauthorized {
+			t.Errorf("token %q: status = %d, want 401", token, rec.Code)
+		}
+	}
+}
+
+func TestMe_RegisterThenGet(t *testing.T) {
+	h := newTestRouter()
+
+	if rec := do(h, http.MethodGet, "/me", "token-u1", ""); rec.Code != http.StatusNotFound {
+		t.Fatalf("before register: status = %d, want 404", rec.Code)
+	}
+	rec := do(h, http.MethodPost, "/me", "token-u1", `{"display_name":"たろう"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("register: status = %d body=%s", rec.Code, rec.Body)
+	}
+	rec = do(h, http.MethodGet, "/me", "token-u1", "")
+	var me meResponse
+	if err := json.NewDecoder(rec.Body).Decode(&me); err != nil || rec.Code != http.StatusOK {
+		t.Fatalf("get: %d %v", rec.Code, err)
+	}
+	if me.DisplayName != "たろう" || me.Email != "u1@example.com" || me.Role != "user" {
+		t.Errorf("me = %+v", me)
+	}
+}
+
+func TestMe_RegisterValidation(t *testing.T) {
+	h := newTestRouter()
+	for _, body := range []string{`{"display_name":""}`, `not json`, `{"display_name":"a","role":"admin"}`} {
+		rec := do(h, http.MethodPost, "/me", "token-u1", body)
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("body %s: status = %d, want 400", body, rec.Code)
+		}
+		var e errorBody
+		if err := json.NewDecoder(rec.Body).Decode(&e); err != nil || e.Message == "" {
+			t.Errorf("body %s: error body = %+v %v", body, e, err)
+		}
+	}
+}
