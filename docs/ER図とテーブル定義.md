@@ -65,7 +65,6 @@ erDiagram
 | description | TEXT | ○ | 出品者の自由記述 |
 | min_price | INT UNSIGNED | ○ | 🔒 これ以上なら売る。NULL は空欄（交渉係はできるだけ高く売る方針で相談し、最後に出品者が金額を確認して決める。12/2 決定） |
 | negotiation_style | ENUM('quick','balanced','firm') | × | 既定 balanced。🔒（相手側に渡さない） |
-| agent_name | VARCHAR(12) | ○ | 🔒 この商品のエージェントの名前（12/2 追加）。持ち主の画面にだけ出し、Gemini のプロンプトには入れない |
 | status | ENUM('active','negotiating','sold','deleted') | × | |
 | accept_offers | BOOLEAN | × | 売却の打診を受けるか |
 | version | INT UNSIGNED | × | 楽観ロック用 |
