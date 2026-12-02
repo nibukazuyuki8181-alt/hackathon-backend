@@ -41,9 +41,6 @@ func (m *memItems) Update(_ context.Context, id uint64, version uint32, ch domai
 	if ch.AcceptOffers != nil {
 		d.AcceptOffers = *ch.AcceptOffers
 	}
-	if ch.AgentName != nil {
-		d.AgentName = *ch.AgentName
-	}
 	d.Version++
 	m.rows[id] = d
 	if rematch {
@@ -186,35 +183,5 @@ func TestItem_PriceIsOptional(t *testing.T) {
 	d, err = uc.Update(context.Background(), owner, d.ID, UpdateItemInput{MinPrice: price(0)})
 	if err != nil || d.MinPrice != nil {
 		t.Errorf("clear price = %v, %v", d.MinPrice, err)
-	}
-}
-
-func TestItem_AgentName(t *testing.T) {
-	uc, items, imgs := setupItems(t, 0)
-	owner := domain.User{ID: 1}
-	img, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: 1, Kind: domain.ImageMain})
-	d, err := uc.Create(context.Background(), owner, validInput(img.ID))
-	if err != nil || d.AgentName == "" {
-		t.Fatalf("default name = %q, %v", d.AgentName, err)
-	}
-	in := validInput(img.ID)
-	in.AgentName = "http://evil"
-	if _, err := uc.Create(context.Background(), owner, in); kindOf(err) != domain.KindBadRequest {
-		t.Errorf("bad name: %v", err)
-	}
-
-	// 交渉中・売却後でも名前は変えられる
-	for _, st := range []domain.ItemStatus{domain.ItemNegotiating, domain.ItemSold} {
-		row := items.rows[d.ID]
-		row.Status = st
-		items.rows[d.ID] = row
-		name := "ポチ"
-		if _, err := uc.Update(context.Background(), owner, d.ID, UpdateItemInput{AgentName: &name}); err != nil {
-			t.Errorf("%s rename: %v", st, err)
-		}
-	}
-	off := false
-	if _, err := uc.Update(context.Background(), owner, d.ID, UpdateItemInput{AcceptOffers: &off}); kindOf(err) != domain.KindConflict {
-		t.Errorf("sold stop offers: %v", err)
 	}
 }
