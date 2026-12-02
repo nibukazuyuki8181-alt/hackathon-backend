@@ -1,0 +1,726 @@
+openapi: 3.1.0
+info:
+  title: 交渉型フリマアプリ API
+  version: 0.1.0
+  description: |
+    hackathon-backend の API。FE の型はこのファイルから openapi-typescript で生成する。
+    非公開の情報（min_price、max_price、original_text、negotiation_style、人の指示）は本人向けのスキーマにだけ含める。
+    金額はすべて円の整数。
+servers:
+  - url: https://{service}.run.app
+    variables:
+      service:
+        default: hackathon-backend
+security:
+  - firebase: []
+
+tags:
+  - name: M1 認証
+  - name: M2 出品
+  - name: M5 読み取り
+  - name: M3 購入
+  - name: M4 DM
+  - name: X1 探しもの
+  - name: X3 交渉
+  - name: X4 ホームとお知らせ
+  - name: A2 商品からのお願い
+  - name: 管理
+  - name: 内部
+
+paths:
+  /me:
+    get:
+      tags: [M1 認証]
+      summary: 自分の情報
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Me" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [M1 認証]
+      summary: 初回ログイン時に users を作る（あれば何もしない）
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [display_name]
+              properties:
+                display_name: { type: string, maxLength: 50 }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Me" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /categories:
+    get:
+      tags: [M2 出品]
+      summary: カテゴリと項目の一覧
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Category" } }
+
+  /items/images:
+    post:
+      tags: [M2 出品]
+      summary: 写真をアップロードする（位置情報などのメタデータは削除して保存）
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, kind]
+              properties:
+                file: { type: string, format: binary }
+                kind: { $ref: "#/components/schemas/ImageKind" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  image_id: { type: string, description: アップロード済み画像の一時ID }
+                  url: { type: string, description: 署名付きURL }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /items/analyze:
+    post:
+      tags: [M5 読み取り]
+      summary: 写真と説明文から項目を読み取る（Gemini）
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [image_ids]
+              properties:
+                image_ids: { type: array, items: { type: string }, minItems: 1, maxItems: 4 }
+                description: { type: string, maxLength: 2000 }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AnalyzeResult" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /items:
+    post:
+      tags: [M2 出品]
+      summary: 出品する（一般には公開しない）
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ItemCreate" }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/OwnItem" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /me/items:
+    get:
+      tags: [M2 出品]
+      summary: 出品した商品の一覧
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/OwnItemSummary" } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /items/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [M2 出品]
+      summary: 出品した商品の詳細（出品者本人のみ）
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/OwnItem" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [M2 出品]
+      summary: 項目・金額・交渉の進め方・売却の打診の停止/再開を変える
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ItemUpdate" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/OwnItem" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [M2 出品]
+      summary: 削除する（交渉中なら取り消す）
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /items/{id}/requests:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [A2 商品からのお願い]
+      summary: その商品から持ち主へのお願い（未対応のもの）
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/ItemRequest" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /items/{id}/requests/{rid}/resolve:
+    parameters:
+      - { $ref: "#/components/parameters/Id" }
+      - { name: rid, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [A2 商品からのお願い]
+      summary: お願いに対応した、または見送る
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resolution]
+              properties:
+                resolution: { type: string, enum: [done, skipped] }
+      responses:
+        "204": { description: OK }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /intents/parse:
+    post:
+      tags: [X1 探しもの]
+      summary: 欲しいものの文章を条件に変換する（Gemini）
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, maxLength: 1000 }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/IntentConditions" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+
+  /intents:
+    post:
+      tags: [X1 探しもの]
+      summary: 探しものを追加する
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IntentCreate" }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/OwnIntent" } } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /me/intents:
+    get:
+      tags: [X1 探しもの]
+      summary: 探しものの一覧
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/OwnIntent" } }
+
+  /intents/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    patch:
+      tags: [X1 探しもの]
+      summary: 条件・金額・交渉の進め方・停止/再開を変える
+      requestBody:
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IntentUpdate" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/OwnIntent" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [X1 探しもの]
+      summary: 削除する
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /negotiations/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [X3 交渉]
+      summary: 交渉の経過（当事者のみ。金額の推移だけ）
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/NegotiationProgress" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /negotiations/{id}/review:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [M3 購入]
+      summary: 取引内容の確認（合意した内容と未確認の項目）
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/NegotiationReview" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /negotiations/{id}/approve:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [M3 購入]
+      summary: 承認する。2人目の承認で購入が確定する
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [agreed_price]
+              properties:
+                agreed_price: { type: integer, description: 画面に表示していた金額。変わっていたら 409 }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/NegotiationReview" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /negotiations/{id}/decline:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [M3 購入]
+      summary: 見送る（不成立にして、出品と探しものを募集中に戻す）
+      responses:
+        "204": { description: OK }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /negotiations/{id}/redo:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [X3 交渉]
+      summary: 条件を変えて交渉し直す（各側1回まで。承認は取り消し）
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                target_price: { type: integer, description: 任意。本人の上限の範囲内でないと 400 }
+                note: { type: string, maxLength: 500, description: 伝えたいこと。本人側のエージェントにだけ渡す }
+      responses:
+        "202": { description: 受け付けた }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /me/orders:
+    get:
+      tags: [M3 購入]
+      summary: 購入した商品・売れた商品
+      parameters:
+        - { name: side, in: query, schema: { type: string, enum: [buy, sell] } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Order" } }
+
+  /orders/{id}/ship:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [M3 購入]
+      summary: 発送した（出品者のみ）
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Order" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /conversations:
+    get:
+      tags: [M4 DM]
+      summary: メッセージ一覧
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Conversation" } }
+
+  /conversations/{id}/messages:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [M4 DM]
+      summary: メッセージ（当事者のみ）
+      parameters:
+        - { name: after_id, in: query, schema: { type: integer }, description: これより新しいものだけ（ポーリング用） }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Message" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [M4 DM]
+      summary: メッセージを送る
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: { type: string, minLength: 1, maxLength: 1000 }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Message" } } } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /home:
+    get:
+      tags: [X4 ホームとお知らせ]
+      summary: 自分の取引を状態別に（定期更新のついでに関係する jobs を1つ進める）
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Home" } } } }
+
+  /notifications:
+    get:
+      tags: [X4 ホームとお知らせ]
+      summary: お知らせ
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Notification" } }
+
+  /notifications/read:
+    post:
+      tags: [X4 ホームとお知らせ]
+      summary: 既読にする
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids: { type: array, items: { type: integer }, description: 省略時はすべて }
+      responses:
+        "204": { description: OK }
+
+  /admin/seed:
+    post:
+      tags: [管理]
+      summary: デモデータを入れ直す（admin のみ）
+      responses:
+        "204": { description: OK }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /admin/negotiations/{id}/expire:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [管理]
+      summary: デモ用に期限切れを起こす（admin のみ）
+      responses:
+        "204": { description: OK }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /internal/tick:
+    post:
+      tags: [内部]
+      summary: jobs を処理する（Cloud Scheduler から1分ごと）
+      security:
+        - schedulerOidc: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  processed: { type: integer }
+                  remaining: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+components:
+  securitySchemes:
+    firebase:
+      type: http
+      scheme: bearer
+      bearerFormat: Firebase ID token
+    schedulerOidc:
+      type: http
+      scheme: bearer
+      bearerFormat: Google OIDC token（Cloud Scheduler のサービスアカウント）
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+
+  responses:
+    BadRequest: { description: 入力が正しくない, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Unauthorized: { description: ログインしていない, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Forbidden: { description: 権限がない（本人・当事者以外）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    NotFound: { description: 見つからない, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+    Conflict: { description: 状態が変わっていて実行できない（売れた、期限切れ、二重購入など）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, examples: [already_sold, expired, redo_limit, price_out_of_range, daily_limit] }
+        message: { type: string, description: 画面にそのまま出せる日本語 }
+
+    Me:
+      type: object
+      properties:
+        id: { type: integer }
+        display_name: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [user, admin] }
+        is_demo: { type: boolean }
+
+    Category:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        attribute_keys: { type: array, items: { type: string } }
+        prompt_label_photo: { type: boolean }
+
+    ImageKind: { type: string, enum: [main, label, damage, accessory] }
+    Condition: { type: string, enum: [new, like_new, good, fair, poor, bad] }
+    NegotiationStyle: { type: string, enum: [quick, balanced, firm] }
+    VerificationStatus: { type: string, enum: [unknown, inferred, observed, user_confirmed] }
+
+    Attribute:
+      type: object
+      required: [key, verification_status]
+      properties:
+        key: { type: string }
+        value: { type: [string, "null"] }
+        verification_status: { $ref: "#/components/schemas/VerificationStatus" }
+        source: { type: [string, "null"], enum: [photo, description, user, null] }
+
+    AnalyzeResult:
+      type: object
+      properties:
+        category_id: { type: integer }
+        name: { type: string }
+        condition: { $ref: "#/components/schemas/Condition" }
+        attributes: { type: array, items: { $ref: "#/components/schemas/Attribute" } }
+        multiple_items: { type: boolean, description: 写真に商品が複数写っている }
+        prohibited: { type: boolean, description: 出品禁止の商品 }
+        missing_keys: { type: array, items: { type: string }, description: 撮影・入力を促す項目 }
+
+    ItemCreate:
+      type: object
+      required: [image_ids, category_id, name, condition, min_price]
+      properties:
+        image_ids: { type: array, items: { type: string }, minItems: 1, maxItems: 4 }
+        category_id: { type: integer }
+        name: { type: string, maxLength: 100 }
+        condition: { $ref: "#/components/schemas/Condition" }
+        description: { type: string, maxLength: 2000 }
+        attributes: { type: array, items: { $ref: "#/components/schemas/Attribute" } }
+        min_price: { type: integer, minimum: 300 }
+        negotiation_style: { $ref: "#/components/schemas/NegotiationStyle" }
+
+    ItemUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        condition: { $ref: "#/components/schemas/Condition" }
+        description: { type: string }
+        attributes: { type: array, items: { $ref: "#/components/schemas/Attribute" } }
+        min_price: { type: integer, minimum: 300 }
+        negotiation_style: { $ref: "#/components/schemas/NegotiationStyle" }
+        accept_offers: { type: boolean }
+
+    OwnItemSummary:
+      type: object
+      description: 出品者本人向け
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        image_url: { type: string }
+        status: { type: string, enum: [active, negotiating, sold] }
+        accept_offers: { type: boolean }
+        status_text: { type: string, description: 商品を主語にした状態の文（例 この商品の買い手を探しています） }
+        has_request: { type: boolean, description: 商品からのお願いがある（A2） }
+
+    OwnItem:
+      allOf:
+        - $ref: "#/components/schemas/OwnItemSummary"
+        - type: object
+          properties:
+            category_id: { type: integer }
+            condition: { $ref: "#/components/schemas/Condition" }
+            description: { type: string }
+            images: { type: array, items: { type: object, properties: { kind: { $ref: "#/components/schemas/ImageKind" }, url: { type: string } } } }
+            attributes: { type: array, items: { $ref: "#/components/schemas/Attribute" } }
+            min_price: { type: integer, description: 🔒 本人のみ }
+            negotiation_style: { $ref: "#/components/schemas/NegotiationStyle" }
+            negotiation_id: { type: [integer, "null"] }
+
+    ItemRequest:
+      type: object
+      properties:
+        id: { type: integer }
+        text: { type: string, examples: ["型番の写真があると、もっと高く売れそうです。追加しますか？"] }
+        keys: { type: array, items: { type: string } }
+        image_kind: { $ref: "#/components/schemas/ImageKind" }
+
+    IntentConditions:
+      type: object
+      properties:
+        category_id: { type: integer }
+        required_attributes: { type: object, additionalProperties: true }
+        preferred_attributes: { type: object, additionalProperties: true }
+        desired_condition: { $ref: "#/components/schemas/Condition" }
+        summary_text: { type: string, description: 条件を1行にまとめた表示用の文 }
+
+    IntentCreate:
+      allOf:
+        - $ref: "#/components/schemas/IntentConditions"
+        - type: object
+          required: [text, category_id, max_price]
+          properties:
+            text: { type: string, maxLength: 1000 }
+            max_price: { type: integer, minimum: 300 }
+            negotiation_style: { $ref: "#/components/schemas/NegotiationStyle" }
+
+    IntentUpdate:
+      type: object
+      properties:
+        required_attributes: { type: object, additionalProperties: true }
+        preferred_attributes: { type: object, additionalProperties: true }
+        desired_condition: { $ref: "#/components/schemas/Condition" }
+        max_price: { type: integer }
+        negotiation_style: { $ref: "#/components/schemas/NegotiationStyle" }
+        paused: { type: boolean }
+
+    OwnIntent:
+      type: object
+      description: 本人向け
+      properties:
+        id: { type: integer }
+        original_text: { type: string, description: 🔒 本人のみ }
+        conditions: { $ref: "#/components/schemas/IntentConditions" }
+        max_price: { type: integer, description: 🔒 本人のみ }
+        negotiation_style: { $ref: "#/components/schemas/NegotiationStyle" }
+        status: { type: string, enum: [active, negotiating, paused, fulfilled] }
+        status_text: { type: string }
+        negotiation_id: { type: [integer, "null"] }
+
+    NegotiationProgress:
+      type: object
+      description: 相手の非公開金額・指示・発言は含めない
+      properties:
+        id: { type: integer }
+        status: { type: string, enum: [running, agreed, failed, completed, declined, expired, cancelled] }
+        my_side: { type: string, enum: [buyer, seller] }
+        item_name: { type: string }
+        image_url: { type: string }
+        agreed_price: { type: [integer, "null"] }
+        offers:
+          type: array
+          description: 金額の推移
+          items:
+            type: object
+            properties:
+              by: { type: string, enum: [me, other] }
+              action: { type: string, enum: [offer, counteroffer, accept, reject] }
+              price: { type: [integer, "null"] }
+
+    NegotiationReview:
+      type: object
+      properties:
+        id: { type: integer }
+        my_side: { type: string, enum: [buyer, seller] }
+        item_name: { type: string }
+        image_url: { type: string }
+        agreed_price: { type: integer }
+        shipping: { type: string, examples: [出品者負担] }
+        attributes: { type: array, items: { $ref: "#/components/schemas/Attribute" } }
+        unconfirmed_notes: { type: array, items: { type: string }, description: 注意（未確認の項目） }
+        expires_at: { type: string, format: date-time }
+        approved_by_me: { type: boolean }
+        approved_by_other: { type: boolean }
+        can_redo: { type: boolean }
+        counterpart_name: { type: [string, "null"], description: 確認を依頼する段階で初めて見せる }
+
+    Order:
+      type: object
+      properties:
+        id: { type: integer }
+        side: { type: string, enum: [buy, sell] }
+        item_name: { type: string }
+        image_url: { type: string }
+        price: { type: integer }
+        status: { type: string, enum: [awaiting_shipment, shipped] }
+        conversation_id: { type: integer }
+        created_at: { type: string, format: date-time }
+
+    Conversation:
+      type: object
+      properties:
+        id: { type: integer }
+        order_id: { type: integer }
+        counterpart_name: { type: string }
+        item_name: { type: string }
+        image_url: { type: string }
+        last_message: { type: [string, "null"] }
+        updated_at: { type: string, format: date-time }
+
+    Message:
+      type: object
+      properties:
+        id: { type: integer }
+        mine: { type: boolean }
+        body: { type: string }
+        created_at: { type: string, format: date-time }
+
+    HomeEntry:
+      type: object
+      properties:
+        kind: { type: string, enum: [negotiation, order] }
+        id: { type: integer }
+        side: { type: string, enum: [buy, sell] }
+        item_name: { type: string }
+        image_url: { type: string }
+        price: { type: [integer, "null"] }
+        status_text: { type: string }
+
+    Home:
+      type: object
+      properties:
+        needs_review: { type: array, items: { $ref: "#/components/schemas/HomeEntry" } }
+        negotiating: { type: array, items: { $ref: "#/components/schemas/HomeEntry" } }
+        awaiting_shipment: { type: array, items: { $ref: "#/components/schemas/HomeEntry" } }
+        unread_notifications: { type: integer }
+
+    Notification:
+      type: object
+      properties:
+        id: { type: integer }
+        type: { type: string, enum: [buyer_found, agreed, redo_requested, completed, failed, expired, shipped, item_request] }
+        text: { type: string }
+        link: { type: string, description: 開く画面（例 /negotiations/12/review） }
+        read: { type: boolean }
+        created_at: { type: string, format: date-time }
