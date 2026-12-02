@@ -1,0 +1,231 @@
+# ER図とテーブル定義（MySQL 8.0）
+
+- 文字コードは utf8mb4。ID は `BIGINT UNSIGNED AUTO_INCREMENT`、金額は円の整数 `INT UNSIGNED`、日時は `DATETIME(3)`（UTC）
+- テーブルの変更はマイグレーション（golang-migrate）で行う。後から足す列は NULL を許す
+- 🔒 は**本人向けのAPIにしか返さない列**。相手側のエージェントのプロンプトにも入れない
+
+## ER図
+
+```mermaid
+erDiagram
+    users ||--o{ items : "出品する"
+    users ||--o{ purchase_intents : "探す"
+    categories ||--o{ items : ""
+    categories ||--o{ purchase_intents : ""
+    items ||--o{ item_images : ""
+    items ||--o{ item_attributes : ""
+    items ||--o{ item_notes : "A2"
+    item_images ||--o{ item_attributes : "読み取り元"
+    items ||--o{ matches : ""
+    purchase_intents ||--o{ matches : ""
+    matches ||--o| negotiations : ""
+    negotiations ||--o{ negotiation_messages : ""
+    negotiations ||--o| orders : "成立"
+    items ||--o| orders : ""
+    orders ||--|| conversations : ""
+    conversations ||--o{ messages : ""
+    users ||--o{ notifications : ""
+    jobs }o..o{ negotiations : "ref_id"
+```
+
+## テーブル定義
+
+### users
+
+| 列 | 型 | NULL | 備考 |
+| --- | --- | --- | --- |
+| id | BIGINT UNSIGNED | × | PK |
+| firebase_uid | VARCHAR(128) | × | UNIQUE |
+| email | VARCHAR(255) | × | 🔒 |
+| display_name | VARCHAR(50) | × | |
+| role | ENUM('user','admin') | × | 既定 user |
+| is_demo | BOOLEAN | × | 既定 false。テスト用アカウント（自動承認、メールを送らない） |
+| created_at | DATETIME(3) | × | |
+
+### categories
+
+| 列 | 型 | NULL | 備考 |
+| --- | --- | --- | --- |
+| id | INT UNSIGNED | × | PK |
+| name | VARCHAR(50) | × | UNIQUE |
+| attribute_keys | JSON | × | カテゴリ固有の項目のキー一覧（例 `["brand","model","max_output_w","ports","capacity_mah"]`） |
+| prompt_label_photo | BOOLEAN | × | 型番ラベルの撮影を促すか |
+
+初期データはマイグレーションで入れる（充電器・モバイルバッテリー、イヤホン・ヘッドホン、カメラ、PC周辺機器、スマートフォン・タブレット、バッグ、その他）。全カテゴリ共通の項目（condition、damage、accessories）はコードの定数。
+
+### items（出品）
+
+| 列 | 型 | NULL | 備考 |
+| --- | --- | --- | --- |
+| id | BIGINT UNSIGNED | × | PK |
+| owner_id | BIGINT UNSIGNED | × | FK users |
+| category_id | INT UNSIGNED | × | FK categories |
+| name | VARCHAR(100) | × | |
+| condition | ENUM('new','like_new','good','fair','poor','bad') | × | 新品・未使用 〜 全体的に状態が悪い |
+| description | TEXT | ○ | 出品者の自由記述 |
+| min_price | INT UNSIGNED | × | 🔒 これ以上なら売る |
+| negotiation_style | ENUM('quick','balanced','firm') | × | 既定 balanced。🔒（相手側に渡さない） |
+| status | ENUM('active','negotiating','sold','deleted') | × | |
+| accept_offers | BOOLEAN | × | 売却の打診を受けるか |
+| version | INT UNSIGNED | × | 楽観ロック用 |
+| created_at / updated_at | DATETIME(3) | × | |
+
+INDEX (status, accept_offers, category_id)、INDEX (owner_id)
+
+### item_images
+
+| 列 | 型 | NULL | 備考 |
+| --- | --- | --- | --- |
+| id | BIGINT UNSIGNED | × | PK |
+| item_id | BIGINT UNSIGNED | × | FK items |
+| object_name | VARCHAR(255) | × | Cloud Storage のオブジェクト名（公開URLは持たない。表示時に署名付きURLを作る） |
+| kind | ENUM('main','label','damage','accessory') | × | |
+| sort_order | TINYINT UNSIGNED | × | |
+
+### item_attributes
+
+| 列 | 型 | NULL | 備考 |
+| --- | --- | --- | --- |
+| id | BIGINT UNSIGNED | × | PK |
+| item_id | BIGINT UNSIGNED | × | FK items |
+| key | VARCHAR(50) | × | 共通項目＋カテゴリの項目 |
+| value | VARCHAR(255) | ○ | 未確認なら NULL |
+| verification_status | ENUM('unknown','inferred','observed','user_confirmed') | × | |
+| source | ENUM('photo','description','user') | ○ | |
+| source_image_id | BIGINT UNSIGNED | ○ | FK item_images |
+| updated_at | DATETIME(3) | × | |
+
+UNIQUE (item_id, key)
+
+### item_notes（A2：商品の記憶と持ち主へのお願い）
+
+| 列 | 型 | NULL | 備考 |
+| --- | --- | --- | --- |
+| id | BIGINT UNSIGNED | × | PK |
+| item_id | BIGINT UNSIGNED | × | FK items |
+| kind | ENUM('negotiation_summary','request') | × | |
+| body | JSON | × | summary: {result, last_offer, reason_keys}、request: {template_id, keys} |
+| negotiation_id | BIGINT UNSIGNED | ○ | FK negotiations |
+| resolved_at | DATETIME(3) | ○ | お願いに対応した／見送った日時 |
+| created_at | DATETIME(3) | × | |
+
+全体が🔒（出品者本人と、その商品のエージェントだけが使う）。INDEX (item_id, kind, resolved_at)
+
+### purchase_intents（探しもの）
+
+| 列 | 型 | NULL | 備考 |
+| --- | --- | --- | --- |
+| id | BIGINT UNSIGNED | × | PK |
+| user_id | BIGINT UNSIGNED | × | FK users |
+| original_text | TEXT | × | 🔒 購入者が書いた文章 |
+| category_id | INT UNSIGNED | × | FK categories |
+| required_attributes | JSON | × | 例 `{"max_output_w":{"gte":65},"ports":{"includes":"USB-C"}}` |
+| preferred_attributes | JSON | × | |
+| desired_condition | ENUM(items.condition と同じ) | × | これ以上の状態 |
+| max_price | INT UNSIGNED | × | 🔒 これ以下なら買う |
+| negotiation_style | ENUM('quick','balanced','firm') | × | 🔒 |
+| status | ENUM('active','negotiating','paused','fulfilled','deleted') | × | |
+| created_at / updated_at | DATETIME(3) | × | |
+
+INDEX (status, category_id)、INDEX (user_id)
+
+### matches
+
+| 列 | 型 | NULL | 備考 |
+| --- | --- | --- | --- |
+| id | BIGINT UNSIGNED | × | PK |
+| item_id | BIGINT UNSIGNED | × | FK items |
+| purchase_intent_id | BIGINT UNSIGNED | × | FK purchase_intents |
+| status | ENUM('match','possible','no_match','no_overlap','closed') | × | closed は不成立で終わった組み合わせ（再マッチングしない） |
+| unconfirmed_keys | JSON | × | |
+| reason | VARCHAR(500) | ○ | Gemini の判定理由（記録用。画面には出さない） |
+| created_at | DATETIME(3) | × | |
+
+UNIQUE (item_id, purchase_intent_id)
+
+### negotiations
+
+| 列 | 型 | NULL | 備考 |
+| --- | --- | --- | --- |
+| id | BIGINT UNSIGNED | × | PK |
+| match_id | BIGINT UNSIGNED | × | FK matches、UNIQUE |
+| item_id / buyer_id / seller_id | BIGINT UNSIGNED | × | FK |
+| status | ENUM('running','agreed','failed','completed','declined','expired','cancelled') | × | |
+| round | TINYINT UNSIGNED | × | 往復数 |
+| max_rounds | TINYINT UNSIGNED | × | 開始時の設定値（やり直しで +2） |
+| next_turn | ENUM('buyer','seller') | ○ | |
+| agreed_price | INT UNSIGNED | ○ | |
+| agreement_reason | VARCHAR(500) | ○ | |
+| buyer_approved_at / seller_approved_at | DATETIME(3) | ○ | |
+| buyer_redo_used / seller_redo_used | BOOLEAN | × | |
+| last_activity_at | DATETIME(3) | × | |
+| expires_at | DATETIME(3) | ○ | agreed のとき last_activity_at + 3日 |
+| created_at | DATETIME(3) | × | |
+
+INDEX (item_id, status)、INDEX (buyer_id, status)、INDEX (seller_id, status)、INDEX (status, expires_at)
+
+### negotiation_messages
+
+| 列 | 型 | NULL | 備考 |
+| --- | --- | --- | --- |
+| id | BIGINT UNSIGNED | × | PK |
+| negotiation_id | BIGINT UNSIGNED | × | FK negotiations |
+| role | ENUM('buyer_agent','seller_agent','buyer_user','seller_user') | × | |
+| action | ENUM('offer','counteroffer','ask','answer','accept','reject','instruct') | × | |
+| price | INT UNSIGNED | ○ | |
+| message | VARCHAR(500) | ○ | 金額を含まない（Go で検証） |
+| reason | VARCHAR(500) | ○ | |
+| prompt_version | VARCHAR(20) | ○ | |
+| created_at | DATETIME(3) | × | |
+
+`*_user` の行（人の指示）は🔒。指示した本人と、その側のエージェントにしか渡さない。
+
+### orders
+
+| 列 | 型 | NULL | 備考 |
+| --- | --- | --- | --- |
+| id | BIGINT UNSIGNED | × | PK |
+| item_id | BIGINT UNSIGNED | × | FK items、**UNIQUE（二重購入の防止）** |
+| buyer_id / seller_id | BIGINT UNSIGNED | × | FK users |
+| price | INT UNSIGNED | × | 合意金額 |
+| negotiation_id | BIGINT UNSIGNED | × | FK negotiations |
+| status | ENUM('awaiting_shipment','shipped') | × | |
+| created_at | DATETIME(3) | × | |
+| shipped_at | DATETIME(3) | ○ | |
+
+### conversations / messages
+
+| テーブル | 列 | 備考 |
+| --- | --- | --- |
+| conversations | id, order_id（UNIQUE, FK orders）, buyer_id, seller_id, created_at | 取引が成立した2人の会話 |
+| messages | id, conversation_id（FK）, sender_id（FK users）, body VARCHAR(1000), created_at | INDEX (conversation_id, created_at) |
+
+### notifications
+
+| 列 | 型 | NULL | 備考 |
+| --- | --- | --- | --- |
+| id | BIGINT UNSIGNED | × | PK |
+| user_id | BIGINT UNSIGNED | × | FK users |
+| type | VARCHAR(40) | × | buyer_found / agreed / redo_requested / completed / failed / expired / shipped / item_request |
+| ref_id | BIGINT UNSIGNED | ○ | 交渉・取引・お願いのID |
+| read_at | DATETIME(3) | ○ | |
+| emailed_at | DATETIME(3) | ○ | 二重送信の防止 |
+| created_at | DATETIME(3) | × | |
+
+INDEX (user_id, read_at)
+
+### jobs
+
+| 列 | 型 | NULL | 備考 |
+| --- | --- | --- | --- |
+| id | BIGINT UNSIGNED | × | PK |
+| type | ENUM('match_item','match_intent','negotiate_turn','expire_negotiation','send_email','summarize_negotiation') | × | summarize は A2 |
+| ref_id | BIGINT UNSIGNED | × | |
+| status | ENUM('pending','running','done','failed') | × | |
+| attempts | TINYINT UNSIGNED | × | |
+| run_after | DATETIME(3) | × | |
+| locked_until | DATETIME(3) | ○ | 処理中のリース |
+| last_error | VARCHAR(500) | ○ | |
+| created_at | DATETIME(3) | × | |
+
+INDEX (status, run_after)。取り出しは `SELECT … FOR UPDATE SKIP LOCKED`。
