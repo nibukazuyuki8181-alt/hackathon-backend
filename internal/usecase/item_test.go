@@ -1,0 +1,161 @@
+package usecase
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
+)
+
+type memItems struct {
+	rows    map[uint64]domain.ItemDetail
+	rematch int
+}
+
+func (m *memItems) Create(_ context.Context, it domain.Item, attrs []domain.Attribute, _ []uint64) (domain.Item, error) {
+	it.ID = uint64(len(m.rows) + 1)
+	it.Version = 1
+	it.CreatedAt = time.Now()
+	m.rows[it.ID] = domain.ItemDetail{Item: it, Attributes: attrs}
+	return it, nil
+}
+func (m *memItems) FindDetail(_ context.Context, id uint64) (domain.ItemDetail, error) {
+	d, ok := m.rows[id]
+	if !ok {
+		return d, domain.ErrNotFound
+	}
+	return d, nil
+}
+func (m *memItems) ListByOwner(context.Context, uint64) ([]domain.ItemSummary, error) { return nil, nil }
+func (m *memItems) Update(_ context.Context, id uint64, version uint32, ch domain.ItemChanges, rematch bool) error {
+	d := m.rows[id]
+	if d.Version != version {
+		return domain.ErrConflict
+	}
+	if ch.MinPrice != nil {
+		d.MinPrice = *ch.MinPrice
+	}
+	if ch.AcceptOffers != nil {
+		d.AcceptOffers = *ch.AcceptOffers
+	}
+	d.Version++
+	m.rows[id] = d
+	if rematch {
+		m.rematch++
+	}
+	return nil
+}
+func (m *memItems) Delete(_ context.Context, id uint64) error {
+	d := m.rows[id]
+	d.Status = domain.ItemDeleted
+	m.rows[id] = d
+	return nil
+}
+func (m *memItems) CountCreatedSince(_ context.Context, owner uint64, _ time.Time) (int, error) {
+	n := 0
+	for _, d := range m.rows {
+		if d.OwnerID == owner {
+			n++
+		}
+	}
+	return n, nil
+}
+
+func setupItems(t *testing.T, limit int) (*ItemUsecase, *memItems, *memImages) {
+	t.Helper()
+	items, imgs := &memItems{rows: map[uint64]domain.ItemDetail{}}, &memImages{}
+	return NewItemUsecase(items, imgs, memCategories{}, limit, time.Now), items, imgs
+}
+
+func validInput(imgID uint64) CreateItemInput {
+	return CreateItemInput{ImageIDs: []uint64{imgID}, CategoryID: 1, Name: "充電器", Condition: domain.ConditionGood, MinPrice: 5000}
+}
+
+func TestItemCreate_Validation(t *testing.T) {
+	uc, _, imgs := setupItems(t, 0)
+	owner := domain.User{ID: 1}
+	img, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: owner.ID})
+	cases := map[string]func(*CreateItemInput){
+		"no images":   func(in *CreateItemInput) { in.ImageIDs = nil },
+		"no name":     func(in *CreateItemInput) { in.Name = " " },
+		"cheap":       func(in *CreateItemInput) { in.MinPrice = 299 },
+		"bad cond":    func(in *CreateItemInput) { in.Condition = "mint" },
+		"bad style":   func(in *CreateItemInput) { in.NegotiationStyle = "aggressive" },
+		"bad cat":     func(in *CreateItemInput) { in.CategoryID = 99 },
+		"other image": func(in *CreateItemInput) { in.ImageIDs = []uint64{img.ID + 1} },
+	}
+	for name, mod := range cases {
+		in := validInput(img.ID)
+		mod(&in)
+		if _, err := uc.Create(context.Background(), owner, in); kindOf(err) != domain.KindBadRequest {
+			t.Errorf("%s: err = %v", name, err)
+		}
+	}
+	d, err := uc.Create(context.Background(), owner, validInput(img.ID))
+	if err != nil || d.NegotiationStyle != domain.StyleBalanced || !d.AcceptOffers || d.Status != domain.ItemActive {
+		t.Fatalf("create = %+v, %v", d, err)
+	}
+	if len(d.Attributes) != 3 { // brand + damage + accessories（すべて未確認）
+		t.Errorf("attributes = %+v", d.Attributes)
+	}
+}
+
+func TestItem_OthersCannotSee(t *testing.T) {
+	uc, _, imgs := setupItems(t, 0)
+	img, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: 1})
+	d, _ := uc.Create(context.Background(), domain.User{ID: 1}, validInput(img.ID))
+	other := domain.User{ID: 2}
+	if _, err := uc.Get(context.Background(), other, d.ID); kindOf(err) != domain.KindNotFound {
+		t.Errorf("get: %v", err)
+	}
+	p := int64(1000)
+	if _, err := uc.Update(context.Background(), other, d.ID, UpdateItemInput{MinPrice: &p}); kindOf(err) != domain.KindNotFound {
+		t.Errorf("update: %v", err)
+	}
+	if err := uc.Delete(context.Background(), other, d.ID); kindOf(err) != domain.KindNotFound {
+		t.Errorf("delete: %v", err)
+	}
+}
+
+func TestItemUpdate_StatusRules(t *testing.T) {
+	uc, items, imgs := setupItems(t, 0)
+	owner := domain.User{ID: 1}
+	img, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: 1})
+	d, _ := uc.Create(context.Background(), owner, validInput(img.ID))
+	p := int64(6000)
+	if _, err := uc.Update(context.Background(), owner, d.ID, UpdateItemInput{MinPrice: &p}); err != nil || items.rematch != 1 {
+		t.Fatalf("active update: %v rematch=%d", err, items.rematch)
+	}
+
+	row := items.rows[d.ID]
+	row.Status = domain.ItemNegotiating
+	items.rows[d.ID] = row
+	if _, err := uc.Update(context.Background(), owner, d.ID, UpdateItemInput{MinPrice: &p}); kindOf(err) != domain.KindConflict {
+		t.Errorf("negotiating price change: %v", err)
+	}
+	off := false
+	if _, err := uc.Update(context.Background(), owner, d.ID, UpdateItemInput{AcceptOffers: &off}); err != nil {
+		t.Errorf("negotiating stop offers: %v", err)
+	}
+
+	row = items.rows[d.ID]
+	row.Status = domain.ItemSold
+	items.rows[d.ID] = row
+	if err := uc.Delete(context.Background(), owner, d.ID); kindOf(err) != domain.KindConflict {
+		t.Errorf("delete sold: %v", err)
+	}
+}
+
+func TestItemCreate_DailyLimit(t *testing.T) {
+	uc, _, imgs := setupItems(t, 1)
+	owner := domain.User{ID: 1}
+	a, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: 1})
+	b, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: 1})
+	if _, err := uc.Create(context.Background(), owner, validInput(a.ID)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := uc.Create(context.Background(), owner, validInput(b.ID)); kindOf(err) != domain.KindConflict {
+		t.Errorf("second create: %v", err)
+	}
+}
