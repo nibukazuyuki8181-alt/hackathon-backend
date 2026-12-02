@@ -100,7 +100,7 @@ paths:
               type: object
               required: [image_ids]
               properties:
-                image_ids: { type: array, items: { type: string }, minItems: 1, maxItems: 4 }
+                image_ids: { type: array, items: { type: string }, minItems: 1, maxItems: 20, description: 種類ごとに何枚でも（合計20枚まで）。読み取りには種類が偏らないよう最大8枚を使う。出品には本体の写真が1枚以上必要 }
                 description: { type: string, maxLength: 2000 }
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AnalyzeResult" } } } }
@@ -533,7 +533,7 @@ components:
       type: object
       required: [image_ids, category_id, name, condition]
       properties:
-        image_ids: { type: array, items: { type: string }, minItems: 1, maxItems: 4 }
+        image_ids: { type: array, items: { type: string }, minItems: 1, maxItems: 20, description: 種類ごとに何枚でも（合計20枚まで）。読み取りには種類が偏らないよう最大8枚を使う。出品には本体の写真が1枚以上必要 }
         category_id: { type: integer }
         name: { type: string, maxLength: 100 }
         condition: { $ref: "#/components/schemas/Condition" }
