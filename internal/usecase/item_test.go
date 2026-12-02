@@ -79,15 +79,17 @@ func validInput(imgID uint64) CreateItemInput {
 func TestItemCreate_Validation(t *testing.T) {
 	uc, _, imgs := setupItems(t, 0)
 	owner := domain.User{ID: 1}
-	img, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: owner.ID})
+	img, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: owner.ID, Kind: domain.ImageMain})
+	label, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: owner.ID, Kind: domain.ImageLabel})
 	cases := map[string]func(*CreateItemInput){
+		"label only":  func(in *CreateItemInput) { in.ImageIDs = []uint64{label.ID} },
 		"no images":   func(in *CreateItemInput) { in.ImageIDs = nil },
 		"no name":     func(in *CreateItemInput) { in.Name = " " },
 		"cheap":       func(in *CreateItemInput) { in.MinPrice = price(299) },
 		"bad cond":    func(in *CreateItemInput) { in.Condition = "mint" },
 		"bad style":   func(in *CreateItemInput) { in.NegotiationStyle = "aggressive" },
 		"bad cat":     func(in *CreateItemInput) { in.CategoryID = 99 },
-		"other image": func(in *CreateItemInput) { in.ImageIDs = []uint64{img.ID + 1} },
+		"other image": func(in *CreateItemInput) { in.ImageIDs = []uint64{img.ID + 99} },
 	}
 	for name, mod := range cases {
 		in := validInput(img.ID)
@@ -107,7 +109,7 @@ func TestItemCreate_Validation(t *testing.T) {
 
 func TestItem_OthersCannotSee(t *testing.T) {
 	uc, _, imgs := setupItems(t, 0)
-	img, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: 1})
+	img, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: 1, Kind: domain.ImageMain})
 	d, _ := uc.Create(context.Background(), domain.User{ID: 1}, validInput(img.ID))
 	other := domain.User{ID: 2}
 	if _, err := uc.Get(context.Background(), other, d.ID); kindOf(err) != domain.KindNotFound {
@@ -125,7 +127,7 @@ func TestItem_OthersCannotSee(t *testing.T) {
 func TestItemUpdate_StatusRules(t *testing.T) {
 	uc, items, imgs := setupItems(t, 0)
 	owner := domain.User{ID: 1}
-	img, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: 1})
+	img, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: 1, Kind: domain.ImageMain})
 	d, _ := uc.Create(context.Background(), owner, validInput(img.ID))
 	p := int64(6000)
 	if _, err := uc.Update(context.Background(), owner, d.ID, UpdateItemInput{MinPrice: &p}); err != nil || items.rematch != 1 {
@@ -154,8 +156,8 @@ func TestItemUpdate_StatusRules(t *testing.T) {
 func TestItemCreate_DailyLimit(t *testing.T) {
 	uc, _, imgs := setupItems(t, 1)
 	owner := domain.User{ID: 1}
-	a, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: 1})
-	b, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: 1})
+	a, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: 1, Kind: domain.ImageMain})
+	b, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: 1, Kind: domain.ImageMain})
 	if _, err := uc.Create(context.Background(), owner, validInput(a.ID)); err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +169,7 @@ func TestItemCreate_DailyLimit(t *testing.T) {
 func TestItem_PriceIsOptional(t *testing.T) {
 	uc, _, imgs := setupItems(t, 0)
 	owner := domain.User{ID: 1}
-	img, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: 1})
+	img, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: 1, Kind: domain.ImageMain})
 	in := validInput(img.ID)
 	in.MinPrice = nil
 	d, err := uc.Create(context.Background(), owner, in)

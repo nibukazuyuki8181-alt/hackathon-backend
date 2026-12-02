@@ -96,8 +96,8 @@ func (u *ItemUsecase) category(ctx context.Context, id uint32) (domain.Category,
 
 // Create は出品する。写真1枚と金額だけでも出品できる（項目は未確認のまま）。
 func (u *ItemUsecase) Create(ctx context.Context, user domain.User, in CreateItemInput) (domain.ItemDetail, error) {
-	if len(in.ImageIDs) == 0 || len(in.ImageIDs) > MaxAnalyzeImages {
-		return domain.ItemDetail{}, badRequest("invalid_images", "写真は1〜4枚にしてください")
+	if len(in.ImageIDs) == 0 || len(in.ImageIDs) > MaxItemImages {
+		return domain.ItemDetail{}, badRequest("invalid_images", "写真は1〜20枚にしてください")
 	}
 	name, err := validateName(in.Name)
 	if err != nil {
@@ -132,10 +132,15 @@ func (u *ItemUsecase) Create(ctx context.Context, user domain.User, in CreateIte
 	if err != nil {
 		return domain.ItemDetail{}, err
 	}
+	hasMain := false
 	for _, img := range imgs {
+		hasMain = hasMain || img.Kind == domain.ImageMain
 		if img.ItemID != nil {
 			return domain.ItemDetail{}, badRequest("invalid_images", "この写真はすでに出品に使われています")
 		}
+	}
+	if !hasMain {
+		return domain.ItemDetail{}, badRequest("invalid_images", "本体の写真を1枚以上追加してください")
 	}
 	if u.dailyLimit > 0 {
 		n, err := u.items.CountCreatedSince(ctx, user.ID, u.now().Add(-24*time.Hour))
