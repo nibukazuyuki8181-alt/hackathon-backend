@@ -12,6 +12,9 @@ func TestLoad_Defaults(t *testing.T) {
 	if c.Env != "local" {
 		t.Errorf("Env = %q, want local", c.Env)
 	}
+	if len(c.AllowedOrigins) != 1 || c.AllowedOrigins[0] != "http://localhost:5173" {
+		t.Errorf("AllowedOrigins = %v", c.AllowedOrigins)
+	}
 }
 
 func TestLoad_FromEnv(t *testing.T) {
@@ -20,5 +23,13 @@ func TestLoad_FromEnv(t *testing.T) {
 	c := Load()
 	if c.Port != "9090" || c.Env != "production" {
 		t.Errorf("got %+v", c)
+	}
+}
+
+func TestLoad_AllowedOrigins(t *testing.T) {
+	t.Setenv("ALLOWED_ORIGINS", " https://a.example/ ,http://localhost:5173,,")
+	c := Load()
+	if len(c.AllowedOrigins) != 2 || c.AllowedOrigins[0] != "https://a.example" || c.AllowedOrigins[1] != "http://localhost:5173" {
+		t.Errorf("AllowedOrigins = %v", c.AllowedOrigins)
 	}
 }
