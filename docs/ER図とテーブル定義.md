@@ -77,10 +77,12 @@ INDEX (status, accept_offers, category_id)、INDEX (owner_id)
 | 列 | 型 | NULL | 備考 |
 | --- | --- | --- | --- |
 | id | BIGINT UNSIGNED | × | PK |
-| item_id | BIGINT UNSIGNED | × | FK items |
+| item_id | BIGINT UNSIGNED | ○ | FK items。出品前にアップロードした写真は NULL で、出品のときに結び付ける |
+| owner_id | BIGINT UNSIGNED | × | FK users。アップロードした人（他人の写真を出品に使えないようにする） |
 | object_name | VARCHAR(255) | × | Cloud Storage のオブジェクト名（公開URLは持たない。表示時に署名付きURLを作る） |
 | kind | ENUM('main','label','damage','accessory') | × | |
 | sort_order | TINYINT UNSIGNED | × | |
+| created_at | DATETIME(3) | × | |
 
 ### item_attributes
 
