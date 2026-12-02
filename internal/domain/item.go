@@ -37,6 +37,7 @@ const (
 )
 
 // Item は出品。MinPrice と NegotiationStyle は本人と、その商品の交渉係にしか渡さない。
+// MinPrice が nil（空欄）なら、交渉係はできるだけ高く売る方針で相談し、最後に出品者が金額を確認して決める。
 type Item struct {
 	ID               uint64
 	OwnerID          uint64
@@ -44,7 +45,7 @@ type Item struct {
 	Name             string
 	Condition        Condition
 	Description      string
-	MinPrice         uint32
+	MinPrice         *uint32
 	NegotiationStyle NegotiationStyle
 	Status           ItemStatus
 	AcceptOffers     bool
@@ -74,20 +75,21 @@ type ItemChanges struct {
 	Description      *string
 	Attributes       *[]Attribute
 	MinPrice         *uint32
+	ClearMinPrice    bool // 「これ以上なら売る」を空欄に戻す
 	NegotiationStyle *NegotiationStyle
 	AcceptOffers     *bool
 }
 
 // AffectsMatching は、マッチングをやり直す必要がある変更かどうか。
 func (c ItemChanges) AffectsMatching() bool {
-	return c.Name != nil || c.Condition != nil || c.Description != nil || c.Attributes != nil || c.MinPrice != nil ||
+	return c.Name != nil || c.Condition != nil || c.Description != nil || c.Attributes != nil || c.MinPrice != nil || c.ClearMinPrice ||
 		(c.AcceptOffers != nil && *c.AcceptOffers)
 }
 
 // OnlyAcceptOffers は、売却の打診の停止・再開だけの変更かどうか（交渉中でもできる）。
 func (c ItemChanges) OnlyAcceptOffers() bool {
 	return c.Name == nil && c.Condition == nil && c.Description == nil && c.Attributes == nil &&
-		c.MinPrice == nil && c.NegotiationStyle == nil
+		c.MinPrice == nil && !c.ClearMinPrice && c.NegotiationStyle == nil
 }
 
 // ErrConflict は、状態が変わっていて実行できないとき（楽観ロックの失敗、写真がすでに使われている など）。

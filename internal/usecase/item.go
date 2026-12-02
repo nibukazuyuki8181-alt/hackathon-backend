@@ -32,7 +32,7 @@ type CreateItemInput struct {
 	Condition        domain.Condition
 	Description      string
 	Attributes       []domain.Attribute
-	MinPrice         int64
+	MinPrice         *int64 // nil か 0 なら空欄（最後に出品者が金額を確認して決める）
 	NegotiationStyle domain.NegotiationStyle
 }
 
@@ -52,6 +52,18 @@ func validateName(name string) (string, error) {
 		return "", badRequest("invalid_name", "商品名は100文字以内で入力してください")
 	}
 	return name, nil
+}
+
+// optionalPrice は、空欄（nil か 0）なら nil を返す。
+func optionalPrice(p *int64) (*uint32, error) {
+	if p == nil || *p == 0 {
+		return nil, nil
+	}
+	v, err := validatePrice(*p)
+	if err != nil {
+		return nil, err
+	}
+	return &v, nil
 }
 
 func validatePrice(p int64) (uint32, error) {
@@ -95,7 +107,7 @@ func (u *ItemUsecase) Create(ctx context.Context, user domain.User, in CreateIte
 	if err != nil {
 		return domain.ItemDetail{}, err
 	}
-	price, err := validatePrice(in.MinPrice)
+	price, err := optionalPrice(in.MinPrice)
 	if err != nil {
 		return domain.ItemDetail{}, err
 	}
@@ -168,7 +180,7 @@ type UpdateItemInput struct {
 	Condition        *domain.Condition
 	Description      *string
 	Attributes       *[]domain.Attribute
-	MinPrice         *int64
+	MinPrice         *int64 // 0 なら空欄に戻す
 	NegotiationStyle *domain.NegotiationStyle
 	AcceptOffers     *bool
 }
@@ -201,11 +213,11 @@ func (u *ItemUsecase) Update(ctx context.Context, user domain.User, id uint64, i
 		ch.Description = &desc
 	}
 	if in.MinPrice != nil {
-		p, err := validatePrice(*in.MinPrice)
+		p, err := optionalPrice(in.MinPrice)
 		if err != nil {
 			return domain.ItemDetail{}, err
 		}
-		ch.MinPrice = &p
+		ch.MinPrice, ch.ClearMinPrice = p, p == nil
 	}
 	if in.NegotiationStyle != nil {
 		if !in.NegotiationStyle.Valid() {
