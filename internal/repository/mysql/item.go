@@ -19,14 +19,16 @@ type ItemRepository struct {
 // NewItemRepository を作る。
 func NewItemRepository(db *sql.DB) *ItemRepository { return &ItemRepository{db: db} }
 
-const itemColumns = "id, owner_id, category_id, name, `condition`, description, min_price, negotiation_style, status, accept_offers, version, created_at, updated_at"
+const itemColumns = "id, owner_id, category_id, name, `condition`, description, min_price, negotiation_style, agent_name, status, accept_offers, version, created_at, updated_at"
 
 func scanItem(row interface{ Scan(...any) error }) (domain.Item, error) {
 	var it domain.Item
 	var cond, style, status string
 	var desc sql.NullString
 	var minPrice sql.NullInt64
-	err := row.Scan(&it.ID, &it.OwnerID, &it.CategoryID, &it.Name, &cond, &desc, &minPrice, &style, &status, &it.AcceptOffers, &it.Version, &it.CreatedAt, &it.UpdatedAt)
+	var agentName sql.NullString
+	err := row.Scan(&it.ID, &it.OwnerID, &it.CategoryID, &it.Name, &cond, &desc, &minPrice, &style, &agentName, &status, &it.AcceptOffers, &it.Version, &it.CreatedAt, &it.UpdatedAt)
+	it.AgentName = agentName.String
 	if minPrice.Valid {
 		v := uint32(minPrice.Int64)
 		it.MinPrice = &v
@@ -54,8 +56,8 @@ func insertAttributes(ctx context.Context, tx *sql.Tx, itemID uint64, attrs []do
 func (r *ItemRepository) Create(ctx context.Context, it domain.Item, attrs []domain.Attribute, imageIDs []uint64) (domain.Item, error) {
 	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx,
-			"INSERT INTO items (owner_id, category_id, name, `condition`, description, min_price, negotiation_style, status, accept_offers) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-			it.OwnerID, it.CategoryID, it.Name, string(it.Condition), nullString(it.Description), it.MinPrice, string(it.NegotiationStyle), string(it.Status), it.AcceptOffers)
+			"INSERT INTO items (owner_id, category_id, name, `condition`, description, min_price, negotiation_style, agent_name, status, accept_offers) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+			it.OwnerID, it.CategoryID, it.Name, string(it.Condition), nullString(it.Description), it.MinPrice, string(it.NegotiationStyle), nullString(it.AgentName), string(it.Status), it.AcceptOffers)
 		if err != nil {
 			return fmt.Errorf("insert item: %w", err)
 		}
@@ -229,6 +231,9 @@ func (r *ItemRepository) Update(ctx context.Context, id uint64, version uint32, 
 	}
 	if ch.AcceptOffers != nil {
 		add("accept_offers", *ch.AcceptOffers)
+	}
+	if ch.AgentName != nil {
+		add("agent_name", *ch.AgentName)
 	}
 	args = append(args, id, version)
 	return inTx(ctx, r.db, func(tx *sql.Tx) error {
