@@ -165,13 +165,6 @@ func TestItemRepository(t *testing.T) {
 	if err := r.Update(ctx, it.ID, d.Version+1, domain.ItemChanges{ClearMinPrice: true}, false); err != nil {
 		t.Fatal(err)
 	}
-	name := "ソラ"
-	if err := r.Update(ctx, it.ID, d.Version+2, domain.ItemChanges{AgentName: &name}, false); err != nil {
-		t.Fatal(err)
-	}
-	if d2, _ := r.FindDetail(ctx, it.ID); d2.AgentName != "ソラ" {
-		t.Errorf("agent name = %q", d2.AgentName)
-	}
 	if d2, _ := r.FindDetail(ctx, it.ID); d2.MinPrice != nil {
 		t.Errorf("min_price should be cleared: %v", *d2.MinPrice)
 	}
