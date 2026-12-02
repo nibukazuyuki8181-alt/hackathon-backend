@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/usecase"
 )
 
 type identityKey struct{}
@@ -30,6 +31,29 @@ func requireAuth(v domain.AuthVerifier) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), identityKey{}, id)))
 		})
 	}
+}
+
+type userKey struct{}
+
+// requireUser は、requireAuth のあとに使い、users の行を context に入れる。
+// 会員登録（POST /me）が済んでいなければ 404 not_registered を返す。
+func requireUser(users *usecase.UserUsecase) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			u, err := users.Me(r.Context(), identityFrom(r.Context()))
+			if err != nil {
+				writeError(w, r, err)
+				return
+			}
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey{}, u)))
+		})
+	}
+}
+
+// userFrom は、requireUser が入れたログイン中の利用者を取り出す。
+func userFrom(ctx context.Context) domain.User {
+	u, _ := ctx.Value(userKey{}).(domain.User)
+	return u
 }
 
 // identityFrom は、requireAuth が入れたログイン中の人を取り出す。

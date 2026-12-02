@@ -66,7 +66,7 @@ paths:
   /items/images:
     post:
       tags: [M2 出品]
-      summary: 写真をアップロードする（位置情報などのメタデータは削除して保存）
+      summary: 写真をアップロードする（10MBまで。JPEG に書き直して保存するので位置情報などのメタデータは残らない。向きはFEで直してから送る）
       requestBody:
         content:
           multipart/form-data:
@@ -106,6 +106,7 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/AnalyzeResult" } } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "503": { description: 読み取りに失敗した（code=analyze_failed。手入力で出品できる）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /items:
     post:
@@ -527,6 +528,7 @@ components:
         multiple_items: { type: boolean, description: 写真に商品が複数写っている }
         prohibited: { type: boolean, description: 出品禁止の商品 }
         missing_keys: { type: array, items: { type: string }, description: 撮影・入力を促す項目 }
+        photo_hint: { type: string, description: 足りない項目を埋めるための撮影の案内（1文。足りていれば空） }
 
     ItemCreate:
       type: object

@@ -1,0 +1,115 @@
+// Package gemini は、Vertex AI の Gemini を REST で呼ぶ（domain.AIClient の実装）。
+package gemini
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"time"
+
+	"golang.org/x/oauth2"
+	"golang.org/x/oauth2/google"
+)
+
+// Options は Gemini の設定（docs/変更が効く構成.md の GEMINI_*）。
+type Options struct {
+	Project       string
+	Location      string // global（us-central1 では使えないモデルがある）
+	Model         string
+	ThinkingLevel string // low で応答が約3秒になる（技術検証で確認）
+	Temperature   float64
+	Timeout       time.Duration
+}
+
+// Client は Gemini の呼び出し。
+type Client struct {
+	opts   Options
+	tokens oauth2.TokenSource
+	http   *http.Client
+}
+
+// New は、実行環境の認証情報（Cloud Run ではサービスアカウント、ローカルでは gcloud の ADC）で Client を作る。
+func New(ctx context.Context, opts Options) (*Client, error) {
+	ts, err := google.DefaultTokenSource(ctx, "https://www.googleapis.com/auth/cloud-platform")
+	if err != nil {
+		return nil, fmt.Errorf("gemini credentials: %w", err)
+	}
+	return &Client{opts: opts, tokens: ts, http: &http.Client{Timeout: opts.Timeout}}, nil
+}
+
+type part map[string]any
+
+func textPart(s string) part { return part{"text": s} }
+
+func inlinePart(mime string, data []byte) part {
+	return part{"inlineData": map[string]any{"mimeType": mime, "data": data}} // []byte は base64 になる
+}
+
+// generate は Gemini を1回呼び、JSON Schema に沿った結果を out に読み込む。
+func (c *Client) generate(ctx context.Context, system string, parts []part, schema map[string]any, out any) error {
+	gen := map[string]any{
+		"temperature":      c.opts.Temperature,
+		"responseMimeType": "application/json",
+		"responseSchema":   schema,
+	}
+	if c.opts.ThinkingLevel != "" {
+		gen["thinkingConfig"] = map[string]any{"thinkingLevel": c.opts.ThinkingLevel}
+	}
+	body, err := json.Marshal(map[string]any{
+		"systemInstruction": map[string]any{"parts": []part{textPart(system)}},
+		"contents":          []map[string]any{{"role": "user", "parts": parts}},
+		"generationConfig":  gen,
+	})
+	if err != nil {
+		return err
+	}
+	tok, err := c.tokens.Token()
+	if err != nil {
+		return fmt.Errorf("gemini token: %w", err)
+	}
+	url := fmt.Sprintf("https://aiplatform.googleapis.com/v1/projects/%s/locations/%s/publishers/google/models/%s:generateContent",
+		c.opts.Project, c.opts.Location, c.opts.Model)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
+	req.Header.Set("X-Goog-User-Project", c.opts.Project)
+
+	res, err := c.http.Do(req)
+	if err != nil {
+		return fmt.Errorf("gemini request: %w", err)
+	}
+	defer res.Body.Close()
+	raw, _ := io.ReadAll(io.LimitReader(res.Body, 4<<20))
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("gemini status %d: %.300s", res.StatusCode, raw)
+	}
+	var resp struct {
+		Candidates []struct {
+			Content struct {
+				Parts []struct {
+					Text string `json:"text"`
+				} `json:"parts"`
+			} `json:"content"`
+		} `json:"candidates"`
+	}
+	if err := json.Unmarshal(raw, &resp); err != nil {
+		return fmt.Errorf("gemini response: %w", err)
+	}
+	if len(resp.Candidates) == 0 {
+		return fmt.Errorf("gemini: no candidates: %.300s", raw)
+	}
+	var text string
+	for _, p := range resp.Candidates[0].Content.Parts {
+		text += p.Text
+	}
+	if err := json.Unmarshal([]byte(text), out); err != nil {
+		return fmt.Errorf("gemini output is not valid json: %w", err)
+	}
+	return nil
+}

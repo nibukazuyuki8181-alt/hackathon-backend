@@ -4,7 +4,9 @@ package config
 
 import (
 	"os"
+	"strconv"
 	"strings"
+	"time"
 )
 
 // Config はアプリ全体の設定値。
@@ -30,6 +32,20 @@ type Config struct {
 	FirebaseProjectID string
 	// DemoEmails は、テスト用アカウントとして扱うメールアドレス（カンマ区切り）。
 	DemoEmails []string
+
+	// GCSBucket は商品写真のバケット。空ならローカルのディスク（LocalImagesDir）に置く。
+	GCSBucket      string
+	LocalImagesDir string
+	// PublicBaseURL は、このサーバー自身のURL（ローカルの写真のURLに使う）。
+	PublicBaseURL string
+
+	// Gemini の設定。
+	GeminiProject       string
+	GeminiLocation      string
+	GeminiModel         string
+	GeminiThinkingLevel string
+	GeminiTemperature   float64
+	GeminiTimeout       time.Duration
 }
 
 // Load は環境変数から設定値を読み込む。設定されていない値は既定値を使う。
@@ -48,6 +64,17 @@ func Load() Config {
 
 		FirebaseProjectID: getEnv("FIREBASE_PROJECT_ID", "uttc-c10-nibu-kazuyuki-d46b34"),
 		DemoEmails:        splitList(getEnv("DEMO_EMAILS", "")),
+
+		GCSBucket:      getEnv("GCS_BUCKET", ""),
+		LocalImagesDir: getEnv("LOCAL_IMAGES_DIR", "./tmp/images"),
+		PublicBaseURL:  getEnv("PUBLIC_BASE_URL", "http://localhost:8080"),
+
+		GeminiProject:       getEnv("GEMINI_PROJECT", "uttc-c10-nibu-kazuyuki-d46b34"),
+		GeminiLocation:      getEnv("GEMINI_LOCATION", "global"),
+		GeminiModel:         getEnv("GEMINI_MODEL", "gemini-3.5-flash"),
+		GeminiThinkingLevel: getEnv("GEMINI_THINKING_LEVEL", "low"),
+		GeminiTemperature:   getFloat("GEMINI_TEMPERATURE", 0.2),
+		GeminiTimeout:       getDuration("GEMINI_TIMEOUT", 45*time.Second),
 	}
 }
 
@@ -66,4 +93,18 @@ func splitList(s string) []string {
 		}
 	}
 	return out
+}
+
+func getFloat(key string, fallback float64) float64 {
+	if v, err := strconv.ParseFloat(getEnv(key, ""), 64); err == nil {
+		return v
+	}
+	return fallback
+}
+
+func getDuration(key string, fallback time.Duration) time.Duration {
+	if v, err := time.ParseDuration(getEnv(key, "")); err == nil {
+		return v
+	}
+	return fallback
 }

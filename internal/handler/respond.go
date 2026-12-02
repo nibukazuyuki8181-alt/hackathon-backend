@@ -29,6 +29,7 @@ var statusOf = map[domain.ErrorKind]int{
 	domain.KindForbidden:    http.StatusForbidden,
 	domain.KindNotFound:     http.StatusNotFound,
 	domain.KindConflict:     http.StatusConflict,
+	domain.KindUnavailable:  http.StatusServiceUnavailable,
 }
 
 // writeError は、domain.Error ならその内容を、それ以外は中身を隠して 500 を返す。
