@@ -43,6 +43,7 @@ type imageResponse struct {
 type ownItemSummary struct {
 	ID           uint64 `json:"id"`
 	Name         string `json:"name"`
+	AgentName    string `json:"agent_name"`
 	ImageURL     string `json:"image_url"`
 	Status       string `json:"status"`
 	AcceptOffers bool   `json:"accept_offers"`
@@ -82,7 +83,7 @@ func (h *ownItemHandler) toResponse(ctx context.Context, d domain.ItemDetail) ow
 		main = imgs[0].URL
 	}
 	return ownItemResponse{
-		ownItemSummary: ownItemSummary{ID: d.ID, Name: d.Name, ImageURL: main, Status: string(d.Status), AcceptOffers: d.AcceptOffers},
+		ownItemSummary: ownItemSummary{ID: d.ID, Name: d.Name, AgentName: d.AgentName, ImageURL: main, Status: string(d.Status), AcceptOffers: d.AcceptOffers},
 		CategoryID:     d.CategoryID, Condition: string(d.Condition), Description: d.Description,
 		Images: imgs, Attributes: toAttributes(d.Attributes),
 		MinPrice: d.MinPrice, NegotiationStyle: string(d.NegotiationStyle), NegotiationID: d.NegotiationID,
@@ -107,6 +108,7 @@ func (h *ownItemHandler) create(w http.ResponseWriter, r *http.Request) {
 		Attributes       []attributeRequest `json:"attributes"`
 		MinPrice         *int64             `json:"min_price"`
 		NegotiationStyle string             `json:"negotiation_style"`
+		AgentName        string             `json:"agent_name"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, r, err)
@@ -124,7 +126,7 @@ func (h *ownItemHandler) create(w http.ResponseWriter, r *http.Request) {
 	d, err := h.items.Create(r.Context(), userFrom(r.Context()), usecase.CreateItemInput{
 		ImageIDs: ids, CategoryID: req.CategoryID, Name: req.Name, Condition: domain.Condition(req.Condition),
 		Description: req.Description, Attributes: fromAttributeRequests(req.Attributes), MinPrice: req.MinPrice,
-		NegotiationStyle: domain.NegotiationStyle(req.NegotiationStyle),
+		NegotiationStyle: domain.NegotiationStyle(req.NegotiationStyle), AgentName: req.AgentName,
 	})
 	if err != nil {
 		writeError(w, r, err)
@@ -141,7 +143,7 @@ func (h *ownItemHandler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]ownItemSummary, 0, len(items))
 	for _, it := range items {
-		out = append(out, ownItemSummary{ID: it.ID, Name: it.Name, ImageURL: h.url(r.Context(), it.MainImage), Status: string(it.Status), AcceptOffers: it.AcceptOffers})
+		out = append(out, ownItemSummary{ID: it.ID, Name: it.Name, AgentName: it.AgentName, ImageURL: h.url(r.Context(), it.MainImage), Status: string(it.Status), AcceptOffers: it.AcceptOffers})
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -174,12 +176,13 @@ func (h *ownItemHandler) update(w http.ResponseWriter, r *http.Request) {
 		MinPrice         *int64              `json:"min_price"`
 		NegotiationStyle *string             `json:"negotiation_style"`
 		AcceptOffers     *bool               `json:"accept_offers"`
+		AgentName        *string             `json:"agent_name"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, r, err)
 		return
 	}
-	in := usecase.UpdateItemInput{Name: req.Name, Description: req.Description, MinPrice: req.MinPrice, AcceptOffers: req.AcceptOffers}
+	in := usecase.UpdateItemInput{Name: req.Name, Description: req.Description, MinPrice: req.MinPrice, AcceptOffers: req.AcceptOffers, AgentName: req.AgentName}
 	if req.Condition != nil {
 		c := domain.Condition(*req.Condition)
 		in.Condition = &c

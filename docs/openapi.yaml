@@ -541,6 +541,7 @@ components:
         attributes: { type: array, items: { $ref: "#/components/schemas/Attribute" } }
         min_price: { type: [integer, "null"], minimum: 300, description: 空欄（null か 0）でもよい。空欄なら交渉係はできるだけ高く売る方針で相談し、最後に出品者が金額を確認して決める }
         negotiation_style: { $ref: "#/components/schemas/NegotiationStyle" }
+        agent_name: { type: string, maxLength: 12, description: 空なら用意した名前から自動で付ける。改行・URLは不可 }
 
     ItemUpdate:
       type: object
@@ -552,6 +553,7 @@ components:
         min_price: { type: integer, description: 300以上。0 を送ると空欄に戻す }
         negotiation_style: { $ref: "#/components/schemas/NegotiationStyle" }
         accept_offers: { type: boolean }
+        agent_name: { type: string, maxLength: 12, description: 交渉中・売却後でも変えられる }
 
     OwnItemSummary:
       type: object
@@ -559,6 +561,7 @@ components:
       properties:
         id: { type: integer }
         name: { type: string }
+        agent_name: { type: string, description: この商品のエージェントの名前（本人にだけ返す。Gemini には渡さない） }
         image_url: { type: string }
         status: { type: string, enum: [active, negotiating, sold], description: 画面の文（「この商品の買い手を探しています」など）は FE の文言ファイルで status と accept_offers から作る }
         accept_offers: { type: boolean }
