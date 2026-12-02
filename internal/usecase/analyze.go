@@ -10,8 +10,10 @@ import (
 )
 
 const (
-	// MaxAnalyzeImages は、読み取りに使う写真の枚数の上限。
-	MaxAnalyzeImages = 4
+	// MaxItemImages は、1つの商品に付けられる写真の枚数の上限（種類ごとに何枚でもよい）。
+	MaxItemImages = 20
+	// MaxAnalyzeImages は、読み取り（Gemini）に送る写真の枚数の上限。速さと費用のために絞る。
+	MaxAnalyzeImages = 8
 	// MaxDescriptionLength は、説明文の最大の文字数。
 	MaxDescriptionLength = 2000
 )
@@ -36,10 +38,11 @@ func (u *AnalyzeUsecase) Categories(ctx context.Context) ([]domain.Category, err
 
 var errAnalyzeFailed = domain.NewError(domain.KindUnavailable, "analyze_failed", "写真を読み取れませんでした。項目は手で入力して出品できます")
 
-// Analyze は、自分がアップロードした写真（1〜4枚）と説明文から、項目を読み取る。
+// Analyze は、自分がアップロードした写真（1〜20枚）と説明文から、項目を読み取る。
+// Gemini には、種類が偏らないように選んだ最大8枚を送る。
 func (u *AnalyzeUsecase) Analyze(ctx context.Context, user domain.User, imageIDs []uint64, description string) (domain.AnalyzeResult, error) {
-	if len(imageIDs) == 0 || len(imageIDs) > MaxAnalyzeImages {
-		return domain.AnalyzeResult{}, domain.NewError(domain.KindBadRequest, "invalid_images", "写真は1〜4枚にしてください")
+	if len(imageIDs) == 0 || len(imageIDs) > MaxItemImages {
+		return domain.AnalyzeResult{}, domain.NewError(domain.KindBadRequest, "invalid_images", "写真は1〜20枚にしてください")
 	}
 	if utf8.RuneCountInString(description) > MaxDescriptionLength {
 		return domain.AnalyzeResult{}, domain.NewError(domain.KindBadRequest, "description_too_long", "説明は2000文字以内にしてください")
@@ -57,7 +60,7 @@ func (u *AnalyzeUsecase) Analyze(ctx context.Context, user domain.User, imageIDs
 	}
 
 	in := domain.AnalyzeInput{Description: description, Categories: cats}
-	for _, img := range imgs {
+	for _, img := range pickForAnalyze(imgs, MaxAnalyzeImages) {
 		data, err := u.storage.Get(ctx, img.ObjectName)
 		if err != nil {
 			return domain.AnalyzeResult{}, err
@@ -71,4 +74,31 @@ func (u *AnalyzeUsecase) Analyze(ctx context.Context, user domain.User, imageIDs
 		return domain.AnalyzeResult{}, errAnalyzeFailed
 	}
 	return domain.NormalizeAnalyze(raw, cats), nil
+}
+
+// pickForAnalyze は、種類（本体・型番ラベル・傷や汚れ・付属品）ごとに1枚ずつ順に選び、最大 n 枚にする。
+// 型番ラベルを本体の次に優先する（型番や出力が読める）。
+func pickForAnalyze(imgs []domain.ItemImage, n int) []domain.ItemImage {
+	if len(imgs) <= n {
+		return imgs
+	}
+	order := []domain.ImageKind{domain.ImageMain, domain.ImageLabel, domain.ImageDamage, domain.ImageAccessory}
+	byKind := map[domain.ImageKind][]domain.ItemImage{}
+	for _, img := range imgs {
+		byKind[img.Kind] = append(byKind[img.Kind], img)
+	}
+	var out []domain.ItemImage
+	for i := 0; len(out) < n; i++ {
+		added := false
+		for _, k := range order {
+			if i < len(byKind[k]) && len(out) < n {
+				out = append(out, byKind[k][i])
+				added = true
+			}
+		}
+		if !added {
+			break
+		}
+	}
+	return out
 }

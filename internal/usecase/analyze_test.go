@@ -120,7 +120,32 @@ func TestUpload_Rejects(t *testing.T) {
 
 func TestAnalyze_Limits(t *testing.T) {
 	an := NewAnalyzeUsecase(&memImages{}, &memStorage{}, memCategories{}, &fakeAI{})
-	if _, err := an.Analyze(context.Background(), domain.User{ID: 1}, []uint64{1, 2, 3, 4, 5}, ""); kindOf(err) != domain.KindBadRequest {
-		t.Errorf("5 images: %v", err)
+	ids := make([]uint64, MaxItemImages+1)
+	if _, err := an.Analyze(context.Background(), domain.User{ID: 1}, ids, ""); kindOf(err) != domain.KindBadRequest {
+		t.Errorf("21 images: %v", err)
+	}
+}
+
+func TestPickForAnalyze_BalancesKinds(t *testing.T) {
+	var imgs []domain.ItemImage
+	add := func(kind domain.ImageKind, n int) {
+		for i := 0; i < n; i++ {
+			imgs = append(imgs, domain.ItemImage{ID: uint64(len(imgs) + 1), Kind: kind})
+		}
+	}
+	add(domain.ImageMain, 6)
+	add(domain.ImageLabel, 2)
+	add(domain.ImageDamage, 5)
+	add(domain.ImageAccessory, 1)
+	got := pickForAnalyze(imgs, 8)
+	count := map[domain.ImageKind]int{}
+	for _, g := range got {
+		count[g.Kind]++
+	}
+	if len(got) != 8 || count[domain.ImageMain] != 3 || count[domain.ImageLabel] != 2 || count[domain.ImageDamage] != 2 || count[domain.ImageAccessory] != 1 {
+		t.Errorf("picked %v", count)
+	}
+	if got[0].Kind != domain.ImageMain || got[1].Kind != domain.ImageLabel {
+		t.Errorf("order = %v, %v", got[0].Kind, got[1].Kind)
 	}
 }
