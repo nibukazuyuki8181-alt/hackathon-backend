@@ -84,3 +84,29 @@ func TestUserRepository(t *testing.T) {
 		t.Errorf("MarkDemo did not set is_demo")
 	}
 }
+
+func TestCategoryAndImageRepository(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	cats, err := NewCategoryRepository(db).List(ctx)
+	if err != nil || len(cats) != 7 || cats[0].Name != "充電器・モバイルバッテリー" || len(cats[0].AttributeKeys) != 5 {
+		t.Fatalf("categories = %+v, %v", cats, err)
+	}
+
+	users := NewUserRepository(db)
+	a, _ := users.Create(ctx, domain.User{FirebaseUID: "a", Email: "a@x", DisplayName: "a", Role: domain.RoleUser})
+	b, _ := users.Create(ctx, domain.User{FirebaseUID: "b", Email: "b@x", DisplayName: "b", Role: domain.RoleUser})
+	r := NewItemImageRepository(db)
+	i1, err := r.Create(ctx, domain.ItemImage{OwnerID: a.ID, ObjectName: "x/1.jpg", Kind: domain.ImageMain})
+	if err != nil {
+		t.Fatal(err)
+	}
+	i2, _ := r.Create(ctx, domain.ItemImage{OwnerID: a.ID, ObjectName: "x/2.jpg", Kind: domain.ImageLabel, SortOrder: 1})
+	got, err := r.FindOwned(ctx, a.ID, []uint64{i2.ID, i1.ID})
+	if err != nil || len(got) != 2 || got[0].ID != i2.ID || got[0].Kind != domain.ImageLabel || got[1].ItemID != nil {
+		t.Errorf("FindOwned = %+v, %v", got, err)
+	}
+	if _, err := r.FindOwned(ctx, b.ID, []uint64{i1.ID}); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("other user's image: err = %v, want ErrNotFound", err)
+	}
+}
