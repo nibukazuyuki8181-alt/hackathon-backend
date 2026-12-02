@@ -33,6 +33,9 @@ type Config struct {
 	// DemoEmails は、テスト用アカウントとして扱うメールアドレス（カンマ区切り）。
 	DemoEmails []string
 
+	// DailyPostLimit は、1人が1日に登録できる出品・探しものの数。
+	DailyPostLimit int
+
 	// GCSBucket は商品写真のバケット。空ならローカルのディスク（LocalImagesDir）に置く。
 	GCSBucket      string
 	LocalImagesDir string
@@ -64,6 +67,8 @@ func Load() Config {
 
 		FirebaseProjectID: getEnv("FIREBASE_PROJECT_ID", "uttc-c10-nibu-kazuyuki-d46b34"),
 		DemoEmails:        splitList(getEnv("DEMO_EMAILS", "")),
+
+		DailyPostLimit: getInt("DAILY_POST_LIMIT", 20),
 
 		GCSBucket:      getEnv("GCS_BUCKET", ""),
 		LocalImagesDir: getEnv("LOCAL_IMAGES_DIR", "./tmp/images"),
@@ -104,6 +109,13 @@ func getFloat(key string, fallback float64) float64 {
 
 func getDuration(key string, fallback time.Duration) time.Duration {
 	if v, err := time.ParseDuration(getEnv(key, "")); err == nil {
+		return v
+	}
+	return fallback
+}
+
+func getInt(key string, fallback int) int {
+	if v, err := strconv.Atoi(getEnv(key, "")); err == nil {
 		return v
 	}
 	return fallback

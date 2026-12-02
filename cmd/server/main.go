@@ -114,6 +114,8 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Users:          usecase.NewUserUsecase(mysql.NewUserRepository(db), cfg.DemoEmails),
 		Images:         usecase.NewImageUsecase(imageRepo, images),
 		Analyze:        usecase.NewAnalyzeUsecase(imageRepo, images, mysql.NewCategoryRepository(db), ai),
+		Items:          usecase.NewItemUsecase(mysql.NewItemRepository(db), imageRepo, mysql.NewCategoryRepository(db), cfg.DailyPostLimit, time.Now),
+		Storage:        images,
 		LocalImagesDir: localDir,
 	}
 	return deps, func() { db.Close() }, nil

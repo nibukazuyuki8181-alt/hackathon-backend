@@ -70,3 +70,32 @@ func TestNormalizeAnalyze_UnknownCategoryAndCondition(t *testing.T) {
 		}
 	}
 }
+
+func TestNormalizeAttributes(t *testing.T) {
+	s := func(v string) *string { return &v }
+	src := func(v AttributeSource) *AttributeSource { return &v }
+	cat := testCategories[0]
+	got := NormalizeAttributes(cat, []Attribute{
+		{Key: "brand", Value: s("Anker"), Status: StatusObserved, Source: src(SourcePhoto)},
+		{Key: "model", Value: s("A1651"), Status: StatusObserved, Source: src(SourceUser)},     // 出品者が直した → user_confirmed
+		{Key: "max_output_w", Value: s(" "), Status: StatusObserved, Source: src(SourcePhoto)}, // 空 → unknown
+		{Key: "damage", Value: s("なし"), Status: StatusUserConfirmed, Source: src(SourcePhoto)}, // 写真なのに user_confirmed → inferred
+		{Key: "evil", Value: s("x"), Status: StatusObserved, Source: src(SourcePhoto)},
+	})
+	r := AnalyzeResult{Attributes: got}
+	if len(got) != 5 {
+		t.Fatalf("len = %d", len(got))
+	}
+	if a := attr(r, "model"); a.Status != StatusUserConfirmed {
+		t.Errorf("model = %+v", a)
+	}
+	if a := attr(r, "max_output_w"); a.Status != StatusUnknown || a.Value != nil {
+		t.Errorf("max_output_w = %+v", a)
+	}
+	if a := attr(r, "damage"); a.Status != StatusInferred {
+		t.Errorf("damage = %+v", a)
+	}
+	if a := attr(r, "accessories"); a.Status != StatusUnknown {
+		t.Errorf("accessories = %+v", a)
+	}
+}
