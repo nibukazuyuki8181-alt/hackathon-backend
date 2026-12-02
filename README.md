@@ -38,4 +38,28 @@ UTTCハッカソン（Webコース）で開発している、**交渉型のフ�
 
 ## 起動方法
 
-準備中です。
+Go 1.27 以上が必要です。
+
+```
+go run ./cmd/server        # http://localhost:8080/health で {"status":"ok"} が返る
+go test ./...              # テスト
+docker build -t hackathon-backend .   # Cloud Run と同じコンテナを作る
+```
+
+| 環境変数 | 既定値 | 意味 |
+| --- | --- | --- |
+| PORT | 8080 | 待ち受けるポート（Cloud Run が設定する） |
+| APP_ENV | local | 実行環境 |
+
+## ディレクトリ構成
+
+```
+cmd/server/          起動と依存の組み立て
+internal/config/     設定値の読み込み
+internal/handler/    HTTP の入出力
+internal/usecase/    ユースケース
+internal/domain/     エンティティとルール、インターフェース
+internal/repository/ DB・外部サービスの実装
+internal/worker/     バックグラウンド処理（jobs）
+docs/                設計書
+```
