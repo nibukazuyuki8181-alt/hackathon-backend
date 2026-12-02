@@ -32,6 +32,28 @@ func (f *fakeUsers) Create(_ context.Context, u domain.User) (domain.User, error
 	return u, nil
 }
 
+func (f *fakeUsers) MarkDemo(_ context.Context, id uint64) error {
+	for k, u := range f.byUID {
+		if u.ID == id {
+			u.IsDemo = true
+			f.byUID[k] = u
+		}
+	}
+	return nil
+}
+
+func TestMe_MarksDemoAddedLater(t *testing.T) {
+	repo := newFakeUsers()
+	id := domain.AuthIdentity{FirebaseUID: "u1", Email: "demo@example.com"}
+	if _, err := NewUserUsecase(repo, nil).Register(context.Background(), id, "デモ"); err != nil {
+		t.Fatal(err)
+	}
+	me, err := NewUserUsecase(repo, []string{"demo@example.com"}).Me(context.Background(), id)
+	if err != nil || !me.IsDemo || !repo.byUID["u1"].IsDemo {
+		t.Errorf("me = %+v, %v", me, err)
+	}
+}
+
 func kindOf(err error) domain.ErrorKind {
 	var de *domain.Error
 	if errors.As(err, &de) {

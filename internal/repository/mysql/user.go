@@ -60,3 +60,11 @@ func (r *UserRepository) Create(ctx context.Context, u domain.User) (domain.User
 	}
 	return created, nil
 }
+
+// MarkDemo はテスト用アカウントの印を付ける。
+func (r *UserRepository) MarkDemo(ctx context.Context, id uint64) error {
+	if _, err := r.db.ExecContext(ctx, `UPDATE users SET is_demo = TRUE WHERE id = ?`, id); err != nil {
+		return fmt.Errorf("mark demo: %w", err)
+	}
+	return nil
+}

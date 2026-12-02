@@ -40,6 +40,8 @@ func (f *memUsers) Create(_ context.Context, u domain.User) (domain.User, error)
 	return u, nil
 }
 
+func (f *memUsers) MarkDemo(context.Context, uint64) error { return nil }
+
 func newTestRouter() http.Handler {
 	return NewRouter(Deps{
 		Auth:  fakeVerifier{},
