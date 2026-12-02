@@ -47,7 +47,6 @@ type Item struct {
 	Description      string
 	MinPrice         *uint32
 	NegotiationStyle NegotiationStyle
-	AgentName        string // この商品のエージェントの名前（持ち主にだけ表示。Gemini には渡さない）
 	Status           ItemStatus
 	AcceptOffers     bool
 	Version          uint32
@@ -78,7 +77,6 @@ type ItemChanges struct {
 	MinPrice         *uint32
 	ClearMinPrice    bool // 「これ以上なら売る」を空欄に戻す
 	NegotiationStyle *NegotiationStyle
-	AgentName        *string
 	AcceptOffers     *bool
 }
 
@@ -88,11 +86,10 @@ func (c ItemChanges) AffectsMatching() bool {
 		(c.AcceptOffers != nil && *c.AcceptOffers)
 }
 
-// TouchesDeal は、商品の内容・金額・進め方を変えるかどうか（交渉中・売却後は変えられない）。
-// 売却の打診の停止・再開と、エージェントの名前は含まない。
-func (c ItemChanges) TouchesDeal() bool {
-	return c.Name != nil || c.Condition != nil || c.Description != nil || c.Attributes != nil ||
-		c.MinPrice != nil || c.ClearMinPrice || c.NegotiationStyle != nil
+// OnlyAcceptOffers は、売却の打診の停止・再開だけの変更かどうか（交渉中でもできる）。
+func (c ItemChanges) OnlyAcceptOffers() bool {
+	return c.Name == nil && c.Condition == nil && c.Description == nil && c.Attributes == nil &&
+		c.MinPrice == nil && !c.ClearMinPrice && c.NegotiationStyle == nil
 }
 
 // ErrConflict は、状態が変わっていて実行できないとき（楽観ロックの失敗、写真がすでに使われている など）。
