@@ -22,7 +22,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           handler.NewRouter(),
+		Handler:           handler.NewRouter(cfg.AllowedOrigins),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 

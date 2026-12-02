@@ -50,6 +50,7 @@ docker build -t hackathon-backend .   # Cloud Run と同じコンテナを作る
 | --- | --- | --- |
 | PORT | 8080 | 待ち受けるポート（Cloud Run が設定する） |
 | APP_ENV | local | 実行環境 |
+| ALLOWED_ORIGINS | http://localhost:5173 | ブラウザからの呼び出しを許可するフロントエンドのURL（カンマ区切り） |
 
 ## ディレクトリ構成
 

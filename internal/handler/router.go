@@ -7,10 +7,11 @@ import (
 )
 
 // NewRouter は、アプリのすべての HTTP ルートを登録したハンドラーを返す。
-func NewRouter() http.Handler {
+// allowedOrigins は、ブラウザからの呼び出しを許可するフロントエンドのURL。
+func NewRouter(allowedOrigins []string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", health)
-	return mux
+	return cors(allowedOrigins, mux)
 }
 
 // health は、サーバーが動いていることを返す。Cloud Run の動作確認に使う。
