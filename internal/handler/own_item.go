@@ -56,7 +56,7 @@ type ownItemResponse struct {
 	Description      string              `json:"description"`
 	Images           []imageResponse     `json:"images"`
 	Attributes       []attributeResponse `json:"attributes"`
-	MinPrice         uint32              `json:"min_price"`
+	MinPrice         *uint32             `json:"min_price"`
 	NegotiationStyle string              `json:"negotiation_style"`
 	NegotiationID    *uint64             `json:"negotiation_id"`
 }
@@ -105,7 +105,7 @@ func (h *ownItemHandler) create(w http.ResponseWriter, r *http.Request) {
 		Condition        string             `json:"condition"`
 		Description      string             `json:"description"`
 		Attributes       []attributeRequest `json:"attributes"`
-		MinPrice         int64              `json:"min_price"`
+		MinPrice         *int64             `json:"min_price"`
 		NegotiationStyle string             `json:"negotiation_style"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {

@@ -531,7 +531,7 @@ components:
 
     ItemCreate:
       type: object
-      required: [image_ids, category_id, name, condition, min_price]
+      required: [image_ids, category_id, name, condition]
       properties:
         image_ids: { type: array, items: { type: string }, minItems: 1, maxItems: 4 }
         category_id: { type: integer }
