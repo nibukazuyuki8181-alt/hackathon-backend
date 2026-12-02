@@ -34,6 +34,7 @@ type CreateItemInput struct {
 	Attributes       []domain.Attribute
 	MinPrice         *int64 // nil か 0 なら空欄（最後に出品者が金額を確認して決める）
 	NegotiationStyle domain.NegotiationStyle
+	AgentName        string // 空なら候補から自動で付ける
 }
 
 var (
@@ -121,6 +122,12 @@ func (u *ItemUsecase) Create(ctx context.Context, user domain.User, in CreateIte
 	if !style.Valid() {
 		return domain.ItemDetail{}, badRequest("invalid_style", "交渉の進め方を選んでください")
 	}
+	agentName := domain.RandomAgentName()
+	if strings.TrimSpace(in.AgentName) != "" {
+		if agentName, err = domain.NormalizeAgentName(in.AgentName); err != nil {
+			return domain.ItemDetail{}, err
+		}
+	}
 	cat, err := u.category(ctx, in.CategoryID)
 	if err != nil {
 		return domain.ItemDetail{}, err
@@ -154,7 +161,7 @@ func (u *ItemUsecase) Create(ctx context.Context, user domain.User, in CreateIte
 
 	item, err := u.items.Create(ctx, domain.Item{
 		OwnerID: user.ID, CategoryID: cat.ID, Name: name, Condition: in.Condition, Description: desc,
-		MinPrice: price, NegotiationStyle: style, Status: domain.ItemActive, AcceptOffers: true,
+		MinPrice: price, NegotiationStyle: style, AgentName: agentName, Status: domain.ItemActive, AcceptOffers: true,
 	}, domain.NormalizeAttributes(cat, in.Attributes), in.ImageIDs)
 	if errors.Is(err, domain.ErrConflict) {
 		return domain.ItemDetail{}, badRequest("invalid_images", "この写真はすでに出品に使われています")
@@ -188,6 +195,7 @@ type UpdateItemInput struct {
 	MinPrice         *int64 // 0 なら空欄に戻す
 	NegotiationStyle *domain.NegotiationStyle
 	AcceptOffers     *bool
+	AgentName        *string
 }
 
 // Update は出品を変える。交渉中は、売却の打診の停止・再開だけできる。
@@ -239,15 +247,28 @@ func (u *ItemUsecase) Update(ctx context.Context, user domain.User, id uint64, i
 		ch.Attributes = &attrs
 	}
 	ch.AcceptOffers = in.AcceptOffers
+	if in.AgentName != nil {
+		n, err := domain.NormalizeAgentName(*in.AgentName)
+		if err != nil {
+			return domain.ItemDetail{}, err
+		}
+		ch.AgentName = &n
+	}
 
 	switch d.Status {
 	case domain.ItemActive:
 	case domain.ItemNegotiating:
-		if !ch.OnlyAcceptOffers() {
+		// 交渉中は、売却の打診の停止・再開とエージェントの名前だけ変えられる
+		if ch.TouchesDeal() {
 			return domain.ItemDetail{}, domain.NewError(domain.KindConflict, "negotiating", "交渉中は変更できません。交渉が終わってから変更してください")
 		}
+	case domain.ItemSold:
+		// 売れたあとは、エージェントの名前だけ変えられる
+		if ch.TouchesDeal() || ch.AcceptOffers != nil {
+			return domain.ItemDetail{}, domain.NewError(domain.KindConflict, "already_sold", "売れた商品は変更できません")
+		}
 	default:
-		return domain.ItemDetail{}, domain.NewError(domain.KindConflict, "already_sold", "売れた商品は変更できません")
+		return domain.ItemDetail{}, errItemNotFound
 	}
 
 	rematch := d.Status == domain.ItemActive && ch.AffectsMatching()
