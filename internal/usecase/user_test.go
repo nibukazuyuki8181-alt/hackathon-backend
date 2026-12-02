@@ -1,0 +1,83 @@
+package usecase
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
+)
+
+type fakeUsers struct {
+	byUID map[string]domain.User
+}
+
+func newFakeUsers() *fakeUsers { return &fakeUsers{byUID: map[string]domain.User{}} }
+
+func (f *fakeUsers) FindByFirebaseUID(_ context.Context, uid string) (domain.User, error) {
+	u, ok := f.byUID[uid]
+	if !ok {
+		return domain.User{}, domain.ErrNotFound
+	}
+	return u, nil
+}
+
+func (f *fakeUsers) Create(_ context.Context, u domain.User) (domain.User, error) {
+	if _, ok := f.byUID[u.FirebaseUID]; ok {
+		return domain.User{}, domain.ErrDuplicate
+	}
+	u.ID = uint64(len(f.byUID) + 1)
+	f.byUID[u.FirebaseUID] = u
+	return u, nil
+}
+
+func kindOf(err error) domain.ErrorKind {
+	var de *domain.Error
+	if errors.As(err, &de) {
+		return de.Kind
+	}
+	return 0
+}
+
+func TestMe_NotRegistered(t *testing.T) {
+	uc := NewUserUsecase(newFakeUsers(), nil)
+	_, err := uc.Me(context.Background(), domain.AuthIdentity{FirebaseUID: "u1"})
+	if kindOf(err) != domain.KindNotFound {
+		t.Fatalf("err = %v, want not found", err)
+	}
+}
+
+func TestRegister_CreatesOnceAndMarksDemo(t *testing.T) {
+	repo := newFakeUsers()
+	uc := NewUserUsecase(repo, []string{"Demo-Buyer@example.com"})
+	id := domain.AuthIdentity{FirebaseUID: "u1", Email: "demo-buyer@example.com"}
+
+	u, err := uc.Register(context.Background(), id, "  たろう  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u.DisplayName != "たろう" || u.Role != domain.RoleUser || !u.IsDemo {
+		t.Errorf("got %+v", u)
+	}
+	again, err := uc.Register(context.Background(), id, "別の名前")
+	if err != nil || again.ID != u.ID || again.DisplayName != "たろう" {
+		t.Errorf("second register = %+v, %v", again, err)
+	}
+	if me, err := uc.Me(context.Background(), id); err != nil || me.ID != u.ID {
+		t.Errorf("Me = %+v, %v", me, err)
+	}
+}
+
+func TestRegister_InvalidName(t *testing.T) {
+	uc := NewUserUsecase(newFakeUsers(), nil)
+	for _, name := range []string{"", "   ", strings.Repeat("あ", 51)} {
+		_, err := uc.Register(context.Background(), domain.AuthIdentity{FirebaseUID: "u1"}, name)
+		if kindOf(err) != domain.KindBadRequest {
+			t.Errorf("name %q: err = %v", name, err)
+		}
+	}
+	if _, err := uc.Register(context.Background(), domain.AuthIdentity{FirebaseUID: "u1"}, strings.Repeat("あ", 50)); err != nil {
+		t.Errorf("50 chars should be ok: %v", err)
+	}
+}

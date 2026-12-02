@@ -38,11 +38,13 @@ UTTCハッカソン（Webコース）で開発している、**交渉型のフ�
 
 ## 起動方法
 
-Go 1.27 以上が必要です。
+Go 1.27 以上と Docker Desktop が必要です。
 
 ```
-go run ./cmd/server        # http://localhost:8080/health で {"status":"ok"} が返る
-go test ./...              # テスト
+docker compose up -d --wait db   # ローカルの MySQL を起動（テーブルはサーバーの起動時に作られる）
+go run ./cmd/server              # http://localhost:8080/health で {"status":"ok"} が返る
+go test ./...                    # テスト（DB を使うテストは飛ばす）
+TEST_DB_HOST=127.0.0.1:3306 TEST_DB_PASSWORD=local go test ./...   # DB を使うテストも含める
 docker build -t hackathon-backend .   # Cloud Run と同じコンテナを作る
 ```
 
@@ -51,6 +53,12 @@ docker build -t hackathon-backend .   # Cloud Run と同じコンテナを作る
 | PORT | 8080 | 待ち受けるポート（Cloud Run が設定する） |
 | APP_ENV | local | 実行環境 |
 | ALLOWED_ORIGINS | http://localhost:5173 | ブラウザからの呼び出しを許可するフロントエンドのURL（カンマ区切り） |
+| DB_USER / DB_PASSWORD / DB_NAME | root / local / hackathon | DB の接続情報（本番のパスワードは Secret Manager） |
+| DB_HOST | 127.0.0.1:3306 | ローカルの DB の場所 |
+| INSTANCE_CONNECTION_NAME | （なし） | Cloud SQL の接続名。設定すると unix ソケット（/cloudsql/…）でつなぐ |
+| MIGRATE_ON_START | true | 起動時にマイグレーションを当てる |
+| FIREBASE_PROJECT_ID | GCP のプロジェクトID | IDトークンの検証先 |
+| DEMO_EMAILS | （なし） | テスト用アカウントとして扱うメールアドレス（カンマ区切り） |
 
 ## ディレクトリ構成
 
@@ -62,5 +70,6 @@ internal/usecase/    ユースケース
 internal/domain/     エンティティとルール、インターフェース
 internal/repository/ DB・外部サービスの実装
 internal/worker/     バックグラウンド処理（jobs）
+migrations/          DB のマイグレーション（起動時に当てる）
 docs/                設計書
 ```

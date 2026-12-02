@@ -2,25 +2,36 @@
 package handler
 
 import (
-	"encoding/json"
 	"net/http"
+
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/usecase"
 )
 
+// Deps は、ルーターが使う依存。組み立ては cmd/server で行う。
+type Deps struct {
+	// AllowedOrigins は、ブラウザからの呼び出しを許可するフロントエンドのURL。
+	AllowedOrigins []string
+	Auth           domain.AuthVerifier
+	Users          *usecase.UserUsecase
+}
+
 // NewRouter は、アプリのすべての HTTP ルートを登録したハンドラーを返す。
-// allowedOrigins は、ブラウザからの呼び出しを許可するフロントエンドのURL。
-func NewRouter(allowedOrigins []string) http.Handler {
+func NewRouter(d Deps) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", health)
-	return cors(allowedOrigins, mux)
+
+	if d.Auth != nil && d.Users != nil {
+		auth := requireAuth(d.Auth)
+		me := &meHandler{users: d.Users}
+		mux.Handle("GET /me", auth(http.HandlerFunc(me.get)))
+		mux.Handle("POST /me", auth(http.HandlerFunc(me.register)))
+	}
+
+	return cors(d.AllowedOrigins, mux)
 }
 
 // health は、サーバーが動いていることを返す。Cloud Run の動作確認に使う。
 func health(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
-}
-
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
 }
