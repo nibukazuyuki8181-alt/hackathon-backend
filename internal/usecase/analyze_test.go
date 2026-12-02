@@ -1,0 +1,126 @@
+package usecase
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"image"
+	"image/color"
+	"image/png"
+	"testing"
+	"time"
+
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
+)
+
+type memImages struct{ rows []domain.ItemImage }
+
+func (m *memImages) Create(_ context.Context, img domain.ItemImage) (domain.ItemImage, error) {
+	img.ID = uint64(len(m.rows) + 1)
+	m.rows = append(m.rows, img)
+	return img, nil
+}
+
+func (m *memImages) FindOwned(_ context.Context, owner uint64, ids []uint64) ([]domain.ItemImage, error) {
+	var out []domain.ItemImage
+	for _, id := range ids {
+		if id == 0 || int(id) > len(m.rows) || m.rows[id-1].OwnerID != owner {
+			return nil, domain.ErrNotFound
+		}
+		out = append(out, m.rows[id-1])
+	}
+	return out, nil
+}
+
+type memStorage struct{ files map[string][]byte }
+
+func (m *memStorage) Put(_ context.Context, name string, data []byte, _ string) error {
+	m.files[name] = data
+	return nil
+}
+func (m *memStorage) Get(_ context.Context, name string) ([]byte, error) { return m.files[name], nil }
+func (m *memStorage) SignedURL(_ context.Context, name string, _ time.Duration) (string, error) {
+	return "https://signed/" + name, nil
+}
+
+type memCategories struct{}
+
+func (memCategories) List(context.Context) ([]domain.Category, error) {
+	return []domain.Category{{ID: 1, Name: "充電器・モバイルバッテリー", AttributeKeys: []string{"brand"}}, {ID: 7, Name: "その他"}}, nil
+}
+
+type fakeAI struct {
+	got domain.AnalyzeInput
+	err error
+}
+
+func (f *fakeAI) AnalyzeItem(_ context.Context, in domain.AnalyzeInput) (domain.RawAnalyzeResult, error) {
+	f.got = in
+	return domain.RawAnalyzeResult{CategoryName: "充電器・モバイルバッテリー", Name: "Anker", Condition: "good",
+		Attributes: []domain.RawAttribute{{Key: "brand", Value: "Anker", Status: "observed", Source: "photo"}}}, f.err
+}
+
+func pngBytes(w, h int) []byte {
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	img.Set(0, 0, color.RGBA{255, 0, 0, 255})
+	var b bytes.Buffer
+	_ = png.Encode(&b, img)
+	return b.Bytes()
+}
+
+func TestUploadAndAnalyze(t *testing.T) {
+	imgs, st, ai := &memImages{}, &memStorage{files: map[string][]byte{}}, &fakeAI{}
+	up := NewImageUsecase(imgs, st)
+	an := NewAnalyzeUsecase(imgs, st, memCategories{}, ai)
+	owner := domain.User{ID: 10}
+	ctx := context.Background()
+
+	res, err := up.Upload(ctx, owner, domain.ImageMain, pngBytes(3200, 1600))
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved := st.files[imgs.rows[0].ObjectName]
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(saved))
+	if err != nil || format != "jpeg" || cfg.Width != 1600 || cfg.Height != 800 {
+		t.Errorf("saved image = %s %dx%d %v", format, cfg.Width, cfg.Height, err)
+	}
+	if res.URL == "" {
+		t.Error("no url")
+	}
+
+	r, err := an.Analyze(ctx, owner, []uint64{res.ID}, "ケーブルなし")
+	if err != nil || r.CategoryID != 1 || r.Name != "Anker" {
+		t.Fatalf("analyze = %+v, %v", r, err)
+	}
+	if len(ai.got.Images) != 1 || ai.got.Description != "ケーブルなし" || ai.got.Images[0].ContentType != "image/jpeg" {
+		t.Errorf("ai input = %+v", ai.got)
+	}
+
+	// 他人の写真は使えない
+	if _, err := an.Analyze(ctx, domain.User{ID: 99}, []uint64{res.ID}, ""); kindOf(err) != domain.KindBadRequest {
+		t.Errorf("other user: err = %v", err)
+	}
+	// AI が失敗したら、手で入力できる旨のエラー
+	ai.err = errors.New("boom")
+	if _, err := an.Analyze(ctx, owner, []uint64{res.ID}, ""); kindOf(err) != domain.KindUnavailable {
+		t.Errorf("ai failure: err = %v", err)
+	}
+}
+
+func TestUpload_Rejects(t *testing.T) {
+	up := NewImageUsecase(&memImages{}, &memStorage{files: map[string][]byte{}})
+	ctx := context.Background()
+	if _, err := up.Upload(ctx, domain.User{ID: 1}, "selfie", pngBytes(10, 10)); kindOf(err) != domain.KindBadRequest {
+		t.Errorf("bad kind: %v", err)
+	}
+	if _, err := up.Upload(ctx, domain.User{ID: 1}, domain.ImageMain, []byte("not an image")); kindOf(err) != domain.KindBadRequest {
+		t.Errorf("bad data: %v", err)
+	}
+}
+
+func TestAnalyze_Limits(t *testing.T) {
+	an := NewAnalyzeUsecase(&memImages{}, &memStorage{}, memCategories{}, &fakeAI{})
+	if _, err := an.Analyze(context.Background(), domain.User{ID: 1}, []uint64{1, 2, 3, 4, 5}, ""); kindOf(err) != domain.KindBadRequest {
+		t.Errorf("5 images: %v", err)
+	}
+}

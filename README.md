@@ -59,6 +59,10 @@ docker build -t hackathon-backend .   # Cloud Run と同じコンテナを作る
 | MIGRATE_ON_START | true | 起動時にマイグレーションを当てる |
 | FIREBASE_PROJECT_ID | GCP のプロジェクトID | IDトークンの検証先 |
 | DEMO_EMAILS | （なし） | テスト用アカウントとして扱うメールアドレス（カンマ区切り） |
+| GCS_BUCKET | （なし） | 商品写真のバケット。空ならローカルのディスク（LOCAL_IMAGES_DIR）に置き、/local-images/ から配る |
+| LOCAL_IMAGES_DIR / PUBLIC_BASE_URL | ./tmp/images / http://localhost:8080 | ローカル開発の写真の置き場所とURL |
+| GEMINI_PROJECT / GEMINI_LOCATION / GEMINI_MODEL | GCPのプロジェクト / global / gemini-3.5-flash | Gemini の呼び出し先（ローカルは gcloud の ADC を使う） |
+| GEMINI_THINKING_LEVEL / GEMINI_TEMPERATURE / GEMINI_TIMEOUT | low / 0.2 / 45s | Gemini の設定 |
 
 ## ディレクトリ構成
 
@@ -71,5 +75,6 @@ internal/domain/     エンティティとルール、インターフェース
 internal/repository/ DB・外部サービスの実装
 internal/worker/     バックグラウンド処理（jobs）
 migrations/          DB のマイグレーション（起動時に当てる）
+prompts/             Gemini のプロンプト（版番号つき）
 docs/                設計書
 ```
