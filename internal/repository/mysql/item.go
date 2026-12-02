@@ -25,7 +25,12 @@ func scanItem(row interface{ Scan(...any) error }) (domain.Item, error) {
 	var it domain.Item
 	var cond, style, status string
 	var desc sql.NullString
-	err := row.Scan(&it.ID, &it.OwnerID, &it.CategoryID, &it.Name, &cond, &desc, &it.MinPrice, &style, &status, &it.AcceptOffers, &it.Version, &it.CreatedAt, &it.UpdatedAt)
+	var minPrice sql.NullInt64
+	err := row.Scan(&it.ID, &it.OwnerID, &it.CategoryID, &it.Name, &cond, &desc, &minPrice, &style, &status, &it.AcceptOffers, &it.Version, &it.CreatedAt, &it.UpdatedAt)
+	if minPrice.Valid {
+		v := uint32(minPrice.Int64)
+		it.MinPrice = &v
+	}
 	it.Condition, it.NegotiationStyle, it.Status, it.Description = domain.Condition(cond), domain.NegotiationStyle(style), domain.ItemStatus(status), desc.String
 	return it, err
 }
@@ -216,6 +221,8 @@ func (r *ItemRepository) Update(ctx context.Context, id uint64, version uint32, 
 	}
 	if ch.MinPrice != nil {
 		add("min_price", *ch.MinPrice)
+	} else if ch.ClearMinPrice {
+		add("min_price", nil)
 	}
 	if ch.NegotiationStyle != nil {
 		add("negotiation_style", string(*ch.NegotiationStyle))

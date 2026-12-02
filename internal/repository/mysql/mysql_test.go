@@ -123,21 +123,22 @@ func TestItemRepository(t *testing.T) {
 	r := NewItemRepository(db)
 	v := "Anker"
 	src := domain.SourcePhoto
+	minPrice := uint32(5000)
 	it, err := r.Create(ctx, domain.Item{OwnerID: owner.ID, CategoryID: 1, Name: "充電器", Condition: domain.ConditionGood,
-		MinPrice: 5000, NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true},
+		MinPrice: &minPrice, NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true},
 		[]domain.Attribute{{Key: "brand", Value: &v, Status: domain.StatusObserved, Source: &src}, {Key: "model", Status: domain.StatusUnknown}},
 		[]uint64{i2.ID, i1.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
 	// 同じ写真は2回使えない
-	if _, err := r.Create(ctx, domain.Item{OwnerID: owner.ID, CategoryID: 1, Name: "x", Condition: domain.ConditionGood, MinPrice: 300,
+	if _, err := r.Create(ctx, domain.Item{OwnerID: owner.ID, CategoryID: 1, Name: "x", Condition: domain.ConditionGood,
 		NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive}, nil, []uint64{i1.ID}); !errors.Is(err, domain.ErrConflict) {
 		t.Errorf("reuse image: err = %v", err)
 	}
 
 	d, err := r.FindDetail(ctx, it.ID)
-	if err != nil || d.Name != "充電器" || d.MinPrice != 5000 || len(d.Attributes) != 2 || *d.Attributes[0].Value != "Anker" || d.Attributes[1].Value != nil {
+	if err != nil || d.Name != "充電器" || d.MinPrice == nil || *d.MinPrice != 5000 || len(d.Attributes) != 2 || *d.Attributes[0].Value != "Anker" || d.Attributes[1].Value != nil {
 		t.Fatalf("detail = %+v, %v", d, err)
 	}
 	if len(d.Images) != 2 || d.Images[0].ID != i2.ID || d.NegotiationID != nil {
@@ -160,6 +161,12 @@ func TestItemRepository(t *testing.T) {
 	}
 	if err := r.Update(ctx, it.ID, d.Version, domain.ItemChanges{MinPrice: &price}, false); !errors.Is(err, domain.ErrConflict) {
 		t.Errorf("stale version: err = %v", err)
+	}
+	if err := r.Update(ctx, it.ID, d.Version+1, domain.ItemChanges{ClearMinPrice: true}, false); err != nil {
+		t.Fatal(err)
+	}
+	if d2, _ := r.FindDetail(ctx, it.ID); d2.MinPrice != nil {
+		t.Errorf("min_price should be cleared: %v", *d2.MinPrice)
 	}
 	if n, _ := r.CountCreatedSince(ctx, owner.ID, time.Now().Add(-time.Hour)); n != 1 {
 		t.Errorf("count = %d", n)
