@@ -76,4 +76,11 @@ func TestUserRepository(t *testing.T) {
 	if err != nil || got.ID != u.ID || got.Email != "a@example.com" {
 		t.Errorf("found = %+v, %v", got, err)
 	}
+	other, _ := r.Create(ctx, domain.User{FirebaseUID: "u2", Email: "c@example.com", DisplayName: "y", Role: domain.RoleUser})
+	if err := r.MarkDemo(ctx, other.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := r.FindByFirebaseUID(ctx, "u2"); !got.IsDemo {
+		t.Errorf("MarkDemo did not set is_demo")
+	}
 }
