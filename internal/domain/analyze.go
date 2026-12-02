@@ -140,6 +140,8 @@ func normalizeAttr(key string, a RawAttribute) Attribute {
 	return Attribute{Key: key, Value: &v, Status: status, Source: &src}
 }
 
+func trimSpace(s string) string { return strings.TrimSpace(s) }
+
 func truncate(s string, n int) string {
 	if utf8.RuneCountInString(s) <= n {
 		return s

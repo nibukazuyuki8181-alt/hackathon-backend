@@ -1,0 +1,214 @@
+package handler
+
+import (
+	"context"
+	"net/http"
+	"strconv"
+
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/usecase"
+)
+
+// ownItemHandler は、出品者本人向けの出品の API。
+type ownItemHandler struct {
+	items   *usecase.ItemUsecase
+	storage domain.ImageStorage
+}
+
+type attributeRequest struct {
+	Key                string  `json:"key"`
+	Value              *string `json:"value"`
+	VerificationStatus string  `json:"verification_status"`
+	Source             *string `json:"source"`
+}
+
+func fromAttributeRequests(in []attributeRequest) []domain.Attribute {
+	out := make([]domain.Attribute, 0, len(in))
+	for _, a := range in {
+		var src *domain.AttributeSource
+		if a.Source != nil {
+			s := domain.AttributeSource(*a.Source)
+			src = &s
+		}
+		out = append(out, domain.Attribute{Key: a.Key, Value: a.Value, Status: domain.VerificationStatus(a.VerificationStatus), Source: src})
+	}
+	return out
+}
+
+type imageResponse struct {
+	Kind string `json:"kind"`
+	URL  string `json:"url"`
+}
+
+type ownItemSummary struct {
+	ID           uint64 `json:"id"`
+	Name         string `json:"name"`
+	ImageURL     string `json:"image_url"`
+	Status       string `json:"status"`
+	AcceptOffers bool   `json:"accept_offers"`
+	HasRequest   bool   `json:"has_request"`
+}
+
+type ownItemResponse struct {
+	ownItemSummary
+	CategoryID       uint32              `json:"category_id"`
+	Condition        string              `json:"condition"`
+	Description      string              `json:"description"`
+	Images           []imageResponse     `json:"images"`
+	Attributes       []attributeResponse `json:"attributes"`
+	MinPrice         uint32              `json:"min_price"`
+	NegotiationStyle string              `json:"negotiation_style"`
+	NegotiationID    *uint64             `json:"negotiation_id"`
+}
+
+func (h *ownItemHandler) url(ctx context.Context, img *domain.ItemImage) string {
+	if img == nil {
+		return ""
+	}
+	u, err := h.storage.SignedURL(ctx, img.ObjectName, usecase.SignedURLTTL)
+	if err != nil {
+		return ""
+	}
+	return u
+}
+
+func (h *ownItemHandler) toResponse(ctx context.Context, d domain.ItemDetail) ownItemResponse {
+	imgs := make([]imageResponse, 0, len(d.Images))
+	for i := range d.Images {
+		imgs = append(imgs, imageResponse{Kind: string(d.Images[i].Kind), URL: h.url(ctx, &d.Images[i])})
+	}
+	main := ""
+	if len(imgs) > 0 {
+		main = imgs[0].URL
+	}
+	return ownItemResponse{
+		ownItemSummary: ownItemSummary{ID: d.ID, Name: d.Name, ImageURL: main, Status: string(d.Status), AcceptOffers: d.AcceptOffers},
+		CategoryID:     d.CategoryID, Condition: string(d.Condition), Description: d.Description,
+		Images: imgs, Attributes: toAttributes(d.Attributes),
+		MinPrice: d.MinPrice, NegotiationStyle: string(d.NegotiationStyle), NegotiationID: d.NegotiationID,
+	}
+}
+
+func pathID(r *http.Request) (uint64, error) {
+	id, err := strconv.ParseUint(r.PathValue("id"), 10, 64)
+	if err != nil {
+		return 0, domain.NewError(domain.KindNotFound, "not_found", "見つかりません")
+	}
+	return id, nil
+}
+
+func (h *ownItemHandler) create(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		ImageIDs         []string           `json:"image_ids"`
+		CategoryID       uint32             `json:"category_id"`
+		Name             string             `json:"name"`
+		Condition        string             `json:"condition"`
+		Description      string             `json:"description"`
+		Attributes       []attributeRequest `json:"attributes"`
+		MinPrice         int64              `json:"min_price"`
+		NegotiationStyle string             `json:"negotiation_style"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	ids := make([]uint64, 0, len(req.ImageIDs))
+	for _, s := range req.ImageIDs {
+		id, err := strconv.ParseUint(s, 10, 64)
+		if err != nil {
+			writeError(w, r, domain.NewError(domain.KindBadRequest, "invalid_images", "写真が見つかりません。もう一度選んでください"))
+			return
+		}
+		ids = append(ids, id)
+	}
+	d, err := h.items.Create(r.Context(), userFrom(r.Context()), usecase.CreateItemInput{
+		ImageIDs: ids, CategoryID: req.CategoryID, Name: req.Name, Condition: domain.Condition(req.Condition),
+		Description: req.Description, Attributes: fromAttributeRequests(req.Attributes), MinPrice: req.MinPrice,
+		NegotiationStyle: domain.NegotiationStyle(req.NegotiationStyle),
+	})
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, h.toResponse(r.Context(), d))
+}
+
+func (h *ownItemHandler) list(w http.ResponseWriter, r *http.Request) {
+	items, err := h.items.List(r.Context(), userFrom(r.Context()))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	out := make([]ownItemSummary, 0, len(items))
+	for _, it := range items {
+		out = append(out, ownItemSummary{ID: it.ID, Name: it.Name, ImageURL: h.url(r.Context(), it.MainImage), Status: string(it.Status), AcceptOffers: it.AcceptOffers})
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (h *ownItemHandler) get(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	d, err := h.items.Get(r.Context(), userFrom(r.Context()), id)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, h.toResponse(r.Context(), d))
+}
+
+func (h *ownItemHandler) update(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	var req struct {
+		Name             *string             `json:"name"`
+		Condition        *string             `json:"condition"`
+		Description      *string             `json:"description"`
+		Attributes       *[]attributeRequest `json:"attributes"`
+		MinPrice         *int64              `json:"min_price"`
+		NegotiationStyle *string             `json:"negotiation_style"`
+		AcceptOffers     *bool               `json:"accept_offers"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	in := usecase.UpdateItemInput{Name: req.Name, Description: req.Description, MinPrice: req.MinPrice, AcceptOffers: req.AcceptOffers}
+	if req.Condition != nil {
+		c := domain.Condition(*req.Condition)
+		in.Condition = &c
+	}
+	if req.NegotiationStyle != nil {
+		s := domain.NegotiationStyle(*req.NegotiationStyle)
+		in.NegotiationStyle = &s
+	}
+	if req.Attributes != nil {
+		a := fromAttributeRequests(*req.Attributes)
+		in.Attributes = &a
+	}
+	d, err := h.items.Update(r.Context(), userFrom(r.Context()), id, in)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, h.toResponse(r.Context(), d))
+}
+
+func (h *ownItemHandler) delete(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	if err := h.items.Delete(r.Context(), userFrom(r.Context()), id); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
