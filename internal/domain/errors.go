@@ -11,6 +11,8 @@ const (
 	KindForbidden
 	KindNotFound
 	KindConflict
+	// KindUnavailable は、外部サービス（Gemini など）が使えないとき。
+	KindUnavailable
 )
 
 // Error は、画面に出してよいエラー。Message はそのまま画面に出せる日本語にする。

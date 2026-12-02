@@ -14,6 +14,10 @@ type Deps struct {
 	AllowedOrigins []string
 	Auth           domain.AuthVerifier
 	Users          *usecase.UserUsecase
+	Images         *usecase.ImageUsecase
+	Analyze        *usecase.AnalyzeUsecase
+	// LocalImagesDir は、ローカル開発で写真をディスクから配るときのフォルダ。本番では空。
+	LocalImagesDir string
 }
 
 // NewRouter は、アプリのすべての HTTP ルートを登録したハンドラーを返す。
@@ -26,6 +30,17 @@ func NewRouter(d Deps) http.Handler {
 		me := &meHandler{users: d.Users}
 		mux.Handle("GET /me", auth(http.HandlerFunc(me.get)))
 		mux.Handle("POST /me", auth(http.HandlerFunc(me.register)))
+
+		user := func(h http.HandlerFunc) http.Handler { return auth(requireUser(d.Users)(h)) }
+		if d.Analyze != nil {
+			items := &itemHandler{images: d.Images, analyze: d.Analyze}
+			mux.Handle("GET /categories", user(items.categories))
+			mux.Handle("POST /items/images", user(items.uploadImage))
+			mux.Handle("POST /items/analyze", user(items.analyzeItem))
+		}
+	}
+	if d.LocalImagesDir != "" {
+		mux.Handle("GET /local-images/", http.StripPrefix("/local-images/", http.FileServer(http.Dir(d.LocalImagesDir))))
 	}
 
 	return cors(d.AllowedOrigins, mux)

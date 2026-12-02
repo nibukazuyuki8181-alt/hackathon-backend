@@ -13,9 +13,12 @@ import (
 	"time"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/config"
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/handler"
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/repository/firebase"
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/repository/gemini"
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/repository/mysql"
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/repository/storage"
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/usecase"
 )
 
@@ -81,10 +84,37 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		db.Close()
 		return handler.Deps{}, nil, err
 	}
+	var images domain.ImageStorage
+	localDir := ""
+	if cfg.GCSBucket != "" {
+		if images, err = storage.NewGCS(ctx, cfg.GCSBucket); err != nil {
+			db.Close()
+			return handler.Deps{}, nil, err
+		}
+	} else {
+		localDir = cfg.LocalImagesDir
+		images = &storage.Local{Dir: localDir, BaseURL: cfg.PublicBaseURL}
+	}
+	ai, err := gemini.New(ctx, gemini.Options{
+		Project:       cfg.GeminiProject,
+		Location:      cfg.GeminiLocation,
+		Model:         cfg.GeminiModel,
+		ThinkingLevel: cfg.GeminiThinkingLevel,
+		Temperature:   cfg.GeminiTemperature,
+		Timeout:       cfg.GeminiTimeout,
+	})
+	if err != nil {
+		db.Close()
+		return handler.Deps{}, nil, err
+	}
+	imageRepo := mysql.NewItemImageRepository(db)
 	deps := handler.Deps{
 		AllowedOrigins: cfg.AllowedOrigins,
 		Auth:           verifier,
 		Users:          usecase.NewUserUsecase(mysql.NewUserRepository(db), cfg.DemoEmails),
+		Images:         usecase.NewImageUsecase(imageRepo, images),
+		Analyze:        usecase.NewAnalyzeUsecase(imageRepo, images, mysql.NewCategoryRepository(db), ai),
+		LocalImagesDir: localDir,
 	}
 	return deps, func() { db.Close() }, nil
 }
