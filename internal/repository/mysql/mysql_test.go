@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 )
@@ -108,5 +109,66 @@ func TestCategoryAndImageRepository(t *testing.T) {
 	}
 	if _, err := r.FindOwned(ctx, b.ID, []uint64{i1.ID}); !errors.Is(err, domain.ErrNotFound) {
 		t.Errorf("other user's image: err = %v, want ErrNotFound", err)
+	}
+}
+
+func TestItemRepository(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	users := NewUserRepository(db)
+	owner, _ := users.Create(ctx, domain.User{FirebaseUID: "o", Email: "o@x", DisplayName: "o", Role: domain.RoleUser})
+	imgs := NewItemImageRepository(db)
+	i1, _ := imgs.Create(ctx, domain.ItemImage{OwnerID: owner.ID, ObjectName: "a.jpg", Kind: domain.ImageMain})
+	i2, _ := imgs.Create(ctx, domain.ItemImage{OwnerID: owner.ID, ObjectName: "b.jpg", Kind: domain.ImageLabel})
+	r := NewItemRepository(db)
+	v := "Anker"
+	src := domain.SourcePhoto
+	it, err := r.Create(ctx, domain.Item{OwnerID: owner.ID, CategoryID: 1, Name: "充電器", Condition: domain.ConditionGood,
+		MinPrice: 5000, NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true},
+		[]domain.Attribute{{Key: "brand", Value: &v, Status: domain.StatusObserved, Source: &src}, {Key: "model", Status: domain.StatusUnknown}},
+		[]uint64{i2.ID, i1.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 同じ写真は2回使えない
+	if _, err := r.Create(ctx, domain.Item{OwnerID: owner.ID, CategoryID: 1, Name: "x", Condition: domain.ConditionGood, MinPrice: 300,
+		NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive}, nil, []uint64{i1.ID}); !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("reuse image: err = %v", err)
+	}
+
+	d, err := r.FindDetail(ctx, it.ID)
+	if err != nil || d.Name != "充電器" || d.MinPrice != 5000 || len(d.Attributes) != 2 || *d.Attributes[0].Value != "Anker" || d.Attributes[1].Value != nil {
+		t.Fatalf("detail = %+v, %v", d, err)
+	}
+	if len(d.Images) != 2 || d.Images[0].ID != i2.ID || d.NegotiationID != nil {
+		t.Errorf("images = %+v", d.Images)
+	}
+	var jobs int
+	_ = db.QueryRow(`SELECT COUNT(*) FROM jobs WHERE type = 'match_item' AND ref_id = ?`, it.ID).Scan(&jobs)
+	if jobs != 1 {
+		t.Errorf("match jobs = %d, want 1", jobs)
+	}
+
+	list, err := r.ListByOwner(ctx, owner.ID)
+	if err != nil || len(list) != 1 || list[0].MainImage == nil || list[0].MainImage.ID != i2.ID {
+		t.Errorf("list = %+v, %v", list, err)
+	}
+
+	price := uint32(6000)
+	if err := r.Update(ctx, it.ID, d.Version, domain.ItemChanges{MinPrice: &price}, true); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Update(ctx, it.ID, d.Version, domain.ItemChanges{MinPrice: &price}, false); !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("stale version: err = %v", err)
+	}
+	if n, _ := r.CountCreatedSince(ctx, owner.ID, time.Now().Add(-time.Hour)); n != 1 {
+		t.Errorf("count = %d", n)
+	}
+
+	if err := r.Delete(ctx, it.ID); err != nil {
+		t.Fatal(err)
+	}
+	if list, _ := r.ListByOwner(ctx, owner.ID); len(list) != 0 {
+		t.Errorf("deleted item still listed")
 	}
 }

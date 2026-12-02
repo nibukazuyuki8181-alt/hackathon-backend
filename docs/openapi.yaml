@@ -138,15 +138,14 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
       tags: [M2 出品]
-      summary: 出品した商品の詳細（出品者本人のみ）
+      summary: 出品した商品の詳細（出品者本人のみ。他人の商品は、あるかどうかも見せないため 404）
       responses:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/OwnItem" } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
     patch:
       tags: [M2 出品]
-      summary: 項目・金額・交渉の進め方・売却の打診の停止/再開を変える
+      summary: 項目・金額・交渉の進め方・売却の打診の停止/再開を変える（交渉中は停止/再開だけ。他は 409 negotiating）
       requestBody:
         content:
           application/json:
@@ -561,9 +560,8 @@ components:
         id: { type: integer }
         name: { type: string }
         image_url: { type: string }
-        status: { type: string, enum: [active, negotiating, sold] }
+        status: { type: string, enum: [active, negotiating, sold], description: 画面の文（「この商品の買い手を探しています」など）は FE の文言ファイルで status と accept_offers から作る }
         accept_offers: { type: boolean }
-        status_text: { type: string, description: 商品を主語にした状態の文（例 この商品の買い手を探しています） }
         has_request: { type: boolean, description: 商品からのお願いがある（A2） }
 
     OwnItem:
