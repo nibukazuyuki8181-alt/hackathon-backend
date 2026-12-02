@@ -32,13 +32,28 @@ func (u *UserUsecase) Me(ctx context.Context, id domain.AuthIdentity) (domain.Us
 	if errors.Is(err, domain.ErrNotFound) {
 		return domain.User{}, errNotRegistered
 	}
-	return user, err
+	if err != nil {
+		return domain.User{}, err
+	}
+	return u.syncDemo(ctx, user)
+}
+
+// syncDemo は、DEMO_EMAILS にあとから加えたアカウントにもテスト用の印を付ける。
+func (u *UserUsecase) syncDemo(ctx context.Context, user domain.User) (domain.User, error) {
+	if user.IsDemo || !u.demoEmail[strings.ToLower(user.Email)] {
+		return user, nil
+	}
+	if err := u.users.MarkDemo(ctx, user.ID); err != nil {
+		return domain.User{}, err
+	}
+	user.IsDemo = true
+	return user, nil
 }
 
 // Register は、初回ログインのときに users を作る。すでにいれば何もせずに返す。
 func (u *UserUsecase) Register(ctx context.Context, id domain.AuthIdentity, displayName string) (domain.User, error) {
 	if user, err := u.users.FindByFirebaseUID(ctx, id.FirebaseUID); err == nil {
-		return user, nil
+		return u.syncDemo(ctx, user)
 	} else if !errors.Is(err, domain.ErrNotFound) {
 		return domain.User{}, err
 	}

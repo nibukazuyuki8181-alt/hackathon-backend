@@ -44,4 +44,6 @@ type UserRepository interface {
 	FindByFirebaseUID(ctx context.Context, uid string) (User, error)
 	// Create は firebase_uid が重複していれば ErrDuplicate を返す。
 	Create(ctx context.Context, u User) (User, error)
+	// MarkDemo はテスト用アカウントの印を付ける。
+	MarkDemo(ctx context.Context, id uint64) error
 }
