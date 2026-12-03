@@ -508,3 +508,47 @@ func TestRedoAndConversation(t *testing.T) {
 		t.Errorf("last = %+v", c.Last)
 	}
 }
+
+func TestNotificationsAlongTheFlow(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	negID, _, _, sellerID, buyerID := agreedNegotiation(t, db, "5")
+	types := func(uid uint64) []string {
+		rows, _ := db.Query(`SELECT type FROM notifications WHERE user_id = ? ORDER BY id`, uid)
+		defer rows.Close()
+		var out []string
+		for rows.Next() {
+			var s string
+			_ = rows.Scan(&s)
+			out = append(out, s)
+		}
+		return out
+	}
+	if got := types(sellerID); len(got) != 2 || got[0] != "buyer_found" || got[1] != "agreed" {
+		t.Errorf("seller = %v", got)
+	}
+	if got := types(buyerID); len(got) != 2 || got[0] != "item_found" || got[1] != "agreed" {
+		t.Errorf("buyer = %v", got)
+	}
+	r := NewReviewRepository(db)
+	_, _ = r.Approve(ctx, negID, domain.SideBuyer)
+	_, _ = r.Approve(ctx, negID, domain.SideSeller)
+	orders, _ := r.ListOrders(ctx, buyerID)
+	_ = r.Ship(ctx, orders[0].ID, sellerID)
+	if got := types(buyerID); got[len(got)-2] != "completed" || got[len(got)-1] != "shipped" {
+		t.Errorf("buyer after ship = %v", got)
+	}
+	var emailJobs int
+	_ = db.QueryRow(`SELECT COUNT(*) FROM jobs WHERE type = 'send_email'`).Scan(&emailJobs)
+	if emailJobs != 7 { // buyer_found, item_found, agreed×2, completed×2, shipped
+		t.Errorf("email jobs = %d", emailJobs)
+	}
+	nr := NewNotificationRepository(db)
+	if n, _ := nr.Unread(ctx, buyerID); n != 4 {
+		t.Errorf("unread = %d", n)
+	}
+	_ = nr.MarkAllRead(ctx, buyerID)
+	if n, _ := nr.Unread(ctx, buyerID); n != 0 {
+		t.Errorf("unread after read = %d", n)
+	}
+}
