@@ -118,7 +118,7 @@ const (
 	ConditionNew     Condition = "new"      // 新品・未使用
 	ConditionLikeNew Condition = "like_new" // 未使用に近い
 	ConditionGood    Condition = "good"     // 目立った傷や汚れなし
-	ConditionFair    Condition = "fair"     // やや傷や汚れあり
+	ConditionFair    Condition = "fair"     // 少し傷や汚れあり
 	ConditionPoor    Condition = "poor"     // 傷や汚れあり
 	ConditionBad     Condition = "bad"      // 全体的に状態が悪い
 )
@@ -131,7 +131,7 @@ var Conditions = []struct {
 	{ConditionNew, "新品・未使用"},
 	{ConditionLikeNew, "未使用に近い"},
 	{ConditionGood, "目立った傷や汚れなし"},
-	{ConditionFair, "やや傷や汚れあり"},
+	{ConditionFair, "少し傷や汚れあり"},
 	{ConditionPoor, "傷や汚れあり"},
 	{ConditionBad, "全体的に状態が悪い"},
 }
