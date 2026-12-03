@@ -57,6 +57,8 @@ type UserRepository interface {
 	SetEmailNotify(ctx context.Context, id uint64, on bool) error
 	// CompletedTrades は、成立した取引の数（購入と売却の合計）。
 	CompletedTrades(ctx context.Context, id uint64) (int, error)
+	// RatingSummary は、受けた評価の平均と数。
+	RatingSummary(ctx context.Context, id uint64) (avg float64, count int, err error)
 }
 
 // MaxBioLength はひとことの最大の文字数。
@@ -68,4 +70,6 @@ type PublicProfile struct {
 	Bio             string
 	AvatarName      string
 	CompletedTrades int
+	RatingAvg       float64 // 受けた評価の平均（評価がなければ 0）
+	RatingCount     int     // 受けた評価の数
 }
