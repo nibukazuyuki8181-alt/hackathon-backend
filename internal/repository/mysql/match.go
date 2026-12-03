@@ -1,0 +1,145 @@
+package mysql
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
+)
+
+// MatchRepository は domain.MatchRepository の MySQL 実装。
+type MatchRepository struct {
+	db    *sql.DB
+	items *ItemRepository
+}
+
+// NewMatchRepository を作る。
+func NewMatchRepository(db *sql.DB) *MatchRepository {
+	return &MatchRepository{db: db, items: NewItemRepository(db)}
+}
+
+// CandidateIntents は、出品に合いそうな探しものを、登録の早い順に最大 limit 件。
+func (r *MatchRepository) CandidateIntents(ctx context.Context, item domain.Item, limit int) ([]domain.Intent, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT `+intentColumns+` FROM purchase_intents pi
+		WHERE pi.status = 'active' AND pi.category_id = ? AND pi.user_id <> ?
+		  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.item_id = ? AND m.purchase_intent_id = pi.id)
+		ORDER BY pi.created_at, pi.id
+		LIMIT ?`, item.CategoryID, item.OwnerID, item.ID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("candidate intents: %w", err)
+	}
+	defer rows.Close()
+	var out []domain.Intent
+	for rows.Next() {
+		it, err := scanIntent(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, it)
+	}
+	return out, rows.Err()
+}
+
+// CandidateItems は、探しものに合いそうな出品を、出品の早い順に最大 limit 件。
+func (r *MatchRepository) CandidateItems(ctx context.Context, intent domain.Intent, limit int) ([]domain.ItemDetail, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT i.id FROM items i
+		WHERE i.status = 'active' AND i.accept_offers = TRUE AND i.category_id = ? AND i.owner_id <> ?
+		  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.purchase_intent_id = ? AND m.item_id = i.id)
+		ORDER BY i.created_at, i.id
+		LIMIT ?`, intent.Conditions.CategoryID, intent.UserID, intent.ID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("candidate items: %w", err)
+	}
+	var ids []uint64
+	for rows.Next() {
+		var id uint64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	out := make([]domain.ItemDetail, 0, len(ids))
+	for _, id := range ids {
+		d, err := r.items.FindDetail(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, nil
+}
+
+// SaveMatch は判定を保存する。同じ組み合わせがすでにあれば、その id を返す。
+func (r *MatchRepository) SaveMatch(ctx context.Context, itemID, intentID uint64, j domain.MatchJudgement) (uint64, error) {
+	keys, err := json.Marshal(j.UnconfirmedKeys)
+	if err != nil {
+		return 0, err
+	}
+	if _, err := r.db.ExecContext(ctx, `
+		INSERT INTO matches (item_id, purchase_intent_id, status, unconfirmed_keys, reason) VALUES (?, ?, ?, ?, ?)
+		ON DUPLICATE KEY UPDATE id = id`, itemID, intentID, string(j.Status), keys, nullString(j.Reason)); err != nil {
+		return 0, fmt.Errorf("save match: %w", err)
+	}
+	var id uint64
+	err = r.db.QueryRowContext(ctx, `SELECT id FROM matches WHERE item_id = ? AND purchase_intent_id = ?`, itemID, intentID).Scan(&id)
+	return id, err
+}
+
+// StartNegotiation は、出品と探しものの両方が募集中なら交渉中にし、交渉を作って最初の1手（購入者側）の job を積む。
+func (r *MatchRepository) StartNegotiation(ctx context.Context, c domain.Candidate, maxRounds int) (uint64, bool, error) {
+	var negID uint64
+	ok := false
+	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
+		// 行のロックは、いつも 出品 → 探しもの の順で取る（逆順で取るとデッドロックになりうる）
+		var itemStatus string
+		var acceptOffers bool
+		var ownerID uint64
+		if err := tx.QueryRowContext(ctx, `SELECT status, accept_offers, owner_id FROM items WHERE id = ? FOR UPDATE`, c.ItemID).Scan(&itemStatus, &acceptOffers, &ownerID); err != nil {
+			return fmt.Errorf("lock item: %w", err)
+		}
+		var intentStatus string
+		var buyerID uint64
+		if err := tx.QueryRowContext(ctx, `SELECT status, user_id FROM purchase_intents WHERE id = ? FOR UPDATE`, c.IntentID).Scan(&intentStatus, &buyerID); err != nil {
+			return fmt.Errorf("lock intent: %w", err)
+		}
+		if itemStatus != "active" || !acceptOffers || intentStatus != "active" {
+			return nil
+		}
+		res, err := tx.ExecContext(ctx, `
+			INSERT INTO negotiations (match_id, item_id, buyer_id, seller_id, status, round, max_rounds, next_turn)
+			VALUES (?, ?, ?, ?, 'running', 0, ?, 'buyer')`, c.MatchID, c.ItemID, buyerID, ownerID, maxRounds)
+		if isDuplicate(err) {
+			return nil // この組み合わせはもう交渉したことがある
+		}
+		if err != nil {
+			return fmt.Errorf("insert negotiation: %w", err)
+		}
+		id, err := res.LastInsertId()
+		if err != nil {
+			return err
+		}
+		negID = uint64(id)
+		if _, err := tx.ExecContext(ctx, `UPDATE items SET status = 'negotiating', version = version + 1 WHERE id = ?`, c.ItemID); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE purchase_intents SET status = 'negotiating' WHERE id = ?`, c.IntentID); err != nil {
+			return err
+		}
+		ok = true
+		return enqueueJob(ctx, tx, string(domain.JobNegotiateTurn), negID)
+	})
+	return negID, ok, err
+}
+
+// CountRunningNegotiations は、進行中（running）の交渉の数。
+func (r *MatchRepository) CountRunningNegotiations(ctx context.Context) (int, error) {
+	var n int
+	err := r.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM negotiations WHERE status = 'running'`).Scan(&n)
+	return n, err
+}

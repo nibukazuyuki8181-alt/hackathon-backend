@@ -444,6 +444,14 @@ paths:
         "204": { description: OK }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /jobs/run:
+    post:
+      tags: [内部]
+      summary: 画面を開いている人の定期更新で、jobs（マッチング・交渉など）を少しだけ進める（USER_RUN_BUDGET まで）
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { jobs: { type: integer } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
   /internal/tick:
     post:
       tags: [内部]

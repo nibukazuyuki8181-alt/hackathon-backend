@@ -18,6 +18,8 @@ type Deps struct {
 	Analyze        *usecase.AnalyzeUsecase
 	Items          *usecase.ItemUsecase
 	Intents        *usecase.IntentUsecase
+	// Tick は jobs を進める設定。Runner が nil なら呼び出し口を作らない。
+	Tick TickConfig
 	// Storage は、写真の署名付きURLを作るのに使う。
 	Storage domain.ImageStorage
 	// LocalImagesDir は、ローカル開発で写真をディスクから配るときのフォルダ。本番では空。
@@ -50,6 +52,9 @@ func NewRouter(d Deps) http.Handler {
 			mux.Handle("PATCH /items/{id}", user(own.update))
 			mux.Handle("DELETE /items/{id}", user(own.delete))
 		}
+		if d.Tick.Runner != nil {
+			mux.Handle("POST /jobs/run", user(d.Tick.runForUser))
+		}
 		if d.Intents != nil {
 			ih := &intentHandler{intents: d.Intents}
 			mux.Handle("POST /intents/parse", user(ih.parse))
@@ -59,6 +64,9 @@ func NewRouter(d Deps) http.Handler {
 			mux.Handle("PATCH /intents/{id}", user(ih.update))
 			mux.Handle("DELETE /intents/{id}", user(ih.delete))
 		}
+	}
+	if d.Tick.Runner != nil {
+		mux.HandleFunc("POST /internal/tick", d.Tick.tick)
 	}
 	if d.LocalImagesDir != "" {
 		mux.Handle("GET /local-images/", http.StripPrefix("/local-images/", http.FileServer(http.Dir(d.LocalImagesDir))))

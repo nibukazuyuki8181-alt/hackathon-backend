@@ -50,8 +50,9 @@ func (memCategories) List(context.Context) ([]domain.Category, error) {
 }
 
 type fakeAI struct {
-	got domain.AnalyzeInput
-	err error
+	got   domain.AnalyzeInput
+	err   error
+	judge func(domain.JudgeMatchInput) domain.MatchJudgement
 }
 
 func (f *fakeAI) AnalyzeItem(_ context.Context, in domain.AnalyzeInput) (domain.RawAnalyzeResult, error) {
@@ -63,6 +64,13 @@ func (f *fakeAI) AnalyzeItem(_ context.Context, in domain.AnalyzeInput) (domain.
 func (f *fakeAI) ParseIntent(_ context.Context, in domain.ParseIntentInput) (domain.RawIntentConditions, error) {
 	return domain.RawIntentConditions{CategoryName: "充電器・モバイルバッテリー", Required: []domain.Criterion{{Key: "brand", Op: domain.OpEq, Value: "Anker"}},
 		DesiredCondition: "good", Summary: in.Text, BudgetYen: 7000}, f.err
+}
+
+func (f *fakeAI) JudgeMatch(_ context.Context, in domain.JudgeMatchInput) (domain.MatchJudgement, error) {
+	if f.judge != nil {
+		return f.judge(in), f.err
+	}
+	return domain.MatchJudgement{Status: domain.MatchYes}, f.err
 }
 
 func pngBytes(w, h int) []byte {
