@@ -451,3 +451,60 @@ func TestReview_DeclineAndExpireRelease(t *testing.T) {
 		t.Errorf("item after expire = %s", d.Status)
 	}
 }
+
+func TestRedoAndConversation(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	negID, _, _, sellerID, buyerID := agreedNegotiation(t, db, "4")
+	r := NewNegotiationRepository(db)
+	target := uint32(6200)
+	if err := r.Redo(ctx, negID, domain.SideSeller, domain.Instruction{TargetPrice: &target, Note: "状態が良いので高めに"}); err != nil {
+		t.Fatal(err)
+	}
+	n, _ := r.Find(ctx, negID)
+	if n.Status != domain.NegRunning || n.NextTurn != domain.SideSeller || n.MaxRounds != 6 || n.AgreedPrice != nil {
+		t.Errorf("after redo = %+v", n)
+	}
+	for _, m := range n.Messages {
+		if m.Move.Action == "instruct" {
+			t.Error("instruction must not appear in the shared history")
+		}
+	}
+	in, _ := r.LatestInstruction(ctx, negID, domain.SideSeller)
+	if in == nil || *in.TargetPrice != 6200 || in.Note != "状態が良いので高めに" {
+		t.Errorf("instruction = %+v", in)
+	}
+	if other, _ := r.LatestInstruction(ctx, negID, domain.SideBuyer); other != nil {
+		t.Error("buyer must not see the seller's instruction")
+	}
+	if b, s, _ := r.RedoUsed(ctx, negID); b || !s {
+		t.Errorf("used = %v %v", b, s)
+	}
+
+	// 成立させて、会話を確かめる
+	p := uint32(6000)
+	exp := time.Now().Add(time.Hour)
+	_ = r.Record(ctx, negID, domain.SideSeller, domain.Move{Action: domain.ActAccept, Price: 6000, Message: "ok"}, "v1", domain.Outcome{Status: domain.NegAgreed, Round: 2, Agreed: &p}, &exp)
+	if err := r.Redo(ctx, negID, domain.SideSeller, domain.Instruction{}); !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("second redo: %v", err)
+	}
+	rv := NewReviewRepository(db)
+	_, _ = rv.Approve(ctx, negID, domain.SideBuyer)
+	if res, err := rv.Approve(ctx, negID, domain.SideSeller); err != nil || !res.Completed {
+		t.Fatalf("approve = %+v %v", res, err)
+	}
+	cr := NewConversationRepository(db)
+	list, err := cr.ListByUser(ctx, buyerID)
+	if err != nil || len(list) != 1 || list[0].Last != nil || list[0].ItemName != "充電器" {
+		t.Fatalf("conversations = %+v %v", list, err)
+	}
+	m1, _ := cr.Send(ctx, domain.Message{ConversationID: list[0].ID, SenderID: buyerID, Body: "よろしくお願いします"})
+	_, _ = cr.Send(ctx, domain.Message{ConversationID: list[0].ID, SenderID: sellerID, Body: "明日発送します"})
+	ms, _ := cr.Messages(ctx, list[0].ID, m1.ID, 10)
+	if len(ms) != 1 || ms[0].Body != "明日発送します" {
+		t.Errorf("after = %+v", ms)
+	}
+	if c, _ := cr.Find(ctx, list[0].ID); c.Last == nil || c.Last.Body != "明日発送します" {
+		t.Errorf("last = %+v", c.Last)
+	}
+}

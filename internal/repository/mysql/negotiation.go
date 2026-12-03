@@ -182,3 +182,66 @@ func (r *NegotiationRepository) ListByUser(ctx context.Context, userID uint64, l
 	}
 	return out, rows.Err()
 }
+
+// Redo は、agreed の交渉を side の指示で running に戻す（各側1回）。
+func (r *NegotiationRepository) Redo(ctx context.Context, id uint64, side domain.Side, in domain.Instruction) error {
+	usedCol := "buyer_redo_used"
+	role := "buyer_user"
+	if side == domain.SideSeller {
+		usedCol, role = "seller_redo_used", "seller_user"
+	}
+	return inTx(ctx, r.db, func(tx *sql.Tx) error {
+		var status string
+		var used bool
+		if err := tx.QueryRowContext(ctx, `SELECT status, `+usedCol+` FROM negotiations WHERE id = ? FOR UPDATE`, id).Scan(&status, &used); err != nil {
+			return fmt.Errorf("lock negotiation: %w", err)
+		}
+		if status != string(domain.NegAgreed) || used {
+			return domain.ErrConflict
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE negotiations SET status = 'running', max_rounds = max_rounds + ?, next_turn = ?,
+			agreed_price = NULL, expires_at = NULL, buyer_approved_at = NULL, seller_approved_at = NULL, `+usedCol+` = TRUE,
+			last_activity_at = UTC_TIMESTAMP(3) WHERE id = ?`, domain.RedoExtraRounds, string(side), id); err != nil {
+			return fmt.Errorf("redo: %w", err)
+		}
+		var price any
+		if in.TargetPrice != nil {
+			price = *in.TargetPrice
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO negotiation_messages (negotiation_id, role, action, price, message) VALUES (?, ?, 'instruct', ?, ?)`,
+			id, role, price, nullString(in.Note)); err != nil {
+			return fmt.Errorf("insert instruction: %w", err)
+		}
+		return enqueueJob(ctx, tx, string(domain.JobNegotiateTurn), id)
+	})
+}
+
+// LatestInstruction は、side の最新の指示（なければ nil）。相手の指示は返さない。
+func (r *NegotiationRepository) LatestInstruction(ctx context.Context, id uint64, side domain.Side) (*domain.Instruction, error) {
+	role := "buyer_user"
+	if side == domain.SideSeller {
+		role = "seller_user"
+	}
+	var price sql.NullInt64
+	var note sql.NullString
+	err := r.db.QueryRowContext(ctx, `SELECT price, message FROM negotiation_messages WHERE negotiation_id = ? AND role = ? ORDER BY id DESC LIMIT 1`, id, role).Scan(&price, &note)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	in := &domain.Instruction{Note: note.String}
+	if price.Valid {
+		p := uint32(price.Int64)
+		in.TargetPrice = &p
+	}
+	return in, nil
+}
+
+// RedoUsed は、各側が交渉し直すを使ったか。
+func (r *NegotiationRepository) RedoUsed(ctx context.Context, id uint64) (bool, bool, error) {
+	var b, s bool
+	err := r.db.QueryRowContext(ctx, `SELECT buyer_redo_used, seller_redo_used FROM negotiations WHERE id = ?`, id).Scan(&b, &s)
+	return b, s, err
+}

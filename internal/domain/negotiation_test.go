@@ -69,3 +69,23 @@ func TestAdvance(t *testing.T) {
 		t.Errorf("reject = %+v", o)
 	}
 }
+
+func TestCheckInstruction(t *testing.T) {
+	p := func(v uint32) *uint32 { return &v }
+	min := uint32(5000)
+	if CheckInstruction(SideBuyer, Instruction{TargetPrice: p(8000)}, 7000, nil) == "" {
+		t.Error("buyer over max")
+	}
+	if CheckInstruction(SideSeller, Instruction{TargetPrice: p(4000)}, 0, &min) == "" {
+		t.Error("seller under min")
+	}
+	if CheckInstruction(SideSeller, Instruction{TargetPrice: p(4000)}, 0, nil) != "" {
+		t.Error("seller without floor can ask any price")
+	}
+	if CheckInstruction(SideBuyer, Instruction{Note: string(make([]rune, 201))}, 7000, nil) == "" {
+		t.Error("long note")
+	}
+	if CheckInstruction(SideBuyer, Instruction{Note: "付属品を重視して"}, 7000, nil) != "" {
+		t.Error("ok note")
+	}
+}
