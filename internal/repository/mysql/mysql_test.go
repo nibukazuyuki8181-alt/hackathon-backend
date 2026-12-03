@@ -651,8 +651,38 @@ func TestDraftsAndTodos(t *testing.T) {
 		t.Errorf("buyer after approve = %+v", bt)
 	}
 	_, _ = rv.Approve(ctx, negID, domain.SideSeller)
-	if st, _ := r.Todos(ctx, sellerID); len(st) != 2 || st[0].Kind != domain.TodoShip && st[1].Kind != domain.TodoShip {
+	// 売り手: 発送・評価・下書き
+	st, _ := r.Todos(ctx, sellerID)
+	got := map[domain.TodoKind]bool{}
+	for _, x := range st {
+		got[x.Kind] = true
+	}
+	if len(st) != 3 || !got[domain.TodoShip] || !got[domain.TodoRate] || !got[domain.TodoDraft] {
 		t.Errorf("seller after order = %+v", st)
+	}
+
+	// 評価: 当事者だけ、1回だけ。平均と数がプロフィールに出る
+	o, err := rv.FindOrderByNegotiation(ctx, negID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := rv.Rate(ctx, o.ID, 999999, 5, ""); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("outsider rate: %v", err)
+	}
+	if err := rv.Rate(ctx, o.ID, buyerID, 4, "丁寧でした"); err != nil {
+		t.Fatal(err)
+	}
+	if err := rv.Rate(ctx, o.ID, buyerID, 5, ""); !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("second rate: %v", err)
+	}
+	if avg, n, _ := NewUserRepository(db).RatingSummary(ctx, sellerID); avg != 4 || n != 1 {
+		t.Errorf("seller rating = %v %d", avg, n)
+	}
+	if orders, _ := rv.ListOrders(ctx, buyerID); len(orders) != 1 || orders[0].MyStars == nil || *orders[0].MyStars != 4 {
+		t.Errorf("buyer orders = %+v", orders)
+	}
+	if bt, _ := r.Todos(ctx, buyerID); len(bt) != 0 {
+		t.Errorf("buyer todos after rating = %+v", bt)
 	}
 	if err := r.Delete(ctx, d.ID, sellerID); err != nil {
 		t.Fatal(err)

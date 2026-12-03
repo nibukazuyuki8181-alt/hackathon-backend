@@ -27,7 +27,13 @@ type Order struct {
 	ConversationID uint64
 	ItemName       string
 	ItemImage      string // 先頭の写真のオブジェクト名
+	MyStars        *uint8 // 見ている人がこの取引の相手に付けた評価（まだなら nil）
 }
+
+const (
+	// MaxRatingComment は、評価のひとことの最大の文字数。
+	MaxRatingComment = 200
+)
 
 // ApproveResult は承認のあとの状態。
 type ApproveResult struct {
@@ -50,4 +56,8 @@ type ReviewRepository interface {
 	ListOrders(ctx context.Context, userID uint64) ([]Order, error)
 	// Ship は出品者が「発送した」にする。出品者本人で発送待ちのときだけ。
 	Ship(ctx context.Context, orderID, sellerID uint64) error
+	// Rate は、取引の当事者が相手を評価する（星1〜5、1回だけ）。当事者でなければ ErrNotFound、評価済みなら ErrConflict。
+	Rate(ctx context.Context, orderID, raterID uint64, stars uint8, comment string) error
+	// FindOrderByNegotiation は、交渉から成立した取引（なければ ErrNotFound）。
+	FindOrderByNegotiation(ctx context.Context, negotiationID uint64) (Order, error)
 }

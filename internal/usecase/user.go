@@ -106,6 +106,15 @@ func (u *UserUsecase) UpdateProfile(ctx context.Context, user domain.User, displ
 	return u.users.FindByID(ctx, user.ID)
 }
 
+// Stats は、成立した取引の数と、受けた評価の平均と数（マイページに出す）。
+func (u *UserUsecase) Stats(ctx context.Context, id uint64) (trades int, avg float64, count int, err error) {
+	if trades, err = u.users.CompletedTrades(ctx, id); err != nil {
+		return
+	}
+	avg, count, err = u.users.RatingSummary(ctx, id)
+	return
+}
+
 // SetEmailNotify は、お知らせをメールでも送るかを変える。
 func (u *UserUsecase) SetEmailNotify(ctx context.Context, user domain.User, on bool) (domain.User, error) {
 	if err := u.users.SetEmailNotify(ctx, user.ID, on); err != nil {

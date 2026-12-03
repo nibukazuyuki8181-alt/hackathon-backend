@@ -156,9 +156,10 @@ func (r *ReviewRepository) Approvals(ctx context.Context, negID uint64) (bool, b
 func (r *ReviewRepository) ListOrders(ctx context.Context, userID uint64) ([]domain.Order, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT o.id, o.item_id, o.buyer_id, o.seller_id, o.price, o.negotiation_id, o.status, o.created_at, o.shipped_at, c.id, i.name,
-		       COALESCE((SELECT object_name FROM item_images im WHERE im.item_id = i.id ORDER BY sort_order LIMIT 1), '')
+		       COALESCE((SELECT object_name FROM item_images im WHERE im.item_id = i.id ORDER BY sort_order LIMIT 1), ''),
+		       (SELECT stars FROM ratings rt WHERE rt.order_id = o.id AND rt.rater_id = ?)
 		FROM orders o JOIN items i ON i.id = o.item_id JOIN conversations c ON c.order_id = o.id
-		WHERE o.buyer_id = ? OR o.seller_id = ? ORDER BY o.created_at DESC, o.id DESC`, userID, userID)
+		WHERE o.buyer_id = ? OR o.seller_id = ? ORDER BY o.created_at DESC, o.id DESC`, userID, userID, userID)
 	if err != nil {
 		return nil, fmt.Errorf("list orders: %w", err)
 	}
@@ -168,8 +169,13 @@ func (r *ReviewRepository) ListOrders(ctx context.Context, userID uint64) ([]dom
 		var o domain.Order
 		var status string
 		var shipped sql.NullTime
-		if err := rows.Scan(&o.ID, &o.ItemID, &o.BuyerID, &o.SellerID, &o.Price, &o.NegotiationID, &status, &o.CreatedAt, &shipped, &o.ConversationID, &o.ItemName, &o.ItemImage); err != nil {
+		var stars sql.NullInt16
+		if err := rows.Scan(&o.ID, &o.ItemID, &o.BuyerID, &o.SellerID, &o.Price, &o.NegotiationID, &status, &o.CreatedAt, &shipped, &o.ConversationID, &o.ItemName, &o.ItemImage, &stars); err != nil {
 			return nil, err
+		}
+		if stars.Valid {
+			s := uint8(stars.Int16)
+			o.MyStars = &s
 		}
 		o.Status = domain.OrderStatus(status)
 		if shipped.Valid {
@@ -196,4 +202,39 @@ func (r *ReviewRepository) Ship(ctx context.Context, orderID, sellerID uint64) e
 		}
 		return notify(ctx, tx, buyer, string(domain.NotifyShipped), orderID)
 	})
+}
+
+// Rate は、取引の当事者が相手を評価する。
+func (r *ReviewRepository) Rate(ctx context.Context, orderID, raterID uint64, stars uint8, comment string) error {
+	var buyer, seller uint64
+	err := r.db.QueryRowContext(ctx, `SELECT buyer_id, seller_id FROM orders WHERE id = ?`, orderID).Scan(&buyer, &seller)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && raterID != buyer && raterID != seller) {
+		return domain.ErrNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("find order: %w", err)
+	}
+	ratee := seller
+	if raterID == seller {
+		ratee = buyer
+	}
+	_, err = r.db.ExecContext(ctx, `INSERT INTO ratings (order_id, rater_id, ratee_id, stars, comment) VALUES (?, ?, ?, ?, ?)`,
+		orderID, raterID, ratee, stars, nullString(comment))
+	if isDuplicate(err) {
+		return domain.ErrConflict
+	}
+	if err != nil {
+		return fmt.Errorf("insert rating: %w", err)
+	}
+	return nil
+}
+
+// FindOrderByNegotiation は、交渉から成立した取引。
+func (r *ReviewRepository) FindOrderByNegotiation(ctx context.Context, negotiationID uint64) (domain.Order, error) {
+	var o domain.Order
+	err := r.db.QueryRowContext(ctx, `SELECT id, buyer_id, seller_id FROM orders WHERE negotiation_id = ?`, negotiationID).Scan(&o.ID, &o.BuyerID, &o.SellerID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return o, domain.ErrNotFound
+	}
+	return o, err
 }

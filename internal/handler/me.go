@@ -2,6 +2,7 @@ package handler
 
 import (
 	"io"
+	"math"
 	"net/http"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
@@ -24,12 +25,23 @@ type meResponse struct {
 	Role        string `json:"role"`
 	IsDemo      bool   `json:"is_demo"`
 	EmailNotify bool   `json:"email_notify"`
+	// 成立した取引の数と、受けた評価（プロフィールに出す）
+	CompletedTrades int     `json:"completed_trades"`
+	RatingAvg       float64 `json:"rating_avg"`
+	RatingCount     int     `json:"rating_count"`
 }
 
 func (h *meHandler) toMe(r *http.Request, u domain.User) meResponse {
-	return meResponse{ID: u.ID, DisplayName: u.DisplayName, Bio: u.Bio, AvatarURL: signedURL(r, h.storage, u.AvatarName),
+	out := meResponse{ID: u.ID, DisplayName: u.DisplayName, Bio: u.Bio, AvatarURL: signedURL(r, h.storage, u.AvatarName),
 		Email: u.Email, Role: string(u.Role), IsDemo: u.IsDemo, EmailNotify: u.EmailNotify}
+	if trades, avg, count, err := h.users.Stats(r.Context(), u.ID); err == nil {
+		out.CompletedTrades, out.RatingAvg, out.RatingCount = trades, roundRating(avg), count
+	}
+	return out
 }
+
+// roundRating は、評価の平均を小数第1位にそろえる。
+func roundRating(v float64) float64 { return math.Round(v*10) / 10 }
 
 // signedURL は、保存した写真を期限付きで見られるURLにする。名前が空なら空。
 func signedURL(r *http.Request, s domain.ImageStorage, name string) string {

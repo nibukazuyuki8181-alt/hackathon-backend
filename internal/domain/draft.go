@@ -65,6 +65,7 @@ const (
 	TodoApprove TodoKind = "approve" // 取引内容の確認（自分の承認待ち）
 	TodoShip    TodoKind = "ship"    // 発送（自分が売り手で、発送待ち）
 	TodoDraft   TodoKind = "draft"   // 出品の下書きを仕上げる
+	TodoRate    TodoKind = "rate"    // 取引の相手を評価する
 )
 
 // Todo は、やることリストの1行。RefID は種類ごとに、交渉・取引・下書きの ID。

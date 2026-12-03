@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 )
@@ -149,8 +150,13 @@ func (u *NegotiationUsecase) autoApproveDemo(ctx context.Context, n domain.Negot
 		if err != nil || !usr.IsDemo {
 			continue
 		}
-		if _, err := u.reviews.Approve(ctx, n.ID, side); err != nil {
+		res, err := u.reviews.Approve(ctx, n.ID, side)
+		if err != nil {
 			slog.WarnContext(ctx, "auto approve failed", "negotiation_id", n.ID, "side", side, "error", err)
+			continue
+		}
+		if res.Completed {
+			u.autoRateDemo(ctx, n.ID)
 		}
 	}
 }
@@ -172,6 +178,9 @@ func (u *NegotiationUsecase) Approve(ctx context.Context, user domain.User, id u
 	res, err := u.reviews.Approve(ctx, id, v.Role)
 	if errors.Is(err, domain.ErrConflict) {
 		return res, errSoldOut
+	}
+	if err == nil && res.Completed {
+		u.autoRateDemo(ctx, id)
 	}
 	return res, err
 }
@@ -237,7 +246,49 @@ func (u *NegotiationUsecase) Profile(ctx context.Context, userID uint64) (domain
 	if err != nil {
 		return domain.PublicProfile{}, err
 	}
-	return domain.PublicProfile{DisplayName: usr.DisplayName, Bio: usr.Bio, AvatarName: usr.AvatarName, CompletedTrades: n}, nil
+	avg, count, err := u.users.RatingSummary(ctx, userID)
+	if err != nil {
+		return domain.PublicProfile{}, err
+	}
+	return domain.PublicProfile{DisplayName: usr.DisplayName, Bio: usr.Bio, AvatarName: usr.AvatarName, CompletedTrades: n,
+		RatingAvg: avg, RatingCount: count}, nil
+}
+
+// Rate は、取引の相手を評価する（星1〜5、ひとことは200文字まで、1回だけ）。
+func (u *NegotiationUsecase) Rate(ctx context.Context, user domain.User, orderID uint64, stars int, comment string) error {
+	if stars < 1 || stars > 5 {
+		return domain.NewError(domain.KindBadRequest, "invalid_stars", "評価は星1〜5で選んでください")
+	}
+	comment = strings.TrimSpace(comment)
+	if utf8.RuneCountInString(comment) > domain.MaxRatingComment {
+		return domain.NewError(domain.KindBadRequest, "comment_too_long", "ひとことは200文字以内で入力してください")
+	}
+	err := u.reviews.Rate(ctx, orderID, user.ID, uint8(stars), comment)
+	switch {
+	case errors.Is(err, domain.ErrNotFound):
+		return domain.NewError(domain.KindNotFound, "not_found", "取引が見つかりません")
+	case errors.Is(err, domain.ErrConflict):
+		return domain.NewError(domain.KindConflict, "already_rated", "この取引は評価済みです")
+	}
+	return err
+}
+
+// autoRateDemo は、取引が成立したとき、相手役（テスト用アカウント）から相手に星5の評価を付ける。
+func (u *NegotiationUsecase) autoRateDemo(ctx context.Context, negID uint64) {
+	if u.reviews == nil || u.users == nil {
+		return
+	}
+	o, err := u.reviews.FindOrderByNegotiation(ctx, negID)
+	if err != nil {
+		return
+	}
+	for _, id := range []uint64{o.BuyerID, o.SellerID} {
+		if usr, err := u.users.FindByID(ctx, id); err == nil && usr.IsDemo {
+			if err := u.reviews.Rate(ctx, o.ID, id, 5, "ありがとうございました。"); err != nil && !errors.Is(err, domain.ErrConflict) {
+				slog.WarnContext(ctx, "auto rate failed", "order_id", o.ID, "error", err)
+			}
+		}
+	}
 }
 
 // OrderView は取引の一覧の1行。

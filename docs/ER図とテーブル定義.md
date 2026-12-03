@@ -207,6 +207,19 @@ INDEX (item_id, status)、INDEX (buyer_id, status)、INDEX (seller_id, status)�
 | conversations | id, negotiation_id（UNIQUE, FK negotiations）, order_id（NULL可, FK orders）, buyer_id, seller_id, created_at | 金額がまとまった2人の会話（交渉ごとに1つ。000008 で変更）。金額がまとまった時点で作り、取引が成立したら order_id を入れる。まとまらずに終わった交渉（見送り・期限切れ・取消・不成立）の会話は読むだけ |
 | messages | id, conversation_id（FK）, sender_id（FK users）, body VARCHAR(1000), created_at | INDEX (conversation_id, created_at) |
 
+### ratings（取引のあとの評価。000010）
+
+| 列 | 型 | NULL | 備考 |
+| --- | --- | --- | --- |
+| id | BIGINT UNSIGNED | × | PK |
+| order_id | BIGINT UNSIGNED | × | FK orders。UNIQUE (order_id, rater_id) で1人1回 |
+| rater_id / ratee_id | BIGINT UNSIGNED | × | FK users。評価した人・された人。INDEX (ratee_id) |
+| stars | TINYINT UNSIGNED | × | 1〜5（CHECK） |
+| comment | VARCHAR(200) | ○ | ひとこと |
+| created_at | DATETIME(3) | × | |
+
+プロフィールには、受けた評価の平均（小数第1位）と数、成立した取引の数を出す。
+
 ### item_drafts（出品の下書き。000009）
 
 | 列 | 型 | NULL | 備考 |
