@@ -25,6 +25,8 @@ type Options struct {
 	ThinkingLevel string // low で応答が約3秒になる（技術検証で確認）
 	Temperature   float64
 	Timeout       time.Duration
+	// ResearchSearch なら、出品の下調べで Google 検索を使う（グラウンディング。Gemini 3 は月5,000回まで無料、超えると従量課金）
+	ResearchSearch bool
 }
 
 // Client は Gemini の呼び出し。
@@ -56,7 +58,7 @@ func (c *Client) generate(ctx context.Context, system string, parts []part, sche
 	return c.generateWith(ctx, c.opts.Model, system, parts, schema, out)
 }
 
-// generateWith は、モデルを指定して Gemini を1回呼ぶ。
+// generateWith は、モデルを指定して Gemini を1回呼び、JSON Schema に沿った結果を out に読み込む。
 func (c *Client) generateWith(ctx context.Context, model, system string, parts []part, schema map[string]any, out any) error {
 	gen := map[string]any{
 		"temperature":      c.opts.Temperature,
@@ -66,7 +68,7 @@ func (c *Client) generateWith(ctx context.Context, model, system string, parts [
 	if c.opts.ThinkingLevel != "" {
 		gen["thinkingConfig"] = map[string]any{"thinkingLevel": c.opts.ThinkingLevel}
 	}
-	body, err := json.Marshal(map[string]any{
+	text, err := c.call(ctx, model, map[string]any{
 		"systemInstruction": map[string]any{"parts": []part{textPart(system)}},
 		"contents":          []map[string]any{{"role": "user", "parts": parts}},
 		"generationConfig":  gen,
@@ -74,25 +76,53 @@ func (c *Client) generateWith(ctx context.Context, model, system string, parts [
 	if err != nil {
 		return err
 	}
+	if err := json.Unmarshal([]byte(text), out); err != nil {
+		return fmt.Errorf("gemini output is not valid json: %w", err)
+	}
+	return nil
+}
+
+// generateText は、文章で答えさせる。search なら Google 検索で調べさせる（グラウンディング。構造化出力とは併用しない）。
+func (c *Client) generateText(ctx context.Context, model, system, user string, search bool) (string, error) {
+	gen := map[string]any{"temperature": c.opts.Temperature}
+	if c.opts.ThinkingLevel != "" {
+		gen["thinkingConfig"] = map[string]any{"thinkingLevel": c.opts.ThinkingLevel}
+	}
+	body := map[string]any{
+		"systemInstruction": map[string]any{"parts": []part{textPart(system)}},
+		"contents":          []map[string]any{{"role": "user", "parts": []part{textPart(user)}}},
+		"generationConfig":  gen,
+	}
+	if search {
+		body["tools"] = []map[string]any{{"googleSearch": map[string]any{}}}
+	}
+	return c.call(ctx, model, body)
+}
+
+// call は、generateContent を1回呼んで、答えの文章を返す。混雑・一時的な障害は2回までやり直す。
+func (c *Client) call(ctx context.Context, model string, payload map[string]any) (string, error) {
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return "", err
+	}
 	tok, err := c.tokens.Token()
 	if err != nil {
-		return fmt.Errorf("gemini token: %w", err)
+		return "", fmt.Errorf("gemini token: %w", err)
 	}
 	url := fmt.Sprintf("https://aiplatform.googleapis.com/v1/projects/%s/locations/%s/publishers/google/models/%s:generateContent",
 		c.opts.Project, c.opts.Location, model)
-	// 混雑（429）や一時的な障害（5xx）は、少し待って2回までやり直す
 	var raw []byte
 	for attempt := 0; ; attempt++ {
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 		if err != nil {
-			return err
+			return "", err
 		}
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
 		req.Header.Set("X-Goog-User-Project", c.opts.Project)
 		res, err := c.http.Do(req)
 		if err != nil {
-			return fmt.Errorf("gemini request: %w", err)
+			return "", fmt.Errorf("gemini request: %w", err)
 		}
 		raw, _ = io.ReadAll(io.LimitReader(res.Body, 4<<20))
 		res.Body.Close()
@@ -100,14 +130,14 @@ func (c *Client) generateWith(ctx context.Context, model, system string, parts [
 			break
 		}
 		if !transient(res.StatusCode) {
-			return fmt.Errorf("gemini status %d: %.300s", res.StatusCode, raw)
+			return "", fmt.Errorf("gemini status %d: %.300s", res.StatusCode, raw)
 		}
 		if attempt >= len(retryWaits) {
-			return fmt.Errorf("%w: gemini status %d: %.300s", domain.ErrAIBusy, res.StatusCode, raw)
+			return "", fmt.Errorf("%w: gemini status %d: %.300s", domain.ErrAIBusy, res.StatusCode, raw)
 		}
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("%w: %v", domain.ErrAIBusy, ctx.Err())
+			return "", fmt.Errorf("%w: %v", domain.ErrAIBusy, ctx.Err())
 		case <-time.After(retryWaits[attempt]):
 		}
 	}
@@ -115,25 +145,25 @@ func (c *Client) generateWith(ctx context.Context, model, system string, parts [
 		Candidates []struct {
 			Content struct {
 				Parts []struct {
-					Text string `json:"text"`
+					Text    string `json:"text"`
+					Thought bool   `json:"thought"`
 				} `json:"parts"`
 			} `json:"content"`
 		} `json:"candidates"`
 	}
 	if err := json.Unmarshal(raw, &resp); err != nil {
-		return fmt.Errorf("gemini response: %w", err)
+		return "", fmt.Errorf("gemini response: %w", err)
 	}
 	if len(resp.Candidates) == 0 {
-		return fmt.Errorf("gemini: no candidates: %.300s", raw)
+		return "", fmt.Errorf("gemini: no candidates: %.300s", raw)
 	}
 	var text string
 	for _, p := range resp.Candidates[0].Content.Parts {
-		text += p.Text
+		if !p.Thought {
+			text += p.Text
+		}
 	}
-	if err := json.Unmarshal([]byte(text), out); err != nil {
-		return fmt.Errorf("gemini output is not valid json: %w", err)
-	}
-	return nil
+	return text, nil
 }
 
 // retryWaits は、混雑・一時的な障害のときに待つ時間（この回数だけやり直す）。

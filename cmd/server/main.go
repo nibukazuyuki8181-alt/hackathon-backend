@@ -98,13 +98,14 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		images = &storage.Local{Dir: localDir, BaseURL: cfg.PublicBaseURL}
 	}
 	ai, err := gemini.New(ctx, gemini.Options{
-		Project:       cfg.GeminiProject,
-		Location:      cfg.GeminiLocation,
-		Model:         cfg.GeminiModel,
-		ModelLight:    cfg.GeminiModelLight,
-		ThinkingLevel: cfg.GeminiThinkingLevel,
-		Temperature:   cfg.GeminiTemperature,
-		Timeout:       cfg.GeminiTimeout,
+		Project:        cfg.GeminiProject,
+		Location:       cfg.GeminiLocation,
+		Model:          cfg.GeminiModel,
+		ModelLight:     cfg.GeminiModelLight,
+		ThinkingLevel:  cfg.GeminiThinkingLevel,
+		Temperature:    cfg.GeminiTemperature,
+		Timeout:        cfg.GeminiTimeout,
+		ResearchSearch: cfg.ResearchSearch,
 	})
 	if err != nil {
 		db.Close()
@@ -116,6 +117,13 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		mysql.NewCategoryRepository(db), jobRepo, ai, cfg.MatchCandidateLimit, cfg.MaxConcurrentNegotiations, cfg.NegotiationMaxRounds)
 	runner := worker.NewRunner(jobRepo, cfg.JobMaxAttempts)
 	runner.Handle(domain.JobMatchItem, matcher.MatchItem)
+	var researcher domain.ItemResearcher
+	if cfg.ResearchEnabled {
+		researcher = ai
+	}
+	research := usecase.NewResearchUsecase(mysql.NewItemRepository(db), mysql.NewItemRepository(db), mysql.NewCategoryRepository(db), jobRepo, researcher, time.Now)
+	runner.Handle(domain.JobResearchItem, research.Research)
+	runner.Handle(domain.JobResearchSeed, research.Research)
 	runner.Handle(domain.JobMatchIntent, matcher.MatchIntent)
 	negotiator := usecase.NewNegotiationUsecase(mysql.NewNegotiationRepository(db), mysql.NewItemRepository(db), mysql.NewIntentRepository(db),
 		mysql.NewCategoryRepository(db), ai, cfg.ApprovalExpiry, time.Now).

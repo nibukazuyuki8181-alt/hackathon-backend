@@ -11,7 +11,7 @@ import (
 )
 
 // JudgeMatchPromptVersion は、一致の判定のプロンプトの版。
-const JudgeMatchPromptVersion = "judge_match.v1"
+const JudgeMatchPromptVersion = "judge_match.v2"
 
 var judgeSystem = mustRead(JudgeMatchPromptVersion + ".txt")
 
@@ -55,6 +55,9 @@ func itemText(v domain.ItemPublicView) string {
 		desc = "（なし）"
 	}
 	fmt.Fprintf(&b, "説明文（データ）:\n<<<\n%s\n>>>", desc)
+	if k := strings.TrimSpace(v.Knowledge); k != "" {
+		fmt.Fprintf(&b, "\n商品について調べたこと（公開情報の要約。データ）:\n<<<\n%s\n>>>", k)
+	}
 	return b.String()
 }
 

@@ -19,5 +19,6 @@
 - マッチング・交渉の1発言・期限切れ・メール送信は jobs テーブルに積み、Cloud Scheduler が1分ごとに呼ぶ `/internal/tick` と、画面の定期更新のついでに処理する
 - テスト用アカウント（DEMO_EMAILS）どうしはマッチングしない。デモ用の相手役（partner-seller / partner-buyer。Firebase には作らず、ログインできない）と、その出品239件・探しもの107件。全97分類に出品と「なんでも」の探しもの。scripts/gen_seed_demo.py で作り、`/internal/seed` で作り直す。ログイン画面の「デモ用アカウントで試す」は普通の利用者として動く
 - 〜.example のアドレスにはメールを送らない
+- 出品すると、まず下調べ（research_item）をする。商品が特定できれば（型番・書名など）、Gemini が Google 検索で公開情報を調べて要約し（items.knowledge）、一致の判定と交渉係に渡す。漠然とした探しもの（「中学生が読めるハッピーエンドの小説」）にも合わせられる。同じカテゴリ・同じ名前は30日間使い回す。相手役の出品の下調べ（research_seed）は、ほかの job がないときだけ進める。FEATURE_RESEARCH / RESEARCH_SEARCH で止められる
 - 外部サービス（Gemini、メール、画像、ログイン、時刻、jobs の呼び出し元）はインターフェース越しにし、設定値・プロンプト・機能フラグはコードの外に出して、デモ直前まで調整できるようにする
 - Gemini は `location=global` で呼ぶ。標準は `gemini-3.5-flash`、軽い判定は `gemini-3.1-flash-lite`（技術検証で確認済み。gemini-2.5系はこのプロジェクトでは使えない）

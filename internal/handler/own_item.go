@@ -59,6 +59,8 @@ type ownItemResponse struct {
 	MinPrice         *uint32             `json:"min_price"`
 	NegotiationStyle string              `json:"negotiation_style"`
 	NegotiationID    *uint64             `json:"negotiation_id"`
+	// Knowledge は下調べ（その商品の公開情報の要約）。空なら、まだ調べていないか特定できなかった
+	Knowledge string `json:"knowledge"`
 }
 
 func (h *ownItemHandler) url(ctx context.Context, img *domain.ItemImage) string {
@@ -86,6 +88,7 @@ func (h *ownItemHandler) toResponse(ctx context.Context, d domain.ItemDetail) ow
 		CategoryID:     d.CategoryID, Condition: string(d.Condition), Description: d.Description,
 		Images: imgs, Attributes: toAttributes(d.Attributes),
 		MinPrice: d.MinPrice, NegotiationStyle: string(d.NegotiationStyle), NegotiationID: d.NegotiationID,
+		Knowledge: d.Knowledge,
 	}
 }
 

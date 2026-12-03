@@ -38,7 +38,7 @@ func TestRankCandidates(t *testing.T) {
 		{MatchID: 5, Status: MatchYes, OverlapWidth: 1000, RegisteredAt: now.Add(-time.Hour)},
 	}
 	got := RankCandidates(cs)
-	want := []uint64{3, 4, 5, 2, 1}
+	want := []uint64{4, 3, 5, 2, 1} // あればうれしい条件の一致数が、金額の重なりより先
 	for i, c := range got {
 		if c.MatchID != want[i] {
 			t.Fatalf("order = %v", got)
