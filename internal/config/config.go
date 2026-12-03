@@ -49,6 +49,20 @@ type Config struct {
 	GeminiThinkingLevel string
 	GeminiTemperature   float64
 	GeminiTimeout       time.Duration
+	// GeminiModelLight は軽い判定（一致の判定など）に使うモデル。
+	GeminiModelLight string
+
+	// マッチングと交渉のルール（docs/変更が効く構成.md）
+	MatchCandidateLimit       int
+	MaxConcurrentNegotiations int
+	NegotiationMaxRounds      int
+	ApprovalExpiry            time.Duration
+	// jobs の処理
+	TickTimeBudget  time.Duration
+	JobMaxAttempts  int
+	UserRunBudget   time.Duration // 画面を開いている人の定期更新で jobs を進める時間の上限
+	TickAudience    string        // /internal/tick の OIDC トークンの audience（Cloud Run の URL）
+	TickServiceAcct string        // /internal/tick を呼ぶサービスアカウント（Cloud Scheduler）
 }
 
 // Load は環境変数から設定値を読み込む。設定されていない値は既定値を使う。
@@ -80,6 +94,17 @@ func Load() Config {
 		GeminiThinkingLevel: getEnv("GEMINI_THINKING_LEVEL", "low"),
 		GeminiTemperature:   getFloat("GEMINI_TEMPERATURE", 0.2),
 		GeminiTimeout:       getDuration("GEMINI_TIMEOUT", 45*time.Second),
+		GeminiModelLight:    getEnv("GEMINI_MODEL_LIGHT", "gemini-3.1-flash-lite"),
+
+		MatchCandidateLimit:       getInt("MATCH_CANDIDATE_LIMIT", 10),
+		MaxConcurrentNegotiations: getInt("MAX_CONCURRENT_NEGOTIATIONS", 5),
+		NegotiationMaxRounds:      getInt("NEGOTIATION_MAX_ROUNDS", 4),
+		ApprovalExpiry:            getDuration("APPROVAL_EXPIRY", 72*time.Hour),
+		TickTimeBudget:            getDuration("TICK_TIME_BUDGET", 50*time.Second),
+		JobMaxAttempts:            getInt("JOB_MAX_ATTEMPTS", 3),
+		UserRunBudget:             getDuration("USER_RUN_BUDGET", 8*time.Second),
+		TickAudience:              getEnv("TICK_AUDIENCE", ""),
+		TickServiceAcct:           getEnv("TICK_SERVICE_ACCOUNT", ""),
 	}
 }
 

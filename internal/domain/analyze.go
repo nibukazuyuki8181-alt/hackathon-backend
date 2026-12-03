@@ -56,6 +56,7 @@ type RawAttribute struct {
 type AIClient interface {
 	AnalyzeItem(ctx context.Context, in AnalyzeInput) (RawAnalyzeResult, error)
 	ParseIntent(ctx context.Context, in ParseIntentInput) (RawIntentConditions, error)
+	JudgeMatch(ctx context.Context, in JudgeMatchInput) (MatchJudgement, error)
 }
 
 const (

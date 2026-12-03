@@ -19,6 +19,7 @@ type Options struct {
 	Project       string
 	Location      string // global（us-central1 では使えないモデルがある）
 	Model         string
+	ModelLight    string // 軽い判定（一致の判定）に使うモデル。空なら Model
 	ThinkingLevel string // low で応答が約3秒になる（技術検証で確認）
 	Temperature   float64
 	Timeout       time.Duration
@@ -48,8 +49,13 @@ func inlinePart(mime string, data []byte) part {
 	return part{"inlineData": map[string]any{"mimeType": mime, "data": data}} // []byte は base64 になる
 }
 
-// generate は Gemini を1回呼び、JSON Schema に沿った結果を out に読み込む。
+// generate は標準のモデルで Gemini を1回呼び、JSON Schema に沿った結果を out に読み込む。
 func (c *Client) generate(ctx context.Context, system string, parts []part, schema map[string]any, out any) error {
+	return c.generateWith(ctx, c.opts.Model, system, parts, schema, out)
+}
+
+// generateWith は、モデルを指定して Gemini を1回呼ぶ。
+func (c *Client) generateWith(ctx context.Context, model, system string, parts []part, schema map[string]any, out any) error {
 	gen := map[string]any{
 		"temperature":      c.opts.Temperature,
 		"responseMimeType": "application/json",
@@ -71,7 +77,7 @@ func (c *Client) generate(ctx context.Context, system string, parts []part, sche
 		return fmt.Errorf("gemini token: %w", err)
 	}
 	url := fmt.Sprintf("https://aiplatform.googleapis.com/v1/projects/%s/locations/%s/publishers/google/models/%s:generateContent",
-		c.opts.Project, c.opts.Location, c.opts.Model)
+		c.opts.Project, c.opts.Location, model)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
 		return err
