@@ -31,6 +31,31 @@ type TickConfig struct {
 	MailTest func(ctx context.Context) error
 	// Seed は、テスト用アカウントの出品・探しものを入れ直す（Cloud Scheduler の証明が必要）。
 	Seed func(ctx context.Context) (any, error)
+	// Sample は、指定した会員に見本の出品と探しものを入れる（Cloud Scheduler の証明が必要。発表の準備用）。
+	Sample func(ctx context.Context, email string) (any, error)
+}
+
+// sample は、指定した会員への見本の投入。本文は {"email": "..."}。
+func (c TickConfig) sample(w http.ResponseWriter, r *http.Request) {
+	if !c.verify(r) || c.Sample == nil {
+		writeError(w, r, errTickForbidden)
+		return
+	}
+	var req struct {
+		Email string `json:"email"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil || req.Email == "" {
+		writeError(w, r, domain.NewError(domain.KindBadRequest, "invalid_json", "入力の形式が正しくありません"))
+		return
+	}
+	res, err := c.Sample(r.Context(), req.Email)
+	if err != nil {
+		slog.ErrorContext(r.Context(), "sample failed", "error", err)
+		writeError(w, r, err)
+		return
+	}
+	slog.InfoContext(r.Context(), "sample done", "result", res)
+	writeJSON(w, http.StatusOK, res)
 }
 
 // seed は、デモ用データの入れ直し。
