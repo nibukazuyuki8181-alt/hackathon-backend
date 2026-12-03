@@ -1,66 +1,4564 @@
 {
-  "seller": {"email": "partner-seller@wanted.example", "display_name": "テスト用の売り手", "bio": "デモ用の相手役です。取引内容の確認は自動で行います。"},
-  "buyer": {"email": "partner-buyer@wanted.example", "display_name": "テスト用の買い手", "bio": "デモ用の相手役です。取引内容の確認は自動で行います。"},
-  "items": [
-    {"category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器", "name": "Anker Nano II 65W", "condition": "good", "description": "半年ほど使いました。ケーブルは付きません。", "min_price": 3500, "style": "balanced",
-     "attributes": {"brand": "Anker", "model": "Nano II 65W", "max_output_w": "65", "ports": "USB-C×1", "damage": "目立った傷なし", "accessories": "なし"}},
-    {"category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > モバイルバッテリー", "name": "Anker モバイルバッテリー 10000mAh", "condition": "like_new", "description": "旅行で数回使っただけです。", "style": "balanced",
-     "attributes": {"brand": "Anker", "capacity_mah": "10000", "max_output_w": "20", "ports": "USB-C×1・USB-A×1", "damage": "なし", "accessories": "充電ケーブル"}},
-    {"category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器", "name": "Apple 20W USB-C 電源アダプタ", "condition": "good", "description": "iPhone に付いてきたものです。", "min_price": 1200, "style": "quick",
-     "attributes": {"brand": "Apple", "model": "20W USB-C", "max_output_w": "20", "ports": "USB-C×1", "damage": "小さな擦れ", "accessories": "なし"}},
-    {"category": "家電・スマホ・カメラ > オーディオ > イヤホン", "name": "Sony WF-1000XM4", "condition": "good", "description": "イヤーピースは新しいものに替えてあります。", "min_price": 9000, "style": "firm",
-     "attributes": {"brand": "Sony", "model": "WF-1000XM4", "connection": "Bluetooth", "noise_cancelling": "あり", "damage": "ケースに小さな傷", "accessories": "箱・イヤーピース"}},
-    {"category": "家電・スマホ・カメラ > オーディオ > ヘッドホン", "name": "audio-technica ATH-M50x", "condition": "fair", "description": "イヤーパッドに少し使用感があります。", "min_price": 8000, "style": "balanced",
-     "attributes": {"brand": "audio-technica", "model": "ATH-M50x", "connection": "有線", "noise_cancelling": "なし", "damage": "イヤーパッドの擦れ", "accessories": "ケーブル2本"}},
-    {"category": "家電・スマホ・カメラ > カメラ > デジタル一眼", "name": "Canon EOS Kiss X9 レンズキット", "condition": "fair", "description": "本体に小さな傷があります。写りに問題はありません。", "min_price": 25000, "style": "balanced",
-     "attributes": {"brand": "Canon", "model": "EOS Kiss X9", "lens_included": "あり（18-55mm）", "sensor_size": "APS-C", "damage": "本体の角に小さな傷", "accessories": "バッテリー・充電器"}},
-    {"category": "家電・スマホ・カメラ > カメラ > コンパクトデジタルカメラ", "name": "Sony Cyber-shot RX100", "condition": "good", "description": "ポケットに入る大きさです。", "style": "firm",
-     "attributes": {"brand": "Sony", "model": "DSC-RX100", "lens_included": "あり（一体型）", "sensor_size": "1型", "damage": "目立った傷なし", "accessories": "バッテリー"}},
-    {"category": "家電・スマホ・カメラ > PC・周辺機器 > マウス", "name": "Logicool MX Master 3", "condition": "good", "description": "在宅勤務で1年使いました。", "min_price": 5000, "style": "balanced",
-     "attributes": {"brand": "Logicool", "model": "MX Master 3", "connection": "Bluetooth・USBレシーバー", "device_type": "マウス", "damage": "目立った傷なし", "accessories": "USBレシーバー・ケーブル"}},
-    {"category": "家電・スマホ・カメラ > PC・周辺機器 > キーボード", "name": "Logicool K380 キーボード", "condition": "like_new", "description": "ほとんど使っていません。", "min_price": 2000, "style": "quick",
-     "attributes": {"brand": "Logicool", "model": "K380", "connection": "Bluetooth", "device_type": "キーボード", "damage": "なし", "accessories": "箱"}},
-    {"category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン", "name": "iPhone 12 128GB", "condition": "fair", "description": "画面に細かい擦れがあります。バッテリーの最大容量は84%です。", "min_price": 30000, "style": "firm",
-     "attributes": {"brand": "Apple", "model": "iPhone 12", "storage_gb": "128", "damage": "画面に細かい擦れ", "accessories": "なし"}},
-    {"category": "家電・スマホ・カメラ > スマホ・タブレット > タブレット", "name": "iPad 第9世代 64GB", "condition": "good", "description": "動画を見る用に使っていました。", "min_price": 22000, "style": "balanced",
-     "attributes": {"brand": "Apple", "model": "iPad 第9世代", "storage_gb": "64", "damage": "目立った傷なし", "accessories": "充電ケーブル"}},
-    {"category": "ファッション > バッグ > リュック", "name": "黒のリュック 25L", "condition": "good", "description": "ノートPCが入るポケット付きです。", "min_price": 3000, "style": "balanced",
-     "attributes": {"capacity_l": "25", "color": "黒", "material": "ナイロン", "damage": "目立った傷なし", "accessories": "なし"}},
-    {"category": "ファッション > バッグ > ショルダーバッグ", "name": "革のショルダーバッグ", "condition": "fair", "description": "角に擦れがありますが、まだまだ使えます。", "min_price": 2500, "style": "quick",
-     "attributes": {"color": "茶", "material": "牛革", "damage": "角の擦れ", "accessories": "なし"}},
-    {"category": "家電・スマホ・カメラ > 生活家電 > 照明", "name": "白のデスクライト", "condition": "good", "description": "明るさを3段階で変えられます。", "min_price": 1500, "style": "quick",
-     "attributes": {"color": "白", "damage": "目立った傷なし", "accessories": "なし"}}
-  ],
-  "intents": [
-    {"category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器", "text": "スマホを急いで充電できる充電器。3,000円以下なら買う。", "summary": "20W以上の充電器", "condition": "fair", "max_price": 3000, "style": "balanced",
-     "required": [{"key": "max_output_w", "op": "gte", "value": "20"}], "preferred": [{"key": "ports", "op": "contains", "value": "USB-C"}]},
-    {"category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > モバイルバッテリー", "text": "旅行に持っていくモバイルバッテリー。10000mAh以上で、5,000円まで。", "summary": "10000mAh以上のモバイルバッテリー", "condition": "fair", "max_price": 5000, "style": "balanced",
-     "required": [{"key": "capacity_mah", "op": "gte", "value": "10000"}], "preferred": []},
-    {"category": "家電・スマホ・カメラ > スマホ周辺機器・充電器", "text": "USB-Cの充電器かモバイルバッテリーなら何でもいい。安く買いたい。", "summary": "USB-C の充電器", "condition": "poor", "max_price": 2500, "style": "quick",
-     "required": [{"key": "custom", "label": "端子", "op": "contains", "value": "USB-C"}], "preferred": []},
-    {"category": "家電・スマホ・カメラ > オーディオ > イヤホン", "text": "ワイヤレスイヤホン。ノイズキャンセリングがあるとうれしい。8,000円以下。", "summary": "ワイヤレスイヤホン", "condition": "fair", "max_price": 8000, "style": "balanced",
-     "required": [{"key": "connection", "op": "contains", "value": "Bluetooth"}], "preferred": [{"key": "noise_cancelling", "op": "eq", "value": "あり"}]},
-    {"category": "家電・スマホ・カメラ > オーディオ", "text": "通勤で使うヘッドホンかイヤホン。音が良いもの。15,000円まで。", "summary": "通勤用のヘッドホン・イヤホン", "condition": "good", "max_price": 15000, "style": "firm",
-     "required": [], "preferred": [{"key": "noise_cancelling", "op": "eq", "value": "あり"}]},
-    {"category": "家電・スマホ・カメラ > カメラ", "text": "初めての一眼カメラ。レンズ付きで30,000円以下。", "summary": "レンズ付きの一眼カメラ", "condition": "fair", "max_price": 30000, "style": "balanced",
-     "required": [{"key": "lens_included", "op": "contains", "value": "あり"}], "preferred": []},
-    {"category": "家電・スマホ・カメラ > カメラ > コンパクトデジタルカメラ", "text": "旅行で使える小さいデジカメ。20,000円まで。", "summary": "小さいデジカメ", "condition": "fair", "max_price": 20000, "style": "balanced",
-     "required": [], "preferred": [{"key": "custom", "label": "大きさ", "op": "eq", "value": "ポケットに入る"}]},
-    {"category": "家電・スマホ・カメラ > PC・周辺機器 > マウス", "text": "ワイヤレスのマウス。3,000円以下。", "summary": "ワイヤレスマウス", "condition": "fair", "max_price": 3000, "style": "quick",
-     "required": [{"key": "device_type", "op": "eq", "value": "マウス"}], "preferred": [{"key": "connection", "op": "contains", "value": "Bluetooth"}]},
-    {"category": "家電・スマホ・カメラ > PC・周辺機器 > キーボード", "text": "打ちやすいキーボード。8,000円以下。", "summary": "キーボード", "condition": "fair", "max_price": 8000, "style": "balanced",
-     "required": [{"key": "device_type", "op": "eq", "value": "キーボード"}], "preferred": []},
-    {"category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン", "text": "iPhone。128GB以上で40,000円まで。", "summary": "128GB以上の iPhone", "condition": "fair", "max_price": 40000, "style": "firm",
-     "required": [{"key": "brand", "op": "eq", "value": "Apple"}, {"key": "storage_gb", "op": "gte", "value": "128"}], "preferred": []},
-    {"category": "家電・スマホ・カメラ > スマホ・タブレット > タブレット", "text": "動画を見るためのタブレット。25,000円以下。", "summary": "動画を見るタブレット", "condition": "fair", "max_price": 25000, "style": "balanced",
-     "required": [{"key": "custom", "label": "種類", "op": "eq", "value": "タブレット"}], "preferred": []},
-    {"category": "ファッション > バッグ > リュック", "text": "通勤用のリュック。20L以上で6,000円まで。", "summary": "20L以上のリュック", "condition": "fair", "max_price": 6000, "style": "balanced",
-     "required": [{"key": "capacity_l", "op": "gte", "value": "20"}, {"key": "custom", "label": "形", "op": "eq", "value": "リュック"}], "preferred": [{"key": "color", "op": "eq", "value": "黒"}]},
-    {"category": "ファッション > バッグ > ショルダーバッグ", "text": "普段使いのショルダーバッグ。4,000円以下。", "summary": "ショルダーバッグ", "condition": "fair", "max_price": 4000, "style": "quick",
-     "required": [{"key": "custom", "label": "形", "op": "eq", "value": "ショルダー"}], "preferred": []},
-    {"category": "その他", "text": "家や机で使える便利な小物。2,000円まで。", "summary": "便利な小物", "condition": "poor", "max_price": 2000, "style": "quick",
-     "required": [], "preferred": []},
-    {"category": "家電・スマホ・カメラ > 生活家電 > 照明", "text": "読書に使うライト。3,000円以下。", "summary": "読書用のライト", "condition": "fair", "max_price": 3000, "style": "balanced",
-     "required": [{"key": "custom", "label": "種類", "op": "eq", "value": "ライト"}], "preferred": []}
-  ]
+ "seller": {
+  "email": "partner-seller@wanted.example",
+  "display_name": "テスト用の売り手",
+  "bio": "デモ用の相手役です。取引内容の確認は自動で行います。"
+ },
+ "buyer": {
+  "email": "partner-buyer@wanted.example",
+  "display_name": "テスト用の買い手",
+  "bio": "デモ用の相手役です。取引内容の確認は自動で行います。"
+ },
+ "items": [
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン",
+   "name": "iPhone 13 128GB",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "iPhone 13",
+    "storage_gb": "128",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 38000
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン",
+   "name": "iPhone 12 64GB",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Apple",
+    "model": "iPhone 12",
+    "storage_gb": "64",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 22000
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン",
+   "name": "iPhone SE（第2世代）64GB",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Apple",
+    "model": "iPhone SE 第2世代",
+    "storage_gb": "64",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 9000
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン",
+   "name": "Google Pixel 7a 128GB",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Google",
+    "model": "Pixel 7a",
+    "storage_gb": "128",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 25000
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン",
+   "name": "Galaxy S22 256GB",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Samsung",
+    "model": "Galaxy S22",
+    "storage_gb": "256",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 30000
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン",
+   "name": "AQUOS sense7 128GB",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "SHARP",
+    "model": "AQUOS sense7",
+    "storage_gb": "128",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 12000
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > タブレット",
+   "name": "iPad（第9世代）64GB",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "iPad 第9世代",
+    "storage_gb": "64",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 22000
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > タブレット",
+   "name": "iPad Air（第4世代）64GB",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "iPad Air 第4世代",
+    "storage_gb": "64",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 30000
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > タブレット",
+   "name": "Fire HD 10 32GB",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Amazon",
+    "model": "Fire HD 10",
+    "storage_gb": "32",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 5000
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートウォッチ",
+   "name": "Apple Watch SE 40mm",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "Apple Watch SE",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 12000
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートウォッチ",
+   "name": "Xiaomi Smart Band 8",
+   "condition": "like_new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Xiaomi",
+    "model": "Smart Band 8",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2500
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器",
+   "name": "Anker Nano II 65W",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Anker",
+    "model": "Nano II 65W",
+    "max_output_w": "65",
+    "ports": "USB-C×1",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 3000
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器",
+   "name": "Anker 735 Charger 65W",
+   "condition": "like_new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Anker",
+    "model": "735 Charger",
+    "max_output_w": "65",
+    "ports": "USB-C×2・USB-A×1",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 3500
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器",
+   "name": "Apple 20W USB-C電源アダプタ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Apple",
+    "model": "20W USB-C",
+    "max_output_w": "20",
+    "ports": "USB-C×1",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1000
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器",
+   "name": "UGREEN 100W 4ポート充電器",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "UGREEN",
+    "model": "Nexode 100W",
+    "max_output_w": "100",
+    "ports": "USB-C×3・USB-A×1",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 4000
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器",
+   "name": "CIO 30W 小型充電器",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "CIO",
+    "model": "NovaPort SOLO 30W",
+    "max_output_w": "30",
+    "ports": "USB-C×1",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1200
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器",
+   "name": "Apple 96W USB-C電源アダプタ",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Apple",
+    "model": "96W USB-C",
+    "max_output_w": "96",
+    "ports": "USB-C×1",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 3500
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > モバイルバッテリー",
+   "name": "Anker PowerCore 10000",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Anker",
+    "model": "PowerCore 10000",
+    "capacity_mah": "10000",
+    "max_output_w": "12",
+    "ports": "USB-A×1",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > モバイルバッテリー",
+   "name": "Anker 733 Power Bank",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Anker",
+    "model": "733 Power Bank",
+    "capacity_mah": "10000",
+    "max_output_w": "65",
+    "ports": "USB-C×2・USB-A×1",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 3500
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > モバイルバッテリー",
+   "name": "Anker 737 Power Bank 24000mAh",
+   "condition": "like_new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Anker",
+    "model": "737 Power Bank",
+    "capacity_mah": "24000",
+    "max_output_w": "140",
+    "ports": "USB-C×2・USB-A×1",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 7000
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > モバイルバッテリー",
+   "name": "CIO SMARTCOBY Pro 10000mAh",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "CIO",
+    "model": "SMARTCOBY Pro",
+    "capacity_mah": "10000",
+    "max_output_w": "35",
+    "ports": "USB-C×2・USB-A×1",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2500
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > モバイルバッテリー",
+   "name": "エレコム モバイルバッテリー 5000mAh",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ELECOM",
+    "capacity_mah": "5000",
+    "max_output_w": "12",
+    "ports": "USB-A×1",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 600
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > ケーブル・アダプタ",
+   "name": "USB-C to USB-C ケーブル 1m（100W）",
+   "condition": "like_new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Anker",
+    "ports": "USB-C to USB-C",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 500
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > ケーブル・アダプタ",
+   "name": "Lightning ケーブル 1m",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Apple",
+    "ports": "USB-C to Lightning",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 400
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > ケーブル・アダプタ",
+   "name": "USB-C ハブ 7in1",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "UGREEN",
+    "model": "7in1 ハブ",
+    "ports": "HDMI・USB-A×3・SD・USB-C PD",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1800
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > スマホケース・保護フィルム",
+   "name": "iPhone 13 用 クリアケース",
+   "condition": "like_new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "model": "iPhone 13 用",
+    "color": "透明",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 400
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > スマホケース・保護フィルム",
+   "name": "iPhone 14 用 手帳型ケース",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "model": "iPhone 14 用",
+    "color": "黒",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 600
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
+   "name": "AirPods Pro（第2世代）",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "AirPods Pro 第2世代",
+    "connection": "Bluetooth",
+    "noise_cancelling": "あり",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 15000
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
+   "name": "AirPods（第3世代）",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "AirPods 第3世代",
+    "connection": "Bluetooth",
+    "noise_cancelling": "なし",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 9000
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
+   "name": "Sony WF-1000XM4",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Sony",
+    "model": "WF-1000XM4",
+    "connection": "Bluetooth",
+    "noise_cancelling": "あり",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 9000
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
+   "name": "Anker Soundcore Liberty 4 NC",
+   "condition": "like_new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Anker",
+    "model": "Liberty 4 NC",
+    "connection": "Bluetooth",
+    "noise_cancelling": "あり",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 5000
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
+   "name": "JBL Tune Flex",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "JBL",
+    "model": "Tune Flex",
+    "connection": "Bluetooth",
+    "noise_cancelling": "あり",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 3000
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
+   "name": "有線イヤホン Shure SE215",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Shure",
+    "model": "SE215",
+    "connection": "有線（3.5mm）",
+    "noise_cancelling": "なし",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 4000
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > ヘッドホン",
+   "name": "Sony WH-1000XM4",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Sony",
+    "model": "WH-1000XM4",
+    "connection": "Bluetooth・有線",
+    "noise_cancelling": "あり",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 15000
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > ヘッドホン",
+   "name": "Bose QuietComfort 45",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Bose",
+    "model": "QuietComfort 45",
+    "connection": "Bluetooth・有線",
+    "noise_cancelling": "あり",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 15000
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > ヘッドホン",
+   "name": "audio-technica ATH-M50x",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "audio-technica",
+    "model": "ATH-M50x",
+    "connection": "有線",
+    "noise_cancelling": "なし",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 8000
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > ヘッドホン",
+   "name": "Anker Soundcore Life Q30",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Anker",
+    "model": "Life Q30",
+    "connection": "Bluetooth",
+    "noise_cancelling": "あり",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 3500
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > スピーカー",
+   "name": "JBL Flip 6",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "JBL",
+    "model": "Flip 6",
+    "connection": "Bluetooth",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 7000
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > スピーカー",
+   "name": "Anker Soundcore 2",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Anker",
+    "model": "Soundcore 2",
+    "connection": "Bluetooth",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1800
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > スピーカー",
+   "name": "Echo Dot（第5世代）",
+   "condition": "like_new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Amazon",
+    "model": "Echo Dot 第5世代",
+    "connection": "Wi-Fi・Bluetooth",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2500
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > デジタル一眼",
+   "name": "Canon EOS Kiss X9 レンズキット",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Canon",
+    "model": "EOS Kiss X9",
+    "lens_included": "あり（18-55mm）",
+    "sensor_size": "APS-C",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 25000
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > デジタル一眼",
+   "name": "Nikon D5600 レンズキット",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Nikon",
+    "model": "D5600",
+    "lens_included": "あり（18-55mm）",
+    "sensor_size": "APS-C",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 30000
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > ミラーレス一眼",
+   "name": "Sony α6400 レンズキット",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Sony",
+    "model": "α6400",
+    "lens_included": "あり（16-50mm）",
+    "sensor_size": "APS-C",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 60000
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > ミラーレス一眼",
+   "name": "OLYMPUS PEN E-PL9 レンズキット",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "OLYMPUS",
+    "model": "PEN E-PL9",
+    "lens_included": "あり（14-42mm）",
+    "sensor_size": "マイクロフォーサーズ",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 25000
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > ミラーレス一眼",
+   "name": "Canon EOS M200 ボディ",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Canon",
+    "model": "EOS M200",
+    "lens_included": "なし",
+    "sensor_size": "APS-C",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 20000
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > コンパクトデジタルカメラ",
+   "name": "Sony Cyber-shot RX100",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Sony",
+    "model": "DSC-RX100",
+    "sensor_size": "1型",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 18000
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > コンパクトデジタルカメラ",
+   "name": "Canon IXY 650",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Canon",
+    "model": "IXY 650",
+    "sensor_size": "1/2.3型",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 6000
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > レンズ",
+   "name": "Canon EF 50mm F1.8 STM",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Canon",
+    "model": "EF50mm F1.8 STM",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 10000
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > レンズ",
+   "name": "Sony E 35mm F1.8 OSS",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Sony",
+    "model": "SEL35F18",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 25000
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > アクションカメラ",
+   "name": "GoPro HERO9 Black",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "GoPro",
+    "model": "HERO9 Black",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 22000
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > アクションカメラ",
+   "name": "DJI Osmo Pocket",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "DJI",
+    "model": "Osmo Pocket",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 12000
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > ノートPC",
+   "name": "MacBook Air M1 256GB",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "MacBook Air M1",
+    "storage_gb": "256",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 60000
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > ノートPC",
+   "name": "MacBook Pro 13インチ 2020 512GB",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "MacBook Pro 13 2020",
+    "storage_gb": "512",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 60000
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > ノートPC",
+   "name": "Lenovo IdeaPad Slim 5 512GB",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Lenovo",
+    "model": "IdeaPad Slim 5",
+    "storage_gb": "512",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 40000
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > ノートPC",
+   "name": "Chromebook 14インチ 64GB",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ASUS",
+    "model": "Chromebook C425",
+    "storage_gb": "64",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 10000
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > デスクトップPC",
+   "name": "Mac mini M1 256GB",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "Mac mini M1",
+    "storage_gb": "256",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 45000
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > デスクトップPC",
+   "name": "デスクトップPC Core i5 SSD 512GB",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "DELL",
+    "model": "OptiPlex 3080",
+    "storage_gb": "512",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 25000
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > モニター",
+   "name": "Dell 24インチ モニター",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Dell",
+    "model": "S2421HS",
+    "dimensions": "24インチ",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 8000
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > モニター",
+   "name": "LG 27インチ 4Kモニター",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "LG",
+    "model": "27UL500",
+    "dimensions": "27インチ",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 18000
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > キーボード",
+   "name": "Logicool K380",
+   "condition": "like_new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Logicool",
+    "model": "K380",
+    "connection": "Bluetooth",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2000
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > キーボード",
+   "name": "Apple Magic Keyboard",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "Magic Keyboard",
+    "connection": "Bluetooth",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 5000
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > キーボード",
+   "name": "HHKB Professional HYBRID Type-S",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "firm",
+   "attributes": {
+    "brand": "PFU",
+    "model": "HHKB HYBRID Type-S",
+    "connection": "Bluetooth・USB",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 20000
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > キーボード",
+   "name": "Logicool MX Keys",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Logicool",
+    "model": "MX Keys",
+    "connection": "Bluetooth・USBレシーバー",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 7000
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > マウス",
+   "name": "Logicool MX Master 3",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Logicool",
+    "model": "MX Master 3",
+    "connection": "Bluetooth・USBレシーバー",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 5000
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > マウス",
+   "name": "Logicool M650 ワイヤレスマウス",
+   "condition": "like_new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Logicool",
+    "model": "M650",
+    "connection": "Bluetooth・USBレシーバー",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > マウス",
+   "name": "Apple Magic Mouse",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "Magic Mouse",
+    "connection": "Bluetooth",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 4000
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > マウス",
+   "name": "エレコム 有線マウス",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ELECOM",
+    "connection": "有線（USB）",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 300
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > その他の周辺機器",
+   "name": "Webカメラ Logicool C920",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Logicool",
+    "model": "C920",
+    "connection": "USB",
+    "device_type": "Webカメラ",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 3500
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > その他の周辺機器",
+   "name": "外付けSSD 1TB",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "SanDisk",
+    "model": "Extreme Portable SSD",
+    "connection": "USB-C",
+    "device_type": "外付けSSD",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 6000
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > その他の周辺機器",
+   "name": "ノートPCスタンド",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "BoYata",
+    "device_type": "PCスタンド",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1200
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > キッチン家電",
+   "name": "象印 電気ケトル 1.0L",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "象印",
+    "model": "CK-DA10",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > キッチン家電",
+   "name": "BALMUDA The Toaster",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "BALMUDA",
+    "model": "K05A",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 12000
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > キッチン家電",
+   "name": "ティファール 電気ケトル 0.8L",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "T-fal",
+    "model": "アプレシア",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 800
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > 掃除機",
+   "name": "Dyson V8 Slim",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Dyson",
+    "model": "V8 Slim",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 15000
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > 掃除機",
+   "name": "マキタ 充電式クリーナー",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "マキタ",
+    "model": "CL107FD",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 5000
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > 美容家電",
+   "name": "Panasonic ナノケア ドライヤー",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Panasonic",
+    "model": "EH-NA0G",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 8000
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > 美容家電",
+   "name": "ヘアアイロン 26mm",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "SALONIA",
+    "model": "セラミック カールアイロン",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > 照明",
+   "name": "白のデスクライト",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "山田照明",
+    "color": "白",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > 照明",
+   "name": "Philips Hue スターターセット",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Philips",
+    "model": "Hue",
+    "color": "白",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 6000
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > その他の生活家電",
+   "name": "加湿器 3L",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "山善",
+    "model": "KSF-K28",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2000
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > その他の生活家電",
+   "name": "サーキュレーター",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "アイリスオーヤマ",
+    "model": "PCF-SC15",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2500
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > ゲーム機本体",
+   "name": "Nintendo Switch（有機ELモデル）",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Nintendo",
+    "model": "Switch 有機ELモデル",
+    "storage_gb": "64",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 26000
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > ゲーム機本体",
+   "name": "Nintendo Switch Lite",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Nintendo",
+    "model": "Switch Lite",
+    "storage_gb": "32",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 12000
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > ゲーム機本体",
+   "name": "PlayStation 5",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Sony",
+    "model": "PlayStation 5",
+    "storage_gb": "825",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 45000
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > ゲーム機本体",
+   "name": "PlayStation 4 500GB",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Sony",
+    "model": "PlayStation 4",
+    "storage_gb": "500",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 12000
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > ゲームソフト",
+   "name": "マリオカート8 デラックス",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "platform": "Nintendo Switch",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 3500
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > ゲームソフト",
+   "name": "あつまれ どうぶつの森",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "platform": "Nintendo Switch",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 3000
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > ゲームソフト",
+   "name": "ゼルダの伝説 ティアーズ オブ ザ キングダム",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "platform": "Nintendo Switch",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 4500
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > ゲームソフト",
+   "name": "エルデンリング",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "platform": "PlayStation 5",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2500
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > ゲームソフト",
+   "name": "スプラトゥーン3",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "platform": "Nintendo Switch",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 3500
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > コントローラー・周辺機器",
+   "name": "Nintendo Switch Proコントローラー",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Nintendo",
+    "platform": "Nintendo Switch",
+    "connection": "Bluetooth",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 4000
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > コントローラー・周辺機器",
+   "name": "DualSense ワイヤレスコントローラー",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Sony",
+    "platform": "PlayStation 5",
+    "connection": "Bluetooth・USB",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 4500
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > コントローラー・周辺機器",
+   "name": "Joy-Con（L）/（R）",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Nintendo",
+    "platform": "Nintendo Switch",
+    "connection": "Bluetooth",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 3000
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > フィギュア",
+   "name": "ねんどろいど",
+   "condition": "like_new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "グッドスマイルカンパニー",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2500
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > フィギュア",
+   "name": "一番くじ フィギュア",
+   "condition": "new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "BANDAI SPIRITS",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > プラモデル",
+   "name": "ガンプラ HG 未組立",
+   "condition": "new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "BANDAI",
+    "age": "8歳以上",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1200
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > プラモデル",
+   "name": "ガンプラ RG 未組立",
+   "condition": "new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "BANDAI",
+    "age": "15歳以上",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2500
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > ぬいぐるみ",
+   "name": "ポケモン ピカチュウ ぬいぐるみ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ポケモンセンター",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 800
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > ぬいぐるみ",
+   "name": "すみっコぐらし ぬいぐるみ",
+   "condition": "like_new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "サンエックス",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 600
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > ボードゲーム・カードゲーム",
+   "name": "カタン スタンダード",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ジーピー",
+    "age": "10歳以上",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2500
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > ボードゲーム・カードゲーム",
+   "name": "ドブル",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ホビージャパン",
+    "age": "6歳以上",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1000
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > その他のおもちゃ",
+   "name": "ルービックキューブ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "メガハウス",
+    "age": "6歳以上",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 500
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > その他のおもちゃ",
+   "name": "レゴ クラシック",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "LEGO",
+    "age": "4歳以上",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2000
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 小説",
+   "name": "コンビニ人間",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "author": "村田沙耶香",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 300
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 小説",
+   "name": "かがみの孤城",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "author": "辻村深月",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 500
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 小説",
+   "name": "ノルウェイの森 上下セット",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "author": "村上春樹",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 400
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 漫画",
+   "name": "ONE PIECE 1〜30巻セット",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "author": "尾田栄一郎",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 3000
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 漫画",
+   "name": "SPY×FAMILY 1〜10巻",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "author": "遠藤達哉",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2500
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 漫画",
+   "name": "葬送のフリーレン 1〜11巻",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "author": "山田鐘人・アベツカサ",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 3500
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 実用書・ビジネス書",
+   "name": "7つの習慣",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "author": "スティーブン・R・コヴィー",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 800
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 実用書・ビジネス書",
+   "name": "リーダブルコード",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "author": "Dustin Boswell・Trevor Foucher",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1200
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 参考書・教科書",
+   "name": "線形代数入門",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "author": "齋藤正彦",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 1000
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 参考書・教科書",
+   "name": "解析入門 I",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "author": "杉浦光夫",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 1200
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 参考書・教科書",
+   "name": "TOEIC 公式問題集 9",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "author": "ETS",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 絵本・児童書",
+   "name": "はらぺこあおむし",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "author": "エリック・カール",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 400
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 絵本・児童書",
+   "name": "ぐりとぐら",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "author": "中川李枝子",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 300
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 雑誌",
+   "name": "BRUTUS 最新号",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 300
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 雑誌",
+   "name": "Number 最新号",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 300
+  },
+  {
+   "category": "本・音楽・映像 > 音楽 > CD",
+   "name": "ベストアルバム CD",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "author": "Mr.Children",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 500
+  },
+  {
+   "category": "本・音楽・映像 > 音楽 > CD",
+   "name": "アルバム CD",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "author": "YOASOBI",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 600
+  },
+  {
+   "category": "本・音楽・映像 > 音楽 > レコード",
+   "name": "LPレコード",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "author": "山下達郎",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "本・音楽・映像 > 音楽 > レコード",
+   "name": "LPレコード",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "author": "The Beatles",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 1000
+  },
+  {
+   "category": "本・音楽・映像 > 音楽 > 楽器",
+   "name": "YAMAHA アコースティックギター",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "YAMAHA",
+    "model": "FG800",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 8000
+  },
+  {
+   "category": "本・音楽・映像 > 音楽 > 楽器",
+   "name": "CASIO 電子キーボード 61鍵",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "CASIO",
+    "model": "CT-S200",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 5000
+  },
+  {
+   "category": "本・音楽・映像 > 音楽 > 楽器",
+   "name": "ウクレレ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Famous",
+    "model": "FS-1",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2500
+  },
+  {
+   "category": "本・音楽・映像 > 映像 > DVD",
+   "name": "ジブリ DVD",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "本・音楽・映像 > 映像 > DVD",
+   "name": "映画 DVD",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 500
+  },
+  {
+   "category": "本・音楽・映像 > 映像 > ブルーレイ",
+   "name": "映画 ブルーレイ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 800
+  },
+  {
+   "category": "本・音楽・映像 > 映像 > ブルーレイ",
+   "name": "アニメ ブルーレイ BOX",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 5000
+  },
+  {
+   "category": "ファッション > メンズ服 > トップス",
+   "name": "ユニクロ オックスフォードシャツ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "UNIQLO",
+    "size": "M",
+    "color": "白",
+    "material": "綿",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 800
+  },
+  {
+   "category": "ファッション > メンズ服 > トップス",
+   "name": "ノースフェイス ロゴTシャツ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "THE NORTH FACE",
+    "size": "L",
+    "color": "黒",
+    "material": "綿",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "ファッション > メンズ服 > トップス",
+   "name": "無印良品 ニット",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "無印良品",
+    "size": "M",
+    "color": "グレー",
+    "material": "ウール",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 700
+  },
+  {
+   "category": "ファッション > メンズ服 > アウター",
+   "name": "ノースフェイス マウンテンライトジャケット",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "THE NORTH FACE",
+    "size": "M",
+    "color": "黒",
+    "material": "ナイロン",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 18000
+  },
+  {
+   "category": "ファッション > メンズ服 > アウター",
+   "name": "ユニクロ ダウンジャケット",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "UNIQLO",
+    "size": "L",
+    "color": "紺",
+    "material": "ナイロン",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 2000
+  },
+  {
+   "category": "ファッション > メンズ服 > パンツ",
+   "name": "リーバイス 501",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Levi's",
+    "size": "W32",
+    "color": "青",
+    "material": "デニム",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2500
+  },
+  {
+   "category": "ファッション > メンズ服 > パンツ",
+   "name": "ユニクロ スマートアンクルパンツ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "UNIQLO",
+    "size": "M",
+    "color": "黒",
+    "material": "ポリエステル",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 800
+  },
+  {
+   "category": "ファッション > メンズ服 > スーツ",
+   "name": "スーツ 上下セット",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "THE SUIT COMPANY",
+    "size": "AB5",
+    "color": "紺",
+    "material": "ウール",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 5000
+  },
+  {
+   "category": "ファッション > メンズ服 > スーツ",
+   "name": "就活用スーツ",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "AOKI",
+    "size": "A6",
+    "color": "黒",
+    "material": "ウール",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 3000
+  },
+  {
+   "category": "ファッション > メンズ服 > その他のメンズ服",
+   "name": "ルームウェア 上下",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "GU",
+    "size": "L",
+    "color": "グレー",
+    "material": "綿",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 600
+  },
+  {
+   "category": "ファッション > メンズ服 > その他のメンズ服",
+   "name": "ネクタイ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ポール・スミス",
+    "color": "紺",
+    "material": "シルク",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1200
+  },
+  {
+   "category": "ファッション > レディース服 > トップス",
+   "name": "ブラウス",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ZARA",
+    "size": "M",
+    "color": "白",
+    "material": "ポリエステル",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 800
+  },
+  {
+   "category": "ファッション > レディース服 > トップス",
+   "name": "ニットカーディガン",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "UNIQLO",
+    "size": "M",
+    "color": "ベージュ",
+    "material": "ウール",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 900
+  },
+  {
+   "category": "ファッション > レディース服 > アウター",
+   "name": "トレンチコート",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "BEAMS",
+    "size": "M",
+    "color": "ベージュ",
+    "material": "綿",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 5000
+  },
+  {
+   "category": "ファッション > レディース服 > アウター",
+   "name": "ダウンコート",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "UNIQLO",
+    "size": "S",
+    "color": "黒",
+    "material": "ナイロン",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 2000
+  },
+  {
+   "category": "ファッション > レディース服 > ワンピース",
+   "name": "ロングワンピース",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "SNIDEL",
+    "size": "F",
+    "color": "黒",
+    "material": "ポリエステル",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 3000
+  },
+  {
+   "category": "ファッション > レディース服 > ワンピース",
+   "name": "シャツワンピース",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "GU",
+    "size": "M",
+    "color": "青",
+    "material": "綿",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 800
+  },
+  {
+   "category": "ファッション > レディース服 > スカート",
+   "name": "プリーツスカート",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "UNIQLO",
+    "size": "M",
+    "color": "グレー",
+    "material": "ポリエステル",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 700
+  },
+  {
+   "category": "ファッション > レディース服 > スカート",
+   "name": "デニムスカート",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "moussy",
+    "size": "S",
+    "color": "青",
+    "material": "デニム",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "ファッション > レディース服 > パンツ",
+   "name": "ワイドパンツ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "GU",
+    "size": "M",
+    "color": "黒",
+    "material": "ポリエステル",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 700
+  },
+  {
+   "category": "ファッション > レディース服 > パンツ",
+   "name": "デニムパンツ",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Levi's",
+    "size": "W26",
+    "color": "青",
+    "material": "デニム",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "ファッション > レディース服 > その他のレディース服",
+   "name": "パジャマ 上下",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ジェラートピケ",
+    "size": "F",
+    "color": "ピンク",
+    "material": "綿",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "ファッション > レディース服 > その他のレディース服",
+   "name": "スカーフ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "color": "柄",
+    "material": "シルク",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 800
+  },
+  {
+   "category": "ファッション > 靴 > スニーカー",
+   "name": "ナイキ エアフォース1",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "NIKE",
+    "size": "27cm",
+    "color": "白",
+    "material": "レザー",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 5000
+  },
+  {
+   "category": "ファッション > 靴 > スニーカー",
+   "name": "ニューバランス 996",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "New Balance",
+    "size": "26cm",
+    "color": "グレー",
+    "material": "スエード",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 4000
+  },
+  {
+   "category": "ファッション > 靴 > スニーカー",
+   "name": "コンバース オールスター",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "CONVERSE",
+    "size": "25cm",
+    "color": "黒",
+    "material": "キャンバス",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 1200
+  },
+  {
+   "category": "ファッション > 靴 > スニーカー",
+   "name": "アディダス スタンスミス",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "adidas",
+    "size": "24.5cm",
+    "color": "白",
+    "material": "レザー",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 3000
+  },
+  {
+   "category": "ファッション > 靴 > 革靴",
+   "name": "リーガル ストレートチップ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "REGAL",
+    "size": "26cm",
+    "color": "黒",
+    "material": "牛革",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 6000
+  },
+  {
+   "category": "ファッション > 靴 > 革靴",
+   "name": "ドクターマーチン 3ホール",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Dr.Martens",
+    "size": "UK7",
+    "color": "黒",
+    "material": "レザー",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 8000
+  },
+  {
+   "category": "ファッション > 靴 > ブーツ",
+   "name": "ショートブーツ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "UGG",
+    "size": "24cm",
+    "color": "茶",
+    "material": "スエード",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 5000
+  },
+  {
+   "category": "ファッション > 靴 > ブーツ",
+   "name": "レインブーツ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "HUNTER",
+    "size": "UK5",
+    "color": "黒",
+    "material": "ラバー",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 4000
+  },
+  {
+   "category": "ファッション > 靴 > サンダル",
+   "name": "ビルケンシュトック アリゾナ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "BIRKENSTOCK",
+    "size": "26cm",
+    "color": "茶",
+    "material": "レザー",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 4000
+  },
+  {
+   "category": "ファッション > 靴 > サンダル",
+   "name": "テバ ハリケーン",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Teva",
+    "size": "25cm",
+    "color": "黒",
+    "material": "ナイロン",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2500
+  },
+  {
+   "category": "ファッション > 靴 > その他の靴",
+   "name": "スリッポン",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "VANS",
+    "size": "26cm",
+    "color": "黒",
+    "material": "キャンバス",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "ファッション > 靴 > その他の靴",
+   "name": "ルームシューズ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "無印良品",
+    "size": "M",
+    "color": "グレー",
+    "material": "綿",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 400
+  },
+  {
+   "category": "ファッション > バッグ > リュック",
+   "name": "黒のリュック 25L",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "capacity_l": "25",
+    "color": "黒",
+    "material": "ナイロン",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2500
+  },
+  {
+   "category": "ファッション > バッグ > リュック",
+   "name": "ノースフェイス ヒューズボックス 30L",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "THE NORTH FACE",
+    "capacity_l": "30",
+    "color": "黒",
+    "material": "ポリエステル",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 6000
+  },
+  {
+   "category": "ファッション > バッグ > リュック",
+   "name": "アネロ リュック",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "anello",
+    "capacity_l": "15",
+    "color": "紺",
+    "material": "ポリエステル",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 1000
+  },
+  {
+   "category": "ファッション > バッグ > ショルダーバッグ",
+   "name": "革のショルダーバッグ",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "color": "茶",
+    "material": "牛革",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 2000
+  },
+  {
+   "category": "ファッション > バッグ > ショルダーバッグ",
+   "name": "ポーター ショルダーバッグ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "PORTER",
+    "color": "黒",
+    "material": "ナイロン",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 5000
+  },
+  {
+   "category": "ファッション > バッグ > トートバッグ",
+   "name": "L.L.Bean トートバッグ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "L.L.Bean",
+    "color": "生成り",
+    "material": "キャンバス",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2000
+  },
+  {
+   "category": "ファッション > バッグ > トートバッグ",
+   "name": "無印良品 トートバッグ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "無印良品",
+    "color": "黒",
+    "material": "ナイロン",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 400
+  },
+  {
+   "category": "ファッション > バッグ > ハンドバッグ",
+   "name": "コーチ ハンドバッグ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "COACH",
+    "color": "黒",
+    "material": "レザー",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 8000
+  },
+  {
+   "category": "ファッション > バッグ > ハンドバッグ",
+   "name": "ハンドバッグ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "color": "ベージュ",
+    "material": "合成皮革",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "ファッション > バッグ > その他のバッグ",
+   "name": "ボストンバッグ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "color": "紺",
+    "material": "ナイロン",
+    "capacity_l": "40",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2000
+  },
+  {
+   "category": "ファッション > バッグ > その他のバッグ",
+   "name": "サコッシュ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "color": "黒",
+    "material": "ナイロン",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 500
+  },
+  {
+   "category": "ファッション > 財布・小物 > 財布",
+   "name": "ポーター 二つ折り財布",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "PORTER",
+    "color": "黒",
+    "material": "牛革",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 4000
+  },
+  {
+   "category": "ファッション > 財布・小物 > 財布",
+   "name": "長財布",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "color": "茶",
+    "material": "合成皮革",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 800
+  },
+  {
+   "category": "ファッション > 財布・小物 > 帽子",
+   "name": "ニューエラ キャップ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "NEW ERA",
+    "color": "黒",
+    "size": "フリー",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "ファッション > 財布・小物 > 帽子",
+   "name": "バケットハット",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "color": "ベージュ",
+    "size": "M",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 800
+  },
+  {
+   "category": "ファッション > 財布・小物 > ベルト",
+   "name": "レザーベルト",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "color": "黒",
+    "material": "牛革",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1000
+  },
+  {
+   "category": "ファッション > 財布・小物 > ベルト",
+   "name": "ガチャベルト",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "color": "カーキ",
+    "material": "ナイロン",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 400
+  },
+  {
+   "category": "ファッション > 財布・小物 > その他の小物",
+   "name": "キーケース",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "color": "茶",
+    "material": "牛革",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1000
+  },
+  {
+   "category": "ファッション > 財布・小物 > その他の小物",
+   "name": "マフラー",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "color": "グレー",
+    "material": "ウール",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1000
+  },
+  {
+   "category": "ファッション > 時計・アクセサリー > 腕時計",
+   "name": "CASIO チープカシオ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "CASIO",
+    "model": "A158WA",
+    "material": "ステンレス",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 800
+  },
+  {
+   "category": "ファッション > 時計・アクセサリー > 腕時計",
+   "name": "G-SHOCK DW-5600",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "CASIO",
+    "model": "DW-5600",
+    "material": "樹脂",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 5000
+  },
+  {
+   "category": "ファッション > 時計・アクセサリー > 腕時計",
+   "name": "SEIKO 5 自動巻き",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "SEIKO",
+    "model": "SRPD",
+    "material": "ステンレス",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 12000
+  },
+  {
+   "category": "ファッション > 時計・アクセサリー > アクセサリー",
+   "name": "シルバーネックレス",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "material": "シルバー925",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "ファッション > 時計・アクセサリー > アクセサリー",
+   "name": "ピアス",
+   "condition": "like_new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "material": "ゴールド",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 800
+  },
+  {
+   "category": "コスメ・美容 > スキンケア",
+   "name": "化粧水 未開封",
+   "condition": "new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "無印良品",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 800
+  },
+  {
+   "category": "コスメ・美容 > スキンケア",
+   "name": "美容液 未開封",
+   "condition": "new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "SK-II",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2500
+  },
+  {
+   "category": "コスメ・美容 > メイク",
+   "name": "リップ 未使用",
+   "condition": "new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "CHANEL",
+    "color": "ピンク",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1000
+  },
+  {
+   "category": "コスメ・美容 > メイク",
+   "name": "アイシャドウパレット",
+   "condition": "like_new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Dior",
+    "color": "ブラウン",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "コスメ・美容 > 香水",
+   "name": "香水 50ml",
+   "condition": "like_new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Jo Malone",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 3000
+  },
+  {
+   "category": "コスメ・美容 > 香水",
+   "name": "香水 30ml",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "SHIRO",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "コスメ・美容 > ヘアケア",
+   "name": "シャンプー＆トリートメント 未開封",
+   "condition": "new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "BOTANIST",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1200
+  },
+  {
+   "category": "コスメ・美容 > ヘアケア",
+   "name": "ヘアオイル",
+   "condition": "like_new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ミルボン",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 800
+  },
+  {
+   "category": "インテリア・生活 > 家具 > 机・テーブル",
+   "name": "IKEA デスク 120cm",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "IKEA",
+    "dimensions": "幅120×奥行60cm",
+    "color": "白",
+    "material": "パーティクルボード",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 3000
+  },
+  {
+   "category": "インテリア・生活 > 家具 > 机・テーブル",
+   "name": "ローテーブル",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "dimensions": "幅80×奥行50cm",
+    "color": "ナチュラル",
+    "material": "木",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "インテリア・生活 > 家具 > 椅子",
+   "name": "オフィスチェア",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "オカムラ",
+    "color": "黒",
+    "material": "メッシュ",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 5000
+  },
+  {
+   "category": "インテリア・生活 > 家具 > 椅子",
+   "name": "ダイニングチェア",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "color": "ナチュラル",
+    "material": "木",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "インテリア・生活 > 家具 > 収納",
+   "name": "カラーボックス 3段",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ニトリ",
+    "dimensions": "幅42×高さ88cm",
+    "color": "白",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 500
+  },
+  {
+   "category": "インテリア・生活 > 家具 > 収納",
+   "name": "IKEA KALLAX シェルフ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "IKEA",
+    "dimensions": "77×77cm",
+    "color": "白",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 3000
+  },
+  {
+   "category": "インテリア・生活 > 家具 > ベッド・寝具",
+   "name": "掛け布団 シングル",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ニトリ",
+    "dimensions": "シングル",
+    "color": "白",
+    "material": "ポリエステル",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "インテリア・生活 > 家具 > ベッド・寝具",
+   "name": "マットレス シングル",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "無印良品",
+    "dimensions": "シングル",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 4000
+  },
+  {
+   "category": "インテリア・生活 > 家具 > その他の家具",
+   "name": "姿見ミラー",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "dimensions": "高さ150cm",
+    "color": "白",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "インテリア・生活 > 家具 > その他の家具",
+   "name": "ハンガーラック",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "color": "黒",
+    "material": "スチール",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1000
+  },
+  {
+   "category": "インテリア・生活 > キッチン・食器 > 食器",
+   "name": "イッタラ ティーマ プレート",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "iittala",
+    "material": "陶器",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1200
+  },
+  {
+   "category": "インテリア・生活 > キッチン・食器 > 食器",
+   "name": "マグカップ 2個セット",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "material": "陶器",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 500
+  },
+  {
+   "category": "インテリア・生活 > キッチン・食器 > 調理器具",
+   "name": "ティファール フライパンセット",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "T-fal",
+    "material": "アルミ",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2500
+  },
+  {
+   "category": "インテリア・生活 > キッチン・食器 > 調理器具",
+   "name": "ル・クルーゼ 鍋 20cm",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "LE CREUSET",
+    "material": "鋳物",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 9000
+  },
+  {
+   "category": "インテリア・生活 > キッチン・食器 > その他のキッチン用品",
+   "name": "保存容器セット",
+   "condition": "like_new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "material": "ガラス",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 500
+  },
+  {
+   "category": "インテリア・生活 > キッチン・食器 > その他のキッチン用品",
+   "name": "水筒 500ml",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "サーモス",
+    "material": "ステンレス",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 800
+  },
+  {
+   "category": "インテリア・生活 > 日用品・雑貨 > 文房具",
+   "name": "LAMY サファリ 万年筆",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "LAMY",
+    "color": "黒",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "インテリア・生活 > 日用品・雑貨 > 文房具",
+   "name": "ジェットストリーム 4&1",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "uni",
+    "color": "黒",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 400
+  },
+  {
+   "category": "インテリア・生活 > 日用品・雑貨 > インテリア雑貨",
+   "name": "アロマディフューザー",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "無印良品",
+    "color": "白",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1200
+  },
+  {
+   "category": "インテリア・生活 > 日用品・雑貨 > インテリア雑貨",
+   "name": "観葉植物の鉢",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "color": "白",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 600
+  },
+  {
+   "category": "インテリア・生活 > 日用品・雑貨 > その他の日用品",
+   "name": "折りたたみ傘",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Wpc.",
+    "color": "紺",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 600
+  },
+  {
+   "category": "インテリア・生活 > 日用品・雑貨 > その他の日用品",
+   "name": "タオルセット",
+   "condition": "new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "今治タオル",
+    "color": "白",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 500
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > トレーニング用品",
+   "name": "ダンベル 5kg×2",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "FIELDOOR",
+    "size": "5kg",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > トレーニング用品",
+   "name": "ヨガマット",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Manduka",
+    "size": "4mm",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 800
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > 球技",
+   "name": "サッカーボール 5号",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "adidas",
+    "size": "5号",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1000
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > 球技",
+   "name": "テニスラケット",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "YONEX",
+    "size": "G2",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 4000
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > ゴルフ",
+   "name": "ゴルフクラブ ドライバー",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Callaway",
+    "size": "S",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 6000
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > ゴルフ",
+   "name": "ゴルフボール 1ダース",
+   "condition": "new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Titleist",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > ウェア",
+   "name": "ランニングウェア 上下",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "NIKE",
+    "size": "M",
+    "color": "黒",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > ウェア",
+   "name": "ジャージ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "adidas",
+    "size": "L",
+    "color": "紺",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > その他のスポーツ用品",
+   "name": "ランニングシューズ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ASICS",
+    "size": "26cm",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 3000
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > その他のスポーツ用品",
+   "name": "スポーツバッグ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "PUMA",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1000
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > キャンプ用品",
+   "name": "コールマン テント 2人用",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Coleman",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 6000
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > キャンプ用品",
+   "name": "スノーピーク チタンマグ",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "snow peak",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > キャンプ用品",
+   "name": "折りたたみチェア",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Helinox",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > 釣り具",
+   "name": "シマノ スピニングリール",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "SHIMANO",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 4000
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > 釣り具",
+   "name": "釣り竿 2.7m",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "DAIWA",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2000
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > 自転車",
+   "name": "クロスバイク 700C",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "GIANT",
+    "size": "M",
+    "color": "黒",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 15000
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > 自転車",
+   "name": "折りたたみ自転車 20インチ",
+   "condition": "fair",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "DAHON",
+    "size": "20インチ",
+    "color": "白",
+    "damage": "使用感あり",
+    "accessories": "なし"
+   },
+   "min_price": 6000
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > その他のアウトドア用品",
+   "name": "ヘッドライト",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Black Diamond",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 800
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > その他のアウトドア用品",
+   "name": "クーラーボックス 20L",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Coleman",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 2000
+  },
+  {
+   "category": "その他",
+   "name": "ステッカーセット",
+   "condition": "new",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "color": "カラフル",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 300
+  },
+  {
+   "category": "その他",
+   "name": "キーホルダー",
+   "condition": "good",
+   "description": "デモ用の相手役の出品です。",
+   "style": "quick",
+   "attributes": {
+    "color": "銀",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 300
+  }
+ ],
+ "intents": [
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン",
+   "text": "スマートフォンならなんでも。動けば多少の傷は気にしない",
+   "summary": "スマートフォン",
+   "condition": "poor",
+   "max_price": 70000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > タブレット",
+   "text": "タブレットならなんでも",
+   "summary": "タブレット",
+   "condition": "poor",
+   "max_price": 60000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートウォッチ",
+   "text": "スマートウォッチかスマートバンド",
+   "summary": "スマートウォッチ",
+   "condition": "poor",
+   "max_price": 30000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器",
+   "text": "充電器ならなんでも",
+   "summary": "充電器",
+   "condition": "poor",
+   "max_price": 8000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > モバイルバッテリー",
+   "text": "モバイルバッテリーならなんでも",
+   "summary": "モバイルバッテリー",
+   "condition": "poor",
+   "max_price": 9000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > ケーブル・アダプタ",
+   "text": "ケーブルや変換アダプタ",
+   "summary": "ケーブル・アダプタ",
+   "condition": "poor",
+   "max_price": 3000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > スマホケース・保護フィルム",
+   "text": "スマホケース",
+   "summary": "スマホケース",
+   "condition": "poor",
+   "max_price": 2000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
+   "text": "イヤホンならなんでも",
+   "summary": "イヤホン",
+   "condition": "poor",
+   "max_price": 30000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > ヘッドホン",
+   "text": "ヘッドホンならなんでも",
+   "summary": "ヘッドホン",
+   "condition": "poor",
+   "max_price": 35000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > スピーカー",
+   "text": "スピーカーならなんでも",
+   "summary": "スピーカー",
+   "condition": "poor",
+   "max_price": 20000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > デジタル一眼",
+   "text": "一眼レフ",
+   "summary": "デジタル一眼",
+   "condition": "poor",
+   "max_price": 70000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > ミラーレス一眼",
+   "text": "ミラーレス一眼",
+   "summary": "ミラーレス一眼",
+   "condition": "poor",
+   "max_price": 100000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > コンパクトデジタルカメラ",
+   "text": "コンパクトなデジカメ",
+   "summary": "デジカメ",
+   "condition": "poor",
+   "max_price": 50000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > レンズ",
+   "text": "カメラのレンズ",
+   "summary": "レンズ",
+   "condition": "poor",
+   "max_price": 60000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > アクションカメラ",
+   "text": "アクションカメラ",
+   "summary": "アクションカメラ",
+   "condition": "poor",
+   "max_price": 50000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > ノートPC",
+   "text": "ノートパソコン。授業で使えればいい",
+   "summary": "ノートPC",
+   "condition": "poor",
+   "max_price": 120000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > デスクトップPC",
+   "text": "デスクトップパソコン",
+   "summary": "デスクトップPC",
+   "condition": "poor",
+   "max_price": 120000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > モニター",
+   "text": "PCモニター",
+   "summary": "モニター",
+   "condition": "poor",
+   "max_price": 40000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > キーボード",
+   "text": "キーボードならなんでも",
+   "summary": "キーボード",
+   "condition": "poor",
+   "max_price": 30000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > マウス",
+   "text": "マウスならなんでも",
+   "summary": "マウス",
+   "condition": "poor",
+   "max_price": 12000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > その他の周辺機器",
+   "text": "PCの周辺機器",
+   "summary": "PC周辺機器",
+   "condition": "poor",
+   "max_price": 20000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > キッチン家電",
+   "text": "キッチン家電",
+   "summary": "キッチン家電",
+   "condition": "poor",
+   "max_price": 25000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > 掃除機",
+   "text": "掃除機",
+   "summary": "掃除機",
+   "condition": "poor",
+   "max_price": 40000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > 美容家電",
+   "text": "ドライヤーやヘアアイロン",
+   "summary": "美容家電",
+   "condition": "poor",
+   "max_price": 25000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > 照明",
+   "text": "デスクライトや照明",
+   "summary": "照明",
+   "condition": "poor",
+   "max_price": 10000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > その他の生活家電",
+   "text": "生活家電",
+   "summary": "生活家電",
+   "condition": "poor",
+   "max_price": 20000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > ゲーム機本体",
+   "text": "ゲーム機ならなんでも",
+   "summary": "ゲーム機",
+   "condition": "poor",
+   "max_price": 60000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > ゲームソフト",
+   "text": "ゲームソフト",
+   "summary": "ゲームソフト",
+   "condition": "poor",
+   "max_price": 8000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > コントローラー・周辺機器",
+   "text": "ゲームのコントローラー",
+   "summary": "コントローラー",
+   "condition": "poor",
+   "max_price": 10000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > フィギュア",
+   "text": "フィギュア",
+   "summary": "フィギュア",
+   "condition": "poor",
+   "max_price": 10000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > プラモデル",
+   "text": "プラモデル",
+   "summary": "プラモデル",
+   "condition": "poor",
+   "max_price": 8000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > ぬいぐるみ",
+   "text": "ぬいぐるみ",
+   "summary": "ぬいぐるみ",
+   "condition": "poor",
+   "max_price": 5000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > ボードゲーム・カードゲーム",
+   "text": "ボードゲームやカードゲーム",
+   "summary": "ボードゲーム",
+   "condition": "poor",
+   "max_price": 8000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > その他のおもちゃ",
+   "text": "おもちゃ",
+   "summary": "おもちゃ",
+   "condition": "poor",
+   "max_price": 8000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 小説",
+   "text": "小説ならなんでも",
+   "summary": "小説",
+   "condition": "poor",
+   "max_price": 2000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 漫画",
+   "text": "漫画",
+   "summary": "漫画",
+   "condition": "poor",
+   "max_price": 10000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 実用書・ビジネス書",
+   "text": "ビジネス書や実用書",
+   "summary": "実用書",
+   "condition": "poor",
+   "max_price": 3000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 参考書・教科書",
+   "text": "大学の教科書や参考書",
+   "summary": "教科書",
+   "condition": "poor",
+   "max_price": 5000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 絵本・児童書",
+   "text": "絵本",
+   "summary": "絵本",
+   "condition": "poor",
+   "max_price": 2000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 雑誌",
+   "text": "雑誌",
+   "summary": "雑誌",
+   "condition": "poor",
+   "max_price": 1500,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "本・音楽・映像 > 音楽 > CD",
+   "text": "CD",
+   "summary": "CD",
+   "condition": "poor",
+   "max_price": 3000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "本・音楽・映像 > 音楽 > レコード",
+   "text": "レコード",
+   "summary": "レコード",
+   "condition": "poor",
+   "max_price": 8000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "本・音楽・映像 > 音楽 > 楽器",
+   "text": "楽器",
+   "summary": "楽器",
+   "condition": "poor",
+   "max_price": 40000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "本・音楽・映像 > 映像 > DVD",
+   "text": "DVD",
+   "summary": "DVD",
+   "condition": "poor",
+   "max_price": 4000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "本・音楽・映像 > 映像 > ブルーレイ",
+   "text": "ブルーレイ",
+   "summary": "ブルーレイ",
+   "condition": "poor",
+   "max_price": 10000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > メンズ服 > トップス",
+   "text": "メンズのトップス",
+   "summary": "メンズのトップス",
+   "condition": "poor",
+   "max_price": 8000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > メンズ服 > アウター",
+   "text": "メンズのアウター",
+   "summary": "メンズのアウター",
+   "condition": "poor",
+   "max_price": 40000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > メンズ服 > パンツ",
+   "text": "メンズのパンツ",
+   "summary": "メンズのパンツ",
+   "condition": "poor",
+   "max_price": 10000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > メンズ服 > スーツ",
+   "text": "スーツ",
+   "summary": "スーツ",
+   "condition": "poor",
+   "max_price": 20000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > メンズ服 > その他のメンズ服",
+   "text": "メンズの服",
+   "summary": "メンズの服",
+   "condition": "poor",
+   "max_price": 8000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > レディース服 > トップス",
+   "text": "レディースのトップス",
+   "summary": "レディースのトップス",
+   "condition": "poor",
+   "max_price": 8000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > レディース服 > アウター",
+   "text": "レディースのアウター",
+   "summary": "レディースのアウター",
+   "condition": "poor",
+   "max_price": 30000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > レディース服 > ワンピース",
+   "text": "ワンピース",
+   "summary": "ワンピース",
+   "condition": "poor",
+   "max_price": 15000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > レディース服 > スカート",
+   "text": "スカート",
+   "summary": "スカート",
+   "condition": "poor",
+   "max_price": 8000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > レディース服 > パンツ",
+   "text": "レディースのパンツ",
+   "summary": "レディースのパンツ",
+   "condition": "poor",
+   "max_price": 8000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > レディース服 > その他のレディース服",
+   "text": "レディースの服",
+   "summary": "レディースの服",
+   "condition": "poor",
+   "max_price": 8000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > 靴 > スニーカー",
+   "text": "スニーカーならなんでも",
+   "summary": "スニーカー",
+   "condition": "poor",
+   "max_price": 15000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > 靴 > 革靴",
+   "text": "革靴",
+   "summary": "革靴",
+   "condition": "poor",
+   "max_price": 25000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > 靴 > ブーツ",
+   "text": "ブーツ",
+   "summary": "ブーツ",
+   "condition": "poor",
+   "max_price": 20000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > 靴 > サンダル",
+   "text": "サンダル",
+   "summary": "サンダル",
+   "condition": "poor",
+   "max_price": 12000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > 靴 > その他の靴",
+   "text": "靴",
+   "summary": "靴",
+   "condition": "poor",
+   "max_price": 10000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > バッグ > リュック",
+   "text": "リュックならなんでも",
+   "summary": "リュック",
+   "condition": "poor",
+   "max_price": 15000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > バッグ > ショルダーバッグ",
+   "text": "ショルダーバッグ",
+   "summary": "ショルダーバッグ",
+   "condition": "poor",
+   "max_price": 15000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > バッグ > トートバッグ",
+   "text": "トートバッグ",
+   "summary": "トートバッグ",
+   "condition": "poor",
+   "max_price": 8000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > バッグ > ハンドバッグ",
+   "text": "ハンドバッグ",
+   "summary": "ハンドバッグ",
+   "condition": "poor",
+   "max_price": 20000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > バッグ > その他のバッグ",
+   "text": "バッグ",
+   "summary": "バッグ",
+   "condition": "poor",
+   "max_price": 10000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > 財布・小物 > 財布",
+   "text": "財布",
+   "summary": "財布",
+   "condition": "poor",
+   "max_price": 15000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > 財布・小物 > 帽子",
+   "text": "帽子",
+   "summary": "帽子",
+   "condition": "poor",
+   "max_price": 6000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > 財布・小物 > ベルト",
+   "text": "ベルト",
+   "summary": "ベルト",
+   "condition": "poor",
+   "max_price": 5000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > 財布・小物 > その他の小物",
+   "text": "ファッション小物",
+   "summary": "小物",
+   "condition": "poor",
+   "max_price": 6000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > 時計・アクセサリー > 腕時計",
+   "text": "腕時計",
+   "summary": "腕時計",
+   "condition": "poor",
+   "max_price": 30000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > 時計・アクセサリー > アクセサリー",
+   "text": "アクセサリー",
+   "summary": "アクセサリー",
+   "condition": "poor",
+   "max_price": 8000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "コスメ・美容 > スキンケア",
+   "text": "スキンケア用品",
+   "summary": "スキンケア",
+   "condition": "poor",
+   "max_price": 6000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "コスメ・美容 > メイク",
+   "text": "メイク用品",
+   "summary": "メイク",
+   "condition": "poor",
+   "max_price": 6000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "コスメ・美容 > 香水",
+   "text": "香水",
+   "summary": "香水",
+   "condition": "poor",
+   "max_price": 12000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "コスメ・美容 > ヘアケア",
+   "text": "ヘアケア用品",
+   "summary": "ヘアケア",
+   "condition": "poor",
+   "max_price": 5000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "インテリア・生活 > 家具 > 机・テーブル",
+   "text": "机かテーブル",
+   "summary": "机・テーブル",
+   "condition": "poor",
+   "max_price": 15000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "インテリア・生活 > 家具 > 椅子",
+   "text": "椅子",
+   "summary": "椅子",
+   "condition": "poor",
+   "max_price": 20000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "インテリア・生活 > 家具 > 収納",
+   "text": "収納家具",
+   "summary": "収納",
+   "condition": "poor",
+   "max_price": 10000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "インテリア・生活 > 家具 > ベッド・寝具",
+   "text": "寝具",
+   "summary": "寝具",
+   "condition": "poor",
+   "max_price": 15000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "インテリア・生活 > 家具 > その他の家具",
+   "text": "家具",
+   "summary": "家具",
+   "condition": "poor",
+   "max_price": 10000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "インテリア・生活 > キッチン・食器 > 食器",
+   "text": "食器",
+   "summary": "食器",
+   "condition": "poor",
+   "max_price": 5000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "インテリア・生活 > キッチン・食器 > 調理器具",
+   "text": "調理器具",
+   "summary": "調理器具",
+   "condition": "poor",
+   "max_price": 15000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "インテリア・生活 > キッチン・食器 > その他のキッチン用品",
+   "text": "キッチン用品",
+   "summary": "キッチン用品",
+   "condition": "poor",
+   "max_price": 4000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "インテリア・生活 > 日用品・雑貨 > 文房具",
+   "text": "文房具",
+   "summary": "文房具",
+   "condition": "poor",
+   "max_price": 4000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "インテリア・生活 > 日用品・雑貨 > インテリア雑貨",
+   "text": "インテリア雑貨",
+   "summary": "インテリア雑貨",
+   "condition": "poor",
+   "max_price": 5000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "インテリア・生活 > 日用品・雑貨 > その他の日用品",
+   "text": "日用品",
+   "summary": "日用品",
+   "condition": "poor",
+   "max_price": 4000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > トレーニング用品",
+   "text": "トレーニング用品",
+   "summary": "トレーニング用品",
+   "condition": "poor",
+   "max_price": 8000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > 球技",
+   "text": "球技の道具",
+   "summary": "球技",
+   "condition": "poor",
+   "max_price": 15000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > ゴルフ",
+   "text": "ゴルフ用品",
+   "summary": "ゴルフ",
+   "condition": "poor",
+   "max_price": 25000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > ウェア",
+   "text": "スポーツウェア",
+   "summary": "スポーツウェア",
+   "condition": "poor",
+   "max_price": 8000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > その他のスポーツ用品",
+   "text": "スポーツ用品",
+   "summary": "スポーツ用品",
+   "condition": "poor",
+   "max_price": 10000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > キャンプ用品",
+   "text": "キャンプ用品",
+   "summary": "キャンプ用品",
+   "condition": "poor",
+   "max_price": 25000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > 釣り具",
+   "text": "釣り道具",
+   "summary": "釣り具",
+   "condition": "poor",
+   "max_price": 15000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > 自転車",
+   "text": "自転車",
+   "summary": "自転車",
+   "condition": "poor",
+   "max_price": 50000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > その他のアウトドア用品",
+   "text": "アウトドア用品",
+   "summary": "アウトドア用品",
+   "condition": "poor",
+   "max_price": 10000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "その他",
+   "text": "なんでも。使えるものなら",
+   "summary": "その他",
+   "condition": "poor",
+   "max_price": 5000,
+   "style": "quick",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器",
+   "text": "スマホの周辺機器なら何でも",
+   "summary": "スマホ周辺機器",
+   "condition": "poor",
+   "max_price": 10000,
+   "style": "balanced",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ",
+   "text": "イヤホンかヘッドホンかスピーカー",
+   "summary": "オーディオ",
+   "condition": "poor",
+   "max_price": 30000,
+   "style": "balanced",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ",
+   "text": "カメラかレンズ",
+   "summary": "カメラ",
+   "condition": "poor",
+   "max_price": 80000,
+   "style": "balanced",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器",
+   "text": "パソコンか周辺機器",
+   "summary": "PC・周辺機器",
+   "condition": "poor",
+   "max_price": 80000,
+   "style": "balanced",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット",
+   "text": "スマホかタブレット",
+   "summary": "スマホ・タブレット",
+   "condition": "poor",
+   "max_price": 60000,
+   "style": "balanced",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電",
+   "text": "家電",
+   "summary": "生活家電",
+   "condition": "poor",
+   "max_price": 30000,
+   "style": "balanced",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム",
+   "text": "ゲーム関係ならなんでも",
+   "summary": "ゲーム",
+   "condition": "poor",
+   "max_price": 50000,
+   "style": "balanced",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > バッグ",
+   "text": "バッグならなんでも",
+   "summary": "バッグ",
+   "condition": "poor",
+   "max_price": 15000,
+   "style": "balanced",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "ファッション > 靴",
+   "text": "靴ならなんでも",
+   "summary": "靴",
+   "condition": "poor",
+   "max_price": 15000,
+   "style": "balanced",
+   "required": [],
+   "preferred": []
+  },
+  {
+   "category": "本・音楽・映像 > 本",
+   "text": "本ならなんでも",
+   "summary": "本",
+   "condition": "poor",
+   "max_price": 5000,
+   "style": "balanced",
+   "required": [],
+   "preferred": []
+  }
+ ]
 }
