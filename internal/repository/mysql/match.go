@@ -132,6 +132,12 @@ func (r *MatchRepository) StartNegotiation(ctx context.Context, c domain.Candida
 			return err
 		}
 		ok = true
+		if err := notify(ctx, tx, ownerID, string(domain.NotifyBuyerFound), negID); err != nil {
+			return err
+		}
+		if err := notify(ctx, tx, buyerID, string(domain.NotifyItemFound), negID); err != nil {
+			return err
+		}
 		return enqueueJob(ctx, tx, string(domain.JobNegotiateTurn), negID)
 	})
 	return negID, ok, err

@@ -1,0 +1,74 @@
+package domain
+
+import (
+	"context"
+	"time"
+)
+
+// NotificationType はお知らせの種類。画面とメールの文はこの種類から作る（相手の非公開の情報は入れない）。
+type NotificationType string
+
+const (
+	NotifyBuyerFound    NotificationType = "buyer_found"    // 出品者へ: 買い手が見つかり、金額の相談を始めた
+	NotifyItemFound     NotificationType = "item_found"     // 購入者へ: 探しものに合う商品が見つかり、相談を始めた
+	NotifyAgreed        NotificationType = "agreed"         // 両方へ: 金額がまとまった。確認してください
+	NotifyRedoRequested NotificationType = "redo_requested" // 相手へ: 交渉し直しになった
+	NotifyCompleted     NotificationType = "completed"      // 両方へ: 取引が成立した
+	NotifyFailed        NotificationType = "failed"         // 両方へ: まとまらなかった（また探しに出かける）
+	NotifyDeclined      NotificationType = "declined"       // 両方へ: 見送られた
+	NotifyExpired       NotificationType = "expired"        // 両方へ: 確認の期限が切れた
+	NotifyShipped       NotificationType = "shipped"        // 購入者へ: 発送された
+)
+
+// Notification はお知らせ1件。RefID は交渉（negotiations.id）か取引（orders.id）。
+type Notification struct {
+	ID        uint64
+	UserID    uint64
+	Type      NotificationType
+	RefID     uint64
+	ReadAt    *time.Time
+	EmailedAt *time.Time
+	CreatedAt time.Time
+}
+
+// NotificationRepository はお知らせの読み書き（作るのは各状態の変更と同じトランザクションの中）。
+type NotificationRepository interface {
+	List(ctx context.Context, userID uint64, limit int) ([]Notification, error)
+	Unread(ctx context.Context, userID uint64) (int, error)
+	MarkAllRead(ctx context.Context, userID uint64) error
+	Find(ctx context.Context, id uint64) (Notification, error)
+	MarkEmailed(ctx context.Context, id uint64) error
+}
+
+// Mail は送るメール。
+type Mail struct {
+	Subject string
+	Body    string
+}
+
+// Mailer はメールの送り口（SMTP など）。差し替えられるようにインターフェースにする。
+type Mailer interface {
+	Send(ctx context.Context, to string, m Mail) error
+}
+
+// MailFor は、お知らせの種類からメールの件名と本文を作る。金額などの非公開の情報は入れない。
+func MailFor(t NotificationType, url string) Mail {
+	subject := map[NotificationType]string{
+		NotifyBuyerFound:    "買い手が見つかりました",
+		NotifyItemFound:     "探しものに合う商品が見つかりました",
+		NotifyAgreed:        "金額がまとまりました。内容を確かめてください",
+		NotifyRedoRequested: "相手が交渉し直しを始めました",
+		NotifyCompleted:     "取引が成立しました",
+		NotifyFailed:        "今回はまとまりませんでした",
+		NotifyDeclined:      "今回の取引は見送られました",
+		NotifyExpired:       "確認の期限が過ぎました",
+		NotifyShipped:       "商品が発送されました",
+	}[t]
+	if subject == "" {
+		subject = "お知らせがあります"
+	}
+	body := subject + "\n\n" +
+		"くわしくはアプリで確かめてください。\n" + url + "\n\n" +
+		"このメールは wanted から自動で送っています。"
+	return Mail{Subject: "【wanted】" + subject, Body: body}
+}
