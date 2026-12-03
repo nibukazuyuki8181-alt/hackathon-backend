@@ -296,3 +296,52 @@ func TestJobsAndStartNegotiation(t *testing.T) {
 		t.Errorf("negotiate job = %+v %v", j, ok)
 	}
 }
+
+func TestNegotiationRecordAndRelease(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	users := NewUserRepository(db)
+	seller, _ := users.Create(ctx, domain.User{FirebaseUID: "s2", Email: "s@x", DisplayName: "s", Role: domain.RoleUser})
+	buyer, _ := users.Create(ctx, domain.User{FirebaseUID: "b2", Email: "b@x", DisplayName: "b", Role: domain.RoleUser})
+	img, _ := NewItemImageRepository(db).Create(ctx, domain.ItemImage{OwnerID: seller.ID, ObjectName: "a.jpg", Kind: domain.ImageMain})
+	it, _ := NewItemRepository(db).Create(ctx, domain.Item{OwnerID: seller.ID, CategoryID: 1, Name: "x", Condition: domain.ConditionGood,
+		NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true}, nil, []uint64{img.ID})
+	in, _ := NewIntentRepository(db).Create(ctx, domain.Intent{UserID: buyer.ID, OriginalText: "x", MaxPrice: 7000, NegotiationStyle: domain.StyleBalanced,
+		Status: domain.IntentActive, Conditions: domain.IntentConditions{CategoryID: 1, DesiredCondition: domain.ConditionFair}})
+	m := NewMatchRepository(db)
+	matchID, _ := m.SaveMatch(ctx, it.ID, in.ID, domain.MatchJudgement{Status: domain.MatchYes, UnconfirmedKeys: []string{}})
+	negID, ok, err := m.StartNegotiation(ctx, domain.Candidate{MatchID: matchID, ItemID: it.ID, IntentID: in.ID}, 4)
+	if err != nil || !ok {
+		t.Fatal(err)
+	}
+	r := NewNegotiationRepository(db)
+	mv := domain.Move{Action: domain.ActOffer, Price: 4500, Message: "よろしく", Reason: "秘密"}
+	if err := r.Record(ctx, negID, domain.SideBuyer, mv, "b.v1", domain.Outcome{Status: domain.NegRunning, NextTurn: domain.SideSeller}, nil); err != nil {
+		t.Fatal(err)
+	}
+	// 手番が違う記録は弾く（二重実行の防止）
+	if err := r.Record(ctx, negID, domain.SideBuyer, mv, "b.v1", domain.Outcome{Status: domain.NegRunning, NextTurn: domain.SideSeller}, nil); !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("wrong turn: %v", err)
+	}
+	n, err := r.Find(ctx, negID)
+	if err != nil || len(n.Messages) != 1 || n.Messages[0].Move.Price != 4500 || n.NextTurn != domain.SideSeller || n.IntentID != in.ID {
+		t.Fatalf("find = %+v, %v", n, err)
+	}
+	if err := r.Fail(ctx, negID, "test"); err != nil {
+		t.Fatal(err)
+	}
+	if d, _ := NewItemRepository(db).FindDetail(ctx, it.ID); d.Status != domain.ItemActive {
+		t.Errorf("item should be active again: %s", d.Status)
+	}
+	if got, _ := NewIntentRepository(db).Find(ctx, in.ID); got.Status != domain.IntentActive {
+		t.Errorf("intent should be active again: %s", got.Status)
+	}
+	var closed string
+	_ = db.QueryRow(`SELECT status FROM matches WHERE id = ?`, matchID).Scan(&closed)
+	if closed != "closed" {
+		t.Errorf("match = %s", closed)
+	}
+	if list, _ := r.ListByUser(ctx, buyer.ID, 10); len(list) != 1 || list[0].Status != domain.NegFailed {
+		t.Errorf("list = %+v", list)
+	}
+}
