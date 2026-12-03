@@ -132,6 +132,9 @@ func (r *IntentRepository) ListByUser(ctx context.Context, userID uint64) ([]dom
 func (r *IntentRepository) Update(ctx context.Context, id uint64, ch domain.IntentChanges, rematch bool) error {
 	var sets []string
 	var args []any
+	if ch.OriginalText != nil {
+		sets, args = append(sets, "original_text = ?"), append(args, *ch.OriginalText)
+	}
 	if ch.Conditions != nil {
 		req, pref, err := encodeConditions(*ch.Conditions)
 		if err != nil {
