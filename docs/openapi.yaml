@@ -516,6 +516,37 @@ paths:
                   remaining: { type: integer }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
+  /internal/seed:
+    post:
+      tags: [内部]
+      summary: デモ用データの入れ直し。テスト用の売り手・買い手の、売れていない出品と探しものを取り下げ、internal/usecase/seed_demo.json の内容を入れる
+      security:
+        - schedulerOidc: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  removed_items: { type: integer }
+                  removed_intents: { type: integer }
+                  items: { type: integer }
+                  intents: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { description: テスト用アカウントがまだ一度もログインしていない }
+
+  /internal/mail-test:
+    post:
+      tags: [内部]
+      summary: メール送信の設定を確かめる。送信用のアドレス自身に1通送る
+      security:
+        - schedulerOidc: []
+      responses:
+        "200": { description: OK }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
 components:
   securitySchemes:
     firebase:

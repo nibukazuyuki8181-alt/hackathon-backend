@@ -29,6 +29,24 @@ type TickConfig struct {
 	AllowUnverified bool
 	// MailTest は、送信の設定を確かめるために、送信用のアドレス自身へ1通送る（Cloud Scheduler の証明が必要）。
 	MailTest func(ctx context.Context) error
+	// Seed は、テスト用アカウントの出品・探しものを入れ直す（Cloud Scheduler の証明が必要）。
+	Seed func(ctx context.Context) (any, error)
+}
+
+// seed は、デモ用データの入れ直し。
+func (c TickConfig) seed(w http.ResponseWriter, r *http.Request) {
+	if !c.verify(r) || c.Seed == nil {
+		writeError(w, r, errTickForbidden)
+		return
+	}
+	res, err := c.Seed(r.Context())
+	if err != nil {
+		slog.ErrorContext(r.Context(), "seed failed", "error", err)
+		writeError(w, r, err)
+		return
+	}
+	slog.InfoContext(r.Context(), "seed done", "result", res)
+	writeJSON(w, http.StatusOK, res)
 }
 
 // mailTest は、送信の設定を確かめるための試しの送信。送り先は送信用のアドレス自身だけ。
