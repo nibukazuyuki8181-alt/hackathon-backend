@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
@@ -13,6 +14,7 @@ import (
 type UserUsecase struct {
 	users     domain.UserRepository
 	demoEmail map[string]bool
+	now       func() time.Time
 }
 
 // NewUserUsecase を作る。demoEmails のメールアドレスで登録した人はテスト用アカウントにする。
@@ -21,7 +23,7 @@ func NewUserUsecase(users domain.UserRepository, demoEmails []string) *UserUseca
 	for _, e := range demoEmails {
 		m[strings.ToLower(e)] = true
 	}
-	return &UserUsecase{users: users, demoEmail: m}
+	return &UserUsecase{users: users, demoEmail: m, now: func() time.Time { return time.Now().UTC() }}
 }
 
 var errNotRegistered = domain.NewError(domain.KindNotFound, "not_registered", "会員登録が済んでいません")
@@ -52,14 +54,22 @@ func (u *UserUsecase) syncDemo(ctx context.Context, user domain.User) (domain.Us
 }
 
 // Register は、初回ログインのときに users を作る。すでにいれば何もせずに返す。
-func (u *UserUsecase) Register(ctx context.Context, id domain.AuthIdentity, displayName string) (domain.User, error) {
+func (u *UserUsecase) Register(ctx context.Context, id domain.AuthIdentity, in RegisterInput) (domain.User, error) {
 	if user, err := u.users.FindByFirebaseUID(ctx, id.FirebaseUID); err == nil {
 		return u.syncDemo(ctx, user)
 	} else if !errors.Is(err, domain.ErrNotFound) {
 		return domain.User{}, err
 	}
+	if !in.AgreeTerms {
+		return domain.User{}, domain.NewError(domain.KindBadRequest, "terms_not_agreed", "利用規約とプライバシーポリシーに同意してください")
+	}
+	personal, err := domain.NormalizePersonal(in.FamilyName, in.GivenName, in.FamilyKana, in.GivenKana, in.BirthDate, u.now())
+	if err != nil {
+		return domain.User{}, domain.NewError(domain.KindBadRequest, "invalid_personal", err.Error())
+	}
+	agreed := u.now()
 
-	name := strings.TrimSpace(displayName)
+	name := strings.TrimSpace(in.DisplayName)
 	if name == "" {
 		return domain.User{}, domain.NewError(domain.KindBadRequest, "invalid_display_name", "ニックネームを入力してください")
 	}
@@ -73,12 +83,45 @@ func (u *UserUsecase) Register(ctx context.Context, id domain.AuthIdentity, disp
 		DisplayName: name,
 		Role:        domain.RoleUser,
 		IsDemo:      u.demoEmail[strings.ToLower(id.Email)],
+		Personal:    personal,
+		TermsAgreed: &agreed,
 	})
 	if errors.Is(err, domain.ErrDuplicate) {
 		// 同時に2回呼ばれたとき。先に作られた方を返す
 		return u.users.FindByFirebaseUID(ctx, id.FirebaseUID)
 	}
-	return user, err
+	if err != nil {
+		return domain.User{}, err
+	}
+	// メールでのお知らせは、登録のときに選んだとおりにする（既定は受け取る）
+	if !in.EmailNotify {
+		if err := u.users.SetEmailNotify(ctx, user.ID, false); err != nil {
+			return domain.User{}, err
+		}
+		user.EmailNotify = false
+	}
+	return user, nil
+}
+
+// RegisterInput は会員登録の入力。氏名・フリガナ・生年月日は本人にだけ見せる。
+type RegisterInput struct {
+	DisplayName                                  string
+	FamilyName, GivenName, FamilyKana, GivenKana string
+	BirthDate                                    string // YYYY-MM-DD
+	AgreeTerms                                   bool   // 利用規約とプライバシーポリシーに同意した
+	EmailNotify                                  bool   // お知らせをメールでも受け取る
+}
+
+// SetPersonal は本人の情報（氏名・フリガナ・生年月日）を直す。
+func (u *UserUsecase) SetPersonal(ctx context.Context, user domain.User, family, given, familyKana, givenKana, birth string) (domain.User, error) {
+	p, err := domain.NormalizePersonal(family, given, familyKana, givenKana, birth, u.now())
+	if err != nil {
+		return domain.User{}, domain.NewError(domain.KindBadRequest, "invalid_personal", err.Error())
+	}
+	if err := u.users.SetPersonal(ctx, user.ID, p); err != nil {
+		return domain.User{}, err
+	}
+	return u.users.FindByFirebaseUID(ctx, user.FirebaseUID)
 }
 
 var errBio = domain.NewError(domain.KindBadRequest, "invalid_bio", "ひとことは160文字以内で入力してください")

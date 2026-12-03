@@ -43,6 +43,10 @@ erDiagram
 | role | ENUM('user','admin') | × | 既定 user |
 | is_demo | BOOLEAN | × | 既定 false。テスト用アカウント（自動承認、メールを送らない） |
 | email_notify | BOOLEAN | × | 既定 true。お知らせをメールでも送るか（マイページの「お知らせ」設定） |
+| family_name / given_name | VARCHAR(30) | ○ | 氏名（000012）。本人の画面にだけ出し、取引の相手にも交渉係にも渡さない |
+| family_kana / given_kana | VARCHAR(30) | ○ | フリガナ（カタカナ） |
+| birth_date | DATE | ○ | 生年月日 |
+| terms_agreed_at | DATETIME(3) | ○ | 利用規約とプライバシーポリシーに同意した日時（会員登録のチェック） |
 | created_at | DATETIME(3) | × | |
 
 ### categories

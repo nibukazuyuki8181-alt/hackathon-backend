@@ -21,7 +21,8 @@ func (fakeVerifier) VerifyIDToken(_ context.Context, token string) (domain.AuthI
 	if !ok {
 		return domain.AuthIdentity{}, errors.New("invalid token")
 	}
-	return domain.AuthIdentity{FirebaseUID: uid, Email: uid + "@example.com"}, nil
+	// 「v」で始まる人は、メールアドレスの確認が済んでいる
+	return domain.AuthIdentity{FirebaseUID: uid, Email: uid + "@example.com", EmailVerified: strings.HasPrefix(uid, "v")}, nil
 }
 
 type memUsers struct{ m map[string]domain.User }
@@ -42,6 +43,9 @@ func (f *memUsers) Create(_ context.Context, u domain.User) (domain.User, error)
 
 func (f *memUsers) SetDemo(context.Context, uint64, bool) error        { return nil }
 func (f *memUsers) SetEmailNotify(context.Context, uint64, bool) error { return nil }
+func (f *memUsers) SetPersonal(context.Context, uint64, domain.Personal) error {
+	return nil
+}
 func (f *memUsers) RatingSummary(context.Context, uint64) (float64, int, error) {
 	return 0, 0, nil
 }
@@ -86,7 +90,10 @@ func TestMe_RegisterThenGet(t *testing.T) {
 	if rec := do(h, http.MethodGet, "/me", "token-u1", ""); rec.Code != http.StatusNotFound {
 		t.Fatalf("before register: status = %d, want 404", rec.Code)
 	}
-	rec := do(h, http.MethodPost, "/me", "token-u1", `{"display_name":"たろう"}`)
+	if rec := do(h, http.MethodPost, "/me", "token-u1", `{"display_name":"たろう"}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("register without terms: status = %d", rec.Code)
+	}
+	rec := do(h, http.MethodPost, "/me", "token-u1", regBody)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("register: status = %d body=%s", rec.Code, rec.Body)
 	}
@@ -95,8 +102,32 @@ func TestMe_RegisterThenGet(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&me); err != nil || rec.Code != http.StatusOK {
 		t.Fatalf("get: %d %v", rec.Code, err)
 	}
-	if me.DisplayName != "たろう" || me.Email != "u1@example.com" || me.Role != "user" {
+	if me.DisplayName != "たろう" || me.Email != "u1@example.com" || me.Role != "user" || me.FamilyName != "山田" || me.BirthDate != "2004-04-01" || me.TermsAgreedAt == nil {
 		t.Errorf("me = %+v", me)
+	}
+}
+
+const regBody = `{"display_name":"たろう","family_name":"山田","given_name":"太郎","family_kana":"ヤマダ","given_kana":"タロウ",
+	"birth_date":"2004-04-01","agree_terms":true,"email_notify":true}`
+
+func TestRequireVerifiedEmail(t *testing.T) {
+	h := NewRouter(Deps{
+		Auth:                 fakeVerifier{},
+		Users:                usecase.NewUserUsecase(&memUsers{m: map[string]domain.User{}}, nil),
+		RequireEmailVerified: true,
+	})
+	// 会員登録（POST /me）は、確認の前でもできる
+	for _, tok := range []string{"token-u2", "token-v2"} {
+		if rec := do(h, http.MethodPost, "/me", tok, regBody); rec.Code != http.StatusOK {
+			t.Fatalf("%s register: %d %s", tok, rec.Code, rec.Body)
+		}
+	}
+	// アプリの機能は、確認が済んでいないと 403
+	if rec := do(h, http.MethodPatch, "/me", "token-u2", `{"bio":"x"}`); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "email_not_verified") {
+		t.Errorf("unverified: %d %s", rec.Code, rec.Body)
+	}
+	if rec := do(h, http.MethodPatch, "/me", "token-v2", `{"bio":"x"}`); rec.Code == http.StatusForbidden {
+		t.Errorf("verified should pass: %d %s", rec.Code, rec.Body)
 	}
 }
 

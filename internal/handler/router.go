@@ -23,6 +23,8 @@ type Deps struct {
 	Notifications  *usecase.NotificationUsecase
 	Drafts         *usecase.DraftUsecase
 	Home           *usecase.HomeUsecase
+	// RequireEmailVerified なら、メールアドレスの確認が済んでいない人はアプリの機能を使えない（GET/POST /me は使える）
+	RequireEmailVerified bool
 	// Tick は jobs を進める設定。Runner が nil なら呼び出し口を作らない。
 	Tick TickConfig
 	// Storage は、写真の署名付きURLを作るのに使う。
@@ -42,7 +44,7 @@ func NewRouter(d Deps) http.Handler {
 		mux.Handle("GET /me", auth(http.HandlerFunc(me.get)))
 		mux.Handle("POST /me", auth(http.HandlerFunc(me.register)))
 
-		user := func(h http.HandlerFunc) http.Handler { return auth(requireUser(d.Users)(h)) }
+		user := func(h http.HandlerFunc) http.Handler { return auth(requireUser(d.Users, d.RequireEmailVerified)(h)) }
 		mux.Handle("PATCH /me", user(me.update))
 		if d.Images != nil {
 			mux.Handle("POST /me/avatar", user(me.avatar))

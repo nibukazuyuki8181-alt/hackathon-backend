@@ -25,15 +25,18 @@ type User struct {
 	Bio         string // ひとこと（160文字まで。相手にも見せる）
 	AvatarName  string // アイコン写真の保存先（Cloud Storage のオブジェクト名）。空ならなし
 	Role        Role
-	IsDemo      bool // テスト用アカウント（自動承認、メールを送らない）
-	EmailNotify bool // お知らせをメールでも送るか（アプリ内のお知らせは常に届く）
+	IsDemo      bool       // テスト用アカウント（自動承認、メールを送らない）
+	EmailNotify bool       // お知らせをメールでも送るか（アプリ内のお知らせは常に届く）
+	Personal    Personal   // 本人の情報（本人にだけ見せる）
+	TermsAgreed *time.Time // 利用規約・プライバシーポリシーに同意した日時
 	CreatedAt   time.Time
 }
 
 // AuthIdentity は、IDトークンを検証して分かったログイン中の人。
 type AuthIdentity struct {
-	FirebaseUID string
-	Email       string
+	FirebaseUID   string
+	Email         string
+	EmailVerified bool // メールアドレスの確認が済んでいる（Firebase のトークンの email_verified）
 }
 
 // AuthVerifier は、Firebase の IDトークンを検証する。
@@ -53,6 +56,8 @@ type UserRepository interface {
 	FindByID(ctx context.Context, id uint64) (User, error)
 	// UpdateProfile はニックネーム・ひとこと・アイコンを変える（nil は変えない）。
 	UpdateProfile(ctx context.Context, id uint64, displayName, bio, avatarName *string) error
+	// SetPersonal は、本人の情報を変える。
+	SetPersonal(ctx context.Context, id uint64, p Personal) error
 	// SetEmailNotify は、お知らせをメールでも送るかを変える。
 	SetEmailNotify(ctx context.Context, id uint64, on bool) error
 	// CompletedTrades は、成立した取引の数（購入と売却の合計）。

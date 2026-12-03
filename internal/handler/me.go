@@ -4,6 +4,7 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"time"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/usecase"
@@ -29,11 +30,23 @@ type meResponse struct {
 	CompletedTrades int     `json:"completed_trades"`
 	RatingAvg       float64 `json:"rating_avg"`
 	RatingCount     int     `json:"rating_count"`
+	// 本人の情報（本人にだけ返す。取引の相手には返さない）
+	FamilyName    string     `json:"family_name"`
+	GivenName     string     `json:"given_name"`
+	FamilyKana    string     `json:"family_kana"`
+	GivenKana     string     `json:"given_kana"`
+	BirthDate     string     `json:"birth_date"` // YYYY-MM-DD。未登録なら空
+	TermsAgreedAt *time.Time `json:"terms_agreed_at"`
 }
 
 func (h *meHandler) toMe(r *http.Request, u domain.User) meResponse {
 	out := meResponse{ID: u.ID, DisplayName: u.DisplayName, Bio: u.Bio, AvatarURL: signedURL(r, h.storage, u.AvatarName),
 		Email: u.Email, Role: string(u.Role), IsDemo: u.IsDemo, EmailNotify: u.EmailNotify}
+	p := u.Personal
+	out.FamilyName, out.GivenName, out.FamilyKana, out.GivenKana, out.TermsAgreedAt = p.FamilyName, p.GivenName, p.FamilyKana, p.GivenKana, u.TermsAgreed
+	if p.BirthDate != nil {
+		out.BirthDate = p.BirthDate.Format("2006-01-02")
+	}
 	if trades, avg, count, err := h.users.Stats(r.Context(), u.ID); err == nil {
 		out.CompletedTrades, out.RatingAvg, out.RatingCount = trades, roundRating(avg), count
 	}
@@ -67,12 +80,22 @@ func (h *meHandler) get(w http.ResponseWriter, r *http.Request) {
 func (h *meHandler) register(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		DisplayName string `json:"display_name"`
+		FamilyName  string `json:"family_name"`
+		GivenName   string `json:"given_name"`
+		FamilyKana  string `json:"family_kana"`
+		GivenKana   string `json:"given_kana"`
+		BirthDate   string `json:"birth_date"`
+		AgreeTerms  bool   `json:"agree_terms"`
+		EmailNotify bool   `json:"email_notify"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, r, err)
 		return
 	}
-	u, err := h.users.Register(r.Context(), identityFrom(r.Context()), req.DisplayName)
+	u, err := h.users.Register(r.Context(), identityFrom(r.Context()), usecase.RegisterInput{
+		DisplayName: req.DisplayName, FamilyName: req.FamilyName, GivenName: req.GivenName, FamilyKana: req.FamilyKana,
+		GivenKana: req.GivenKana, BirthDate: req.BirthDate, AgreeTerms: req.AgreeTerms, EmailNotify: req.EmailNotify,
+	})
 	if err != nil {
 		writeError(w, r, err)
 		return
@@ -85,6 +108,14 @@ func (h *meHandler) update(w http.ResponseWriter, r *http.Request) {
 		DisplayName *string `json:"display_name"`
 		Bio         *string `json:"bio"`
 		EmailNotify *bool   `json:"email_notify"`
+		// 本人の情報。直すときは5つまとめて送る
+		Personal *struct {
+			FamilyName string `json:"family_name"`
+			GivenName  string `json:"given_name"`
+			FamilyKana string `json:"family_kana"`
+			GivenKana  string `json:"given_kana"`
+			BirthDate  string `json:"birth_date"`
+		} `json:"personal"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, r, err)
@@ -94,6 +125,12 @@ func (h *meHandler) update(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeError(w, r, err)
 		return
+	}
+	if p := req.Personal; p != nil {
+		if u, err = h.users.SetPersonal(r.Context(), u, p.FamilyName, p.GivenName, p.FamilyKana, p.GivenKana, p.BirthDate); err != nil {
+			writeError(w, r, err)
+			return
+		}
 	}
 	if req.EmailNotify != nil {
 		if u, err = h.users.SetEmailNotify(r.Context(), u, *req.EmailNotify); err != nil {
