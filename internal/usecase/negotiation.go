@@ -444,7 +444,7 @@ func (u *NegotiationUsecase) Redo(ctx context.Context, user domain.User, id uint
 	}
 	err = u.negs.Redo(ctx, id, v.Role, in)
 	if errors.Is(err, domain.ErrConflict) {
-		return domain.NewError(domain.KindConflict, "redo_limit", "交渉し直すは、1回の交渉につき1回までです")
+		return domain.NewError(domain.KindConflict, "redo_limit", "交渉し直せるのは、1回の交渉につき1回までです")
 	}
 	return err
 }
