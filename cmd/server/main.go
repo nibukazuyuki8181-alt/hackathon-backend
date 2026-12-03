@@ -144,15 +144,23 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		db.Close()
 		return handler.Deps{}, nil, err
 	}
+	itemsUC := usecase.NewItemUsecase(mysql.NewItemRepository(db), imageRepo, mysql.NewCategoryRepository(db), cfg.DailyPostLimit, time.Now)
+	intentsUC := usecase.NewIntentUsecase(mysql.NewIntentRepository(db), mysql.NewCategoryRepository(db), ai, cfg.DailyPostLimit, time.Now)
+	imagesUC := usecase.NewImageUsecase(imageRepo, images)
+	sampler, err := usecase.NewSampleUsecase(mysql.NewUserRepository(db), mysql.NewCategoryRepository(db), imagesUC, itemsUC, intentsUC, usecase.SamplePhotos)
+	if err != nil {
+		db.Close()
+		return handler.Deps{}, nil, err
+	}
 	notifier := usecase.NewNotificationUsecase(mysql.NewNotificationRepository(db), mysql.NewUserRepository(db), mailer, cfg.AppBaseURL, cfg.EmailEnabled)
 	runner.Handle(domain.JobSendEmail, notifier.SendEmail)
 	deps := handler.Deps{
 		AllowedOrigins: cfg.AllowedOrigins,
 		Auth:           verifier,
 		Users:          usecase.NewUserUsecase(mysql.NewUserRepository(db), cfg.DemoEmails),
-		Images:         usecase.NewImageUsecase(imageRepo, images),
+		Images:         imagesUC,
 		Analyze:        usecase.NewAnalyzeUsecase(imageRepo, images, mysql.NewCategoryRepository(db), ai),
-		Items:          usecase.NewItemUsecase(mysql.NewItemRepository(db), imageRepo, mysql.NewCategoryRepository(db), cfg.DailyPostLimit, time.Now),
+		Items:          itemsUC,
 		Storage:        images,
 		Negotiations:   negotiator,
 		Notifications:  notifier,
@@ -162,11 +170,12 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		RequireEmailVerified: cfg.RequireEmailVerified,
 		Drafts:               usecase.NewDraftUsecase(mysql.NewDraftRepository(db), imageRepo, mysql.NewDraftRepository(db)),
 		Conversations:        usecase.NewConversationUsecase(mysql.NewConversationRepository(db), mysql.NewUserRepository(db)),
-		Intents:              usecase.NewIntentUsecase(mysql.NewIntentRepository(db), mysql.NewCategoryRepository(db), ai, cfg.DailyPostLimit, time.Now),
+		Intents:              intentsUC,
 		Tick: handler.TickConfig{
 			Runner: runner, Budget: cfg.TickTimeBudget, UserBudget: cfg.UserRunBudget,
 			Audience: cfg.TickAudience, ServiceAccount: cfg.TickServiceAcct, AllowUnverified: cfg.Env == "local",
-			Seed: func(ctx context.Context) (any, error) { return seeder.Reset(ctx) },
+			Seed:   func(ctx context.Context) (any, error) { return seeder.Reset(ctx) },
+			Sample: func(ctx context.Context, email string) (any, error) { return sampler.Fill(ctx, email) },
 			MailTest: func(ctx context.Context) error {
 				return mailer.Send(ctx, mail.Address(cfg.MailFrom), domain.Mail{Subject: "【wanted】メール送信の確認", Body: "wanted からのメール送信の確認です。このメールが届いていれば、通知メールを送れます。"})
 			},

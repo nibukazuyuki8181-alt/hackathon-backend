@@ -132,6 +132,7 @@ func NewRouter(d Deps) http.Handler {
 		mux.HandleFunc("POST /internal/tick", d.Tick.tick)
 		mux.HandleFunc("POST /internal/mail-test", d.Tick.mailTest)
 		mux.HandleFunc("POST /internal/seed", d.Tick.seed)
+		mux.HandleFunc("POST /internal/sample", d.Tick.sample)
 	}
 	if d.LocalImagesDir != "" {
 		mux.Handle("GET /local-images/", http.StripPrefix("/local-images/", http.FileServer(http.Dir(d.LocalImagesDir))))
