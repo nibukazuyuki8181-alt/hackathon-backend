@@ -50,7 +50,7 @@ func TestNegotiationPrompts(t *testing.T) {
 
 func TestIntentTextConditionWording(t *testing.T) {
 	s := intentText(domain.IntentPublicView{DesiredCondition: domain.ConditionFair})
-	if !strings.Contains(s, "「やや傷や汚れあり」か、それより良い状態") {
+	if !strings.Contains(s, "「少し傷や汚れあり」か、それより良い状態") {
 		t.Errorf("wording: %s", s)
 	}
 }
