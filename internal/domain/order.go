@@ -11,6 +11,8 @@ type OrderStatus string
 const (
 	OrderAwaitingShipment OrderStatus = "awaiting_shipment"
 	OrderShipped          OrderStatus = "shipped"
+	OrderDelivered        OrderStatus = "delivered" // 購入者が受け取った
+	OrderCancelled        OrderStatus = "cancelled" // キャンセルの申請に相手が同意した
 )
 
 // Order は成立した取引（双方の承認で作られる。決済はしない）。
@@ -28,6 +30,17 @@ type Order struct {
 	ItemName       string
 	ItemImage      string // 先頭の写真のオブジェクト名
 	MyStars        *uint8 // 見ている人がこの取引の相手に付けた評価（まだなら nil）
+
+	Fee, Profit       uint32         // 販売手数料と販売利益（送料を引く前）。出品者にだけ見せる
+	ShippingMethod    ShippingMethod // 配送方法
+	ShippingPayer     ShippingPayer  // 送料の負担
+	PaymentLabel      string         // 購入者の支払い方法（購入が確定したときのもの）
+	ShipTo            *Address       // 発送先（購入が確定したときの購入者の住所）
+	DeliveredAt       *time.Time
+	CancelRequestedBy *Side
+	CancelReason      string
+	CancelRequestedAt *time.Time
+	CancelledAt       *time.Time
 }
 
 const (

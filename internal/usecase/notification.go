@@ -41,8 +41,10 @@ func (u *NotificationUsecase) MarkAllRead(ctx context.Context, user domain.User)
 // LinkFor は、お知らせから開く画面のパス。
 func LinkFor(n domain.Notification) string {
 	switch n.Type {
-	case domain.NotifyShipped:
-		return "/orders"
+	case domain.NotifyMessage:
+		return fmt.Sprintf("/messages/%d", n.RefID)
+	case domain.NotifyShipped, domain.NotifyDelivered, domain.NotifyCancelAsked, domain.NotifyCancelled, domain.NotifyCancelDenied:
+		return fmt.Sprintf("/orders/%d", n.RefID)
 	case domain.NotifyAgreed, domain.NotifyPriceChanged:
 		return fmt.Sprintf("/negotiations/%d/review", n.RefID)
 	default:

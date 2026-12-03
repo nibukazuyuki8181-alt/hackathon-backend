@@ -105,13 +105,18 @@ func (r *DraftRepository) Todos(ctx context.Context, userID uint64) ([]domain.To
 		UNION ALL
 		SELECT 'rate', o.id, i.name, NULL, o.created_at
 		  FROM orders o JOIN items i ON i.id = o.item_id
-		 WHERE (o.buyer_id = ? OR o.seller_id = ?)
+		 WHERE (o.buyer_id = ? OR o.seller_id = ?) AND o.status = 'delivered'
 		   AND NOT EXISTS (SELECT 1 FROM ratings rt WHERE rt.order_id = o.id AND rt.rater_id = ?)
+		UNION ALL
+		SELECT 'cancel', o.id, i.name, NULL, o.cancel_requested_at
+		  FROM orders o JOIN items i ON i.id = o.item_id
+		 WHERE o.status IN ('awaiting_shipment','shipped')
+		   AND ((o.buyer_id = ? AND o.cancel_requested_by = 'seller') OR (o.seller_id = ? AND o.cancel_requested_by = 'buyer'))
 		UNION ALL
 		SELECT 'draft', d.id, COALESCE(JSON_UNQUOTE(JSON_EXTRACT(d.data, '$.name')), ''), NULL, d.updated_at
 		  FROM item_drafts d
 		 WHERE d.owner_id = ?
-		ORDER BY 5 DESC`, userID, userID, userID, userID, userID, userID, userID)
+		ORDER BY 5 DESC`, userID, userID, userID, userID, userID, userID, userID, userID, userID)
 	if err != nil {
 		return nil, fmt.Errorf("list todos: %w", err)
 	}

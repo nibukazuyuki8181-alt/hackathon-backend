@@ -134,7 +134,7 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 	if cfg.SMTPHost != "" {
 		mailer = &mail.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser, Password: cfg.SMTPPassword, From: cfg.MailFrom}
 	}
-	seeder, err := usecase.NewSeedUsecase(mysql.NewUserRepository(db), mysql.NewItemRepository(db), mysql.NewIntentRepository(db), mysql.NewCategoryRepository(db))
+	seeder, err := usecase.NewSeedUsecase(seedUsers{mysql.NewUserRepository(db), mysql.NewTradeRepository(db)}, mysql.NewItemRepository(db), mysql.NewIntentRepository(db), mysql.NewCategoryRepository(db))
 	if err != nil {
 		db.Close()
 		return handler.Deps{}, nil, err
@@ -147,16 +147,18 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 	notifier := usecase.NewNotificationUsecase(mysql.NewNotificationRepository(db), mysql.NewUserRepository(db), mailer, cfg.AppBaseURL, cfg.EmailEnabled)
 	runner.Handle(domain.JobSendEmail, notifier.SendEmail)
 	deps := handler.Deps{
-		AllowedOrigins:       cfg.AllowedOrigins,
-		Auth:                 verifier,
-		Users:                usecase.NewUserUsecase(mysql.NewUserRepository(db), cfg.DemoEmails),
-		Images:               usecase.NewImageUsecase(imageRepo, images),
-		Analyze:              usecase.NewAnalyzeUsecase(imageRepo, images, mysql.NewCategoryRepository(db), ai),
-		Items:                usecase.NewItemUsecase(mysql.NewItemRepository(db), imageRepo, mysql.NewCategoryRepository(db), cfg.DailyPostLimit, time.Now),
-		Storage:              images,
-		Negotiations:         negotiator,
-		Notifications:        notifier,
-		Home:                 home,
+		AllowedOrigins: cfg.AllowedOrigins,
+		Auth:           verifier,
+		Users:          usecase.NewUserUsecase(mysql.NewUserRepository(db), cfg.DemoEmails),
+		Images:         usecase.NewImageUsecase(imageRepo, images),
+		Analyze:        usecase.NewAnalyzeUsecase(imageRepo, images, mysql.NewCategoryRepository(db), ai),
+		Items:          usecase.NewItemUsecase(mysql.NewItemRepository(db), imageRepo, mysql.NewCategoryRepository(db), cfg.DailyPostLimit, time.Now),
+		Storage:        images,
+		Negotiations:   negotiator,
+		Notifications:  notifier,
+		Home:           home,
+		Trades: usecase.NewTradeUsecase(mysql.NewTradeRepository(db), mysql.NewReviewRepository(db), mysql.NewUserRepository(db),
+			negotiator.Profile, cfg.ShippingStep, time.Now),
 		RequireEmailVerified: cfg.RequireEmailVerified,
 		Drafts:               usecase.NewDraftUsecase(mysql.NewDraftRepository(db), imageRepo, mysql.NewDraftRepository(db)),
 		Conversations:        usecase.NewConversationUsecase(mysql.NewConversationRepository(db), mysql.NewUserRepository(db)),
@@ -172,4 +174,10 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		LocalImagesDir: localDir,
 	}
 	return deps, func() { db.Close() }, nil
+}
+
+// seedUsers は、デモ用データの入れ直しで使う利用者まわり（会員と住所）をまとめる。
+type seedUsers struct {
+	*mysql.UserRepository
+	*mysql.TradeRepository
 }

@@ -9,6 +9,7 @@ import (
 )
 
 type negotiationHandler struct {
+	trades  *usecase.TradeUsecase // 取引の一覧に、配送の状況を出すため（nil なら出さない）
 	negs    *usecase.NegotiationUsecase
 	storage domain.ImageStorage
 }
@@ -173,6 +174,7 @@ type orderResponse struct {
 	Item           negItem         `json:"item"`
 	Partner        profileResponse `json:"partner"`
 	MyStars        *uint8          `json:"my_stars"` // 自分が相手に付けた評価（まだなら null）
+	Stage          string          `json:"stage"`    // 配送の状況
 }
 
 func (h *negotiationHandler) orders(w http.ResponseWriter, r *http.Request) {
@@ -187,7 +189,7 @@ func (h *negotiationHandler) orders(w http.ResponseWriter, r *http.Request) {
 		out = append(out, orderResponse{ID: o.ID, Role: string(v.Role), Status: string(o.Status), Price: o.Price, CreatedAt: o.CreatedAt, ShippedAt: o.ShippedAt,
 			NegotiationID: o.NegotiationID, ConversationID: o.ConversationID,
 			Item:    negItem{ID: o.ItemID, Name: o.ItemName, ImageURL: signedURL(r, h.storage, o.ItemImage)},
-			Partner: h.toProfile(r, v.Partner), MyStars: o.MyStars})
+			Partner: h.toProfile(r, v.Partner), MyStars: o.MyStars, Stage: h.stage(o)})
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -280,4 +282,11 @@ func (h *negotiationHandler) redo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *negotiationHandler) stage(o domain.Order) string {
+	if h.trades == nil {
+		return ""
+	}
+	return string(h.trades.StageOf(o))
 }

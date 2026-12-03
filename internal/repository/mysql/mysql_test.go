@@ -664,21 +664,32 @@ func TestDraftsAndTodos(t *testing.T) {
 		t.Errorf("buyer after approve = %+v", bt)
 	}
 	_, _ = rv.Approve(ctx, negID, domain.SideSeller)
-	// 売り手: 発送・評価・下書き
+	// 売り手: 発送・下書き（評価は受け取りのあと）
 	st, _ := r.Todos(ctx, sellerID)
 	got := map[domain.TodoKind]bool{}
 	for _, x := range st {
 		got[x.Kind] = true
 	}
-	if len(st) != 3 || !got[domain.TodoShip] || !got[domain.TodoRate] || !got[domain.TodoDraft] {
+	if len(st) != 2 || !got[domain.TodoShip] || !got[domain.TodoDraft] {
 		t.Errorf("seller after order = %+v", st)
 	}
-
-	// 評価: 当事者だけ、1回だけ。平均と数がプロフィールに出る
 	o, err := rv.FindOrderByNegotiation(ctx, negID)
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := rv.Rate(ctx, o.ID, buyerID, 4, ""); !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("rate before delivery: %v", err)
+	}
+	// 発送して、購入者が受け取ると、評価できる
+	tr := NewTradeRepository(db)
+	if err := rv.Ship(ctx, o.ID, sellerID); err != nil {
+		t.Fatal(err)
+	}
+	if err := tr.Receive(ctx, o.ID, buyerID); err != nil {
+		t.Fatal(err)
+	}
+
+	// 評価: 当事者だけ、1回だけ。平均と数がプロフィールに出る
 	if err := rv.Rate(ctx, o.ID, 999999, 5, ""); !errors.Is(err, domain.ErrNotFound) {
 		t.Errorf("outsider rate: %v", err)
 	}
@@ -789,5 +800,99 @@ func TestStreetEventsAndDemand(t *testing.T) {
 	_ = NewReviewRepository(db).Decline(ctx, negID)
 	if d, _ := r.DemandByCategory(ctx); d[105] != 1 {
 		t.Errorf("demand after decline = %v (intent %d)", d, intentID)
+	}
+}
+
+func TestTradeOrderAndCancel(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	negID, itemID, intentID, sellerID, buyerID := agreedNegotiation(t, db, "12")
+	tr := NewTradeRepository(db)
+	// 購入者の住所と支払い方法を登録しておく → 購入が確定したときに取引へ写し取る
+	addr := domain.Address{RecipientName: "山田 花子", PostalCode: "100-0001", Prefecture: "東京都", City: "千代田区", Street: "千代田1-1", Phone: "090-1234-5678"}
+	if err := tr.SetAddress(ctx, buyerID, addr); err != nil {
+		t.Fatal(err)
+	}
+	if err := tr.SetPayment(ctx, buyerID, domain.PayCard, "VISA ・・・・1234"); err != nil {
+		t.Fatal(err)
+	}
+	if a, _ := tr.Address(ctx, buyerID); a == nil || a.City != "千代田区" {
+		t.Fatalf("address = %+v", a)
+	}
+	rv := NewReviewRepository(db)
+	_, _ = rv.Approve(ctx, negID, domain.SideBuyer)
+	res, err := rv.Approve(ctx, negID, domain.SideSeller)
+	if err != nil || !res.Completed {
+		t.Fatalf("approve = %+v %v", res, err)
+	}
+	o, err := tr.FindOrder(ctx, res.OrderID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.Price != 5700 || o.Fee != 285 || o.Profit != 5415 || o.ShippingPayer != domain.PayerSeller || o.PaymentLabel != "VISA ・・・・1234" ||
+		o.ShipTo == nil || o.ShipTo.Street != "千代田1-1" || o.ConversationID == 0 || o.ItemName != "充電器" {
+		t.Errorf("order = %+v", o)
+	}
+
+	// キャンセル: 申請 → 二重の申請はできない → 申請した側は答えられない → 相手が同意すると取り消し、商品と探しものは募集中に戻る
+	if err := tr.RequestCancel(ctx, o.ID, domain.SideBuyer, "間違えて購入しました"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tr.RequestCancel(ctx, o.ID, domain.SideSeller, "x"); !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("second request: %v", err)
+	}
+	if err := tr.RespondCancel(ctx, o.ID, domain.SideBuyer, true); !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("requester cannot respond: %v", err)
+	}
+	if err := tr.RespondCancel(ctx, o.ID, domain.SideSeller, true); err != nil {
+		t.Fatal(err)
+	}
+	o, _ = tr.FindOrder(ctx, o.ID)
+	var itemStatus, intentStatus string
+	_ = db.QueryRow(`SELECT status FROM items WHERE id = ?`, itemID).Scan(&itemStatus)
+	_ = db.QueryRow(`SELECT status FROM purchase_intents WHERE id = ?`, intentID).Scan(&intentStatus)
+	if o.Status != domain.OrderCancelled || o.CancelledAt == nil || itemStatus != "active" || intentStatus != "active" {
+		t.Errorf("after cancel: order=%s item=%s intent=%s", o.Status, itemStatus, intentStatus)
+	}
+	// 取り消した商品は、もう一度売れる（取り消した取引は「1つの商品に取引は1件」から外れる）
+	if _, err := db.Exec(`INSERT INTO orders (item_id, buyer_id, seller_id, price, negotiation_id) VALUES (?, ?, ?, 1000, ?)`, itemID, buyerID, sellerID, negID); err != nil {
+		t.Errorf("relist and sell again: %v", err)
+	}
+	if _, err := db.Exec(`INSERT INTO orders (item_id, buyer_id, seller_id, price, negotiation_id) VALUES (?, ?, ?, 1000, ?)`, itemID, buyerID, sellerID, negID); err == nil {
+		t.Error("two live orders for one item must fail")
+	}
+	var notes int
+	_ = db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE type IN ('cancel_requested','cancelled')`).Scan(&notes)
+	if notes != 2 {
+		t.Errorf("cancel notifications = %d", notes)
+	}
+}
+
+func TestMessageNotifiesPartnerOnce(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	_, _, _, sellerID, buyerID := agreedNegotiation(t, db, "13")
+	cr := NewConversationRepository(db)
+	list, _ := cr.ListByUser(ctx, buyerID)
+	if len(list) != 1 {
+		t.Fatalf("conversations = %+v", list)
+	}
+	count := func(uid uint64) (n int) {
+		_ = db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE user_id = ? AND type = 'message'`, uid).Scan(&n)
+		return
+	}
+	for _, body := range []string{"こんにちは", "付属品はありますか", "よろしくお願いします"} {
+		if _, err := cr.Send(ctx, domain.Message{ConversationID: list[0].ID, SenderID: buyerID, Body: body}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// 読んでいない間は1件にまとめる。送った本人には出ない
+	if count(sellerID) != 1 || count(buyerID) != 0 {
+		t.Errorf("seller=%d buyer=%d", count(sellerID), count(buyerID))
+	}
+	_, _ = db.Exec(`UPDATE notifications SET read_at = UTC_TIMESTAMP(3) WHERE user_id = ?`, sellerID)
+	_, _ = cr.Send(ctx, domain.Message{ConversationID: list[0].ID, SenderID: buyerID, Body: "もう一つ"})
+	if count(sellerID) != 2 {
+		t.Errorf("after read, a new message should notify again: %d", count(sellerID))
 	}
 }

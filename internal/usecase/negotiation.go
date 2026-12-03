@@ -156,7 +156,7 @@ func (u *NegotiationUsecase) autoApproveDemo(ctx context.Context, n domain.Negot
 			continue
 		}
 		if res.Completed {
-			u.autoRateDemo(ctx, n.ID)
+			u.afterOrderDemo(ctx, n.ID)
 		}
 	}
 }
@@ -180,7 +180,7 @@ func (u *NegotiationUsecase) Approve(ctx context.Context, user domain.User, id u
 		return res, errSoldOut
 	}
 	if err == nil && res.Completed {
-		u.autoRateDemo(ctx, id)
+		u.afterOrderDemo(ctx, id)
 	}
 	return res, err
 }
@@ -285,7 +285,7 @@ func (u *NegotiationUsecase) ChangePrice(ctx context.Context, user domain.User, 
 	if buyer, err := u.users.FindByID(ctx, v.Negotiation.BuyerID); err == nil && buyer.IsDemo && u.autoApprove {
 		if in, err := u.intents.Find(ctx, v.Negotiation.IntentID); err == nil && p <= in.MaxPrice {
 			if res, err := u.reviews.Approve(ctx, id, domain.SideBuyer); err == nil && res.Completed {
-				u.autoRateDemo(ctx, id)
+				u.afterOrderDemo(ctx, id)
 			}
 		}
 	}
@@ -311,8 +311,9 @@ func (u *NegotiationUsecase) Rate(ctx context.Context, user domain.User, orderID
 	return err
 }
 
-// autoRateDemo は、取引が成立したとき、相手役（テスト用アカウント）から相手に星5の評価を付ける。
-func (u *NegotiationUsecase) autoRateDemo(ctx context.Context, negID uint64) {
+// afterOrderDemo は、取引が成立したとき、出品者が相手役（テスト用アカウント）ならすぐに発送する
+// （来場者が配送の状況の進み方と、受け取り・評価までを試せるように）。
+func (u *NegotiationUsecase) afterOrderDemo(ctx context.Context, negID uint64) {
 	if u.reviews == nil || u.users == nil {
 		return
 	}
@@ -320,11 +321,9 @@ func (u *NegotiationUsecase) autoRateDemo(ctx context.Context, negID uint64) {
 	if err != nil {
 		return
 	}
-	for _, id := range []uint64{o.BuyerID, o.SellerID} {
-		if usr, err := u.users.FindByID(ctx, id); err == nil && usr.IsDemo {
-			if err := u.reviews.Rate(ctx, o.ID, id, 5, "ありがとうございました。"); err != nil && !errors.Is(err, domain.ErrConflict) {
-				slog.WarnContext(ctx, "auto rate failed", "order_id", o.ID, "error", err)
-			}
+	if usr, err := u.users.FindByID(ctx, o.SellerID); err == nil && usr.IsDemo {
+		if err := u.reviews.Ship(ctx, o.ID, o.SellerID); err != nil && !errors.Is(err, domain.ErrConflict) {
+			slog.WarnContext(ctx, "auto ship failed", "order_id", o.ID, "error", err)
 		}
 	}
 }

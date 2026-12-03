@@ -9,16 +9,21 @@ import (
 type NotificationType string
 
 const (
-	NotifyBuyerFound    NotificationType = "buyer_found"    // 出品者へ: 買い手が見つかり、金額の相談を始めた
-	NotifyItemFound     NotificationType = "item_found"     // 購入者へ: 探しものに合う商品が見つかり、相談を始めた
-	NotifyAgreed        NotificationType = "agreed"         // 両方へ: 金額がまとまった。確認してください
-	NotifyRedoRequested NotificationType = "redo_requested" // 相手へ: 交渉し直しになった
-	NotifyCompleted     NotificationType = "completed"      // 両方へ: 取引が成立した
-	NotifyFailed        NotificationType = "failed"         // 両方へ: まとまらなかった（また探しに出かける）
-	NotifyDeclined      NotificationType = "declined"       // 両方へ: 見送られた
-	NotifyExpired       NotificationType = "expired"        // 両方へ: 確認の期限が切れた
-	NotifyShipped       NotificationType = "shipped"        // 購入者へ: 発送された
-	NotifyPriceChanged  NotificationType = "price_changed"  // 購入者へ: まとまったあと、出品者が金額を変えた
+	NotifyBuyerFound    NotificationType = "buyer_found"      // 出品者へ: 買い手が見つかり、金額の相談を始めた
+	NotifyItemFound     NotificationType = "item_found"       // 購入者へ: 探しものに合う商品が見つかり、相談を始めた
+	NotifyAgreed        NotificationType = "agreed"           // 両方へ: 金額がまとまった。確認してください
+	NotifyRedoRequested NotificationType = "redo_requested"   // 相手へ: 交渉し直しになった
+	NotifyCompleted     NotificationType = "completed"        // 両方へ: 取引が成立した
+	NotifyFailed        NotificationType = "failed"           // 両方へ: まとまらなかった（また探しに出かける）
+	NotifyDeclined      NotificationType = "declined"         // 両方へ: 見送られた
+	NotifyExpired       NotificationType = "expired"          // 両方へ: 確認の期限が切れた
+	NotifyShipped       NotificationType = "shipped"          // 購入者へ: 発送された
+	NotifyPriceChanged  NotificationType = "price_changed"    // 購入者へ: まとまったあと、出品者が金額を変えた
+	NotifyDelivered     NotificationType = "delivered"        // 出品者へ: 購入者が受け取った
+	NotifyCancelAsked   NotificationType = "cancel_requested" // 相手へ: キャンセルの申請が届いた
+	NotifyCancelled     NotificationType = "cancelled"        // 申請した人へ: 相手が同意して、取引を取り消した
+	NotifyCancelDenied  NotificationType = "cancel_rejected"  // 申請した人へ: 相手が申請を断った
+	NotifyMessage       NotificationType = "message"          // 相手へ: メッセージが届いた（RefID は会話。読むまでは1件にまとめる）
 )
 
 // Notification はお知らせ1件。RefID は交渉（negotiations.id）か取引（orders.id）。
@@ -65,6 +70,11 @@ func MailFor(t NotificationType, url string) Mail {
 		NotifyExpired:       "確認の期限が過ぎました",
 		NotifyShipped:       "商品が発送されました",
 		NotifyPriceChanged:  "出品者が金額を変えました。内容を確かめてください",
+		NotifyDelivered:     "購入者が商品を受け取りました。評価をしてください",
+		NotifyCancelAsked:   "取引のキャンセルの申請が届きました",
+		NotifyCancelled:     "取引がキャンセルされました",
+		NotifyCancelDenied:  "キャンセルの申請が断られました",
+		NotifyMessage:       "取引の相手からメッセージが届きました",
 	}[t]
 	if subject == "" {
 		subject = "お知らせがあります"

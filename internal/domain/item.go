@@ -48,6 +48,8 @@ type Item struct {
 	Knowledge        string // 下調べ（その商品の公開情報の要約）。特定できなければ空
 	MinPrice         *uint32
 	NegotiationStyle NegotiationStyle
+	ShippingMethod   ShippingMethod // 配送方法（未定でもよい）
+	ShippingPayer    ShippingPayer  // 送料の負担（既定は出品者負担）
 	Status           ItemStatus
 	AcceptOffers     bool
 	Version          uint32
@@ -78,6 +80,8 @@ type ItemChanges struct {
 	MinPrice         *uint32
 	ClearMinPrice    bool // 「これ以上なら売る」を空欄に戻す
 	NegotiationStyle *NegotiationStyle
+	ShippingMethod   *ShippingMethod
+	ShippingPayer    *ShippingPayer
 	AcceptOffers     *bool
 }
 
@@ -90,7 +94,7 @@ func (c ItemChanges) AffectsMatching() bool {
 // OnlyAcceptOffers は、売却の打診の停止・再開だけの変更かどうか（交渉中でもできる）。
 func (c ItemChanges) OnlyAcceptOffers() bool {
 	return c.Name == nil && c.Condition == nil && c.Description == nil && c.Attributes == nil &&
-		c.MinPrice == nil && !c.ClearMinPrice && c.NegotiationStyle == nil
+		c.MinPrice == nil && !c.ClearMinPrice && c.NegotiationStyle == nil && c.ShippingMethod == nil && c.ShippingPayer == nil
 }
 
 // ErrConflict は、状態が変わっていて実行できないとき（楽観ロックの失敗、写真がすでに使われている など）。
