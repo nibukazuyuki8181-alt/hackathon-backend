@@ -34,6 +34,24 @@ type CreateItemInput struct {
 	Attributes       []domain.Attribute
 	MinPrice         *int64 // nil か 0 なら空欄（最後に出品者が金額を確認して決める）
 	NegotiationStyle domain.NegotiationStyle
+	ShippingMethod   domain.ShippingMethod // 空なら未定
+	ShippingPayer    domain.ShippingPayer  // 空なら出品者負担
+}
+
+var errShipping = domain.NewError(domain.KindBadRequest, "invalid_shipping", "配送方法と送料の負担を選んでください")
+
+// shipping は配送方法と送料の負担を確かめる（空なら 未定・出品者負担）。
+func shipping(m domain.ShippingMethod, p domain.ShippingPayer) (domain.ShippingMethod, domain.ShippingPayer, error) {
+	if m == "" {
+		m = "undecided"
+	}
+	if p == "" {
+		p = domain.PayerSeller
+	}
+	if !m.Valid() || !p.Valid() {
+		return "", "", errShipping
+	}
+	return m, p, nil
 }
 
 var (
@@ -121,6 +139,10 @@ func (u *ItemUsecase) Create(ctx context.Context, user domain.User, in CreateIte
 	if !style.Valid() {
 		return domain.ItemDetail{}, badRequest("invalid_style", "交渉の進め方を選んでください")
 	}
+	shipMethod, shipPayer, err := shipping(in.ShippingMethod, in.ShippingPayer)
+	if err != nil {
+		return domain.ItemDetail{}, err
+	}
 	cat, err := u.category(ctx, in.CategoryID)
 	if err != nil {
 		return domain.ItemDetail{}, err
@@ -154,7 +176,7 @@ func (u *ItemUsecase) Create(ctx context.Context, user domain.User, in CreateIte
 
 	item, err := u.items.Create(ctx, domain.Item{
 		OwnerID: user.ID, CategoryID: cat.ID, Name: name, Condition: in.Condition, Description: desc,
-		MinPrice: price, NegotiationStyle: style, Status: domain.ItemActive, AcceptOffers: true,
+		MinPrice: price, NegotiationStyle: style, ShippingMethod: shipMethod, ShippingPayer: shipPayer, Status: domain.ItemActive, AcceptOffers: true,
 	}, domain.NormalizeAttributes(cat, in.Attributes), in.ImageIDs)
 	if errors.Is(err, domain.ErrConflict) {
 		return domain.ItemDetail{}, badRequest("invalid_images", "この写真はすでに出品に使われています")
@@ -187,6 +209,8 @@ type UpdateItemInput struct {
 	Attributes       *[]domain.Attribute
 	MinPrice         *int64 // 0 なら空欄に戻す
 	NegotiationStyle *domain.NegotiationStyle
+	ShippingMethod   *domain.ShippingMethod
+	ShippingPayer    *domain.ShippingPayer
 	AcceptOffers     *bool
 }
 
@@ -229,6 +253,18 @@ func (u *ItemUsecase) Update(ctx context.Context, user domain.User, id uint64, i
 			return domain.ItemDetail{}, badRequest("invalid_style", "交渉の進め方を選んでください")
 		}
 		ch.NegotiationStyle = in.NegotiationStyle
+	}
+	if in.ShippingMethod != nil {
+		if !in.ShippingMethod.Valid() {
+			return domain.ItemDetail{}, errShipping
+		}
+		ch.ShippingMethod = in.ShippingMethod
+	}
+	if in.ShippingPayer != nil {
+		if !in.ShippingPayer.Valid() {
+			return domain.ItemDetail{}, errShipping
+		}
+		ch.ShippingPayer = in.ShippingPayer
 	}
 	if in.Attributes != nil {
 		cat, err := u.category(ctx, d.CategoryID)

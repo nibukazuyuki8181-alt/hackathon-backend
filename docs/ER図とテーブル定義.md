@@ -233,6 +233,15 @@ INDEX (item_id, status)、INDEX (buyer_id, status)、INDEX (seller_id, status)�
 
 jobs.type に research_item（出品の下調べ）と research_seed（相手役の出品の下調べ。後回し）を足した。
 
+### 取引の画面・住所・支払い方法（000013）
+
+- user_addresses: user_id（PK, FK users）, recipient_name, postal_code, prefecture, city, street, building, phone。1人1件
+- users に payment_method（card / convenience / bank / carrier）と payment_label（例「VISA ・・・・1234」）。カード番号は持たない
+- items に shipping_method（undecided / yupacket / nekopos / compact / takkyubin / letterpack / teikei）と shipping_payer（seller / buyer＝着払い）
+- orders の status に delivered（受け取った）と cancelled を足し、fee・profit（販売手数料5%と販売利益）、shipping_method・shipping_payer、payment_method・payment_label、ship_to（購入が確定したときの購入者の住所 JSON）、delivered_at、cancel_requested_by・cancel_reason・cancel_requested_at・cancelled_at を足した
+- 「1つの商品に取引は1件」は、生成列 live_item_id（取り消した取引は NULL）の UNIQUE で守る。取り消したあとは、もう一度売れる
+- 配送の状況の「発送中」「配達中」は、shipped_at からの時間（SHIPPING_STEP ごと）で決める。配送会社とはつながない
+
 ### item_drafts（出品の下書き。000009）
 
 | 列 | 型 | NULL | 備考 |

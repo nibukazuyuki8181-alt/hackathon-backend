@@ -567,6 +567,64 @@ paths:
       responses:
         "200": { description: "{season, features: [{id, no, title, sub, lead, icon, demand, categories: [{category_id, label, path, demand}]}]}" }
 
+  /orders/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [M3 購入]
+      summary: 取引の画面。商品代金・販売手数料（5%）・販売利益（送料を引く前）・配送方法・送料の負担・購入日時・商品ID・配送の状況（stage と timeline）・発送先・キャンセルの状態。手数料と利益は出品者にだけ、支払い方法は購入者にだけ返す
+      responses:
+        "200": { description: OK }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /orders/{id}/receive:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [M3 購入]
+      summary: 購入者が「受け取りました」（発送済みのとき）。配達済みになり、評価できるようになる
+      responses:
+        "204": { description: OK }
+
+  /orders/{id}/cancel-request:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [M3 購入]
+      summary: 取引のキャンセルを申請する（本文 {reason}。受け取りの前、申請中でないとき）。相手に知らせる。相手が相手役なら、すぐに同意する
+      responses:
+        "204": { description: OK }
+        "409": { description: いまは申請できない }
+
+  /orders/{id}/cancel-respond:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [M3 購入]
+      summary: 相手の申請に答える（本文 {approve}）。同意すると取引を取り消し、商品と探しものはまた相手を探す
+      responses:
+        "204": { description: OK }
+
+  /me/address:
+    get:
+      tags: [M1 認証]
+      summary: 住所（なければ null）。購入が確定したときに取引へ写し取り、出品者に発送先として見せる
+      responses:
+        "200": { description: "{address}" }
+    put:
+      tags: [M1 認証]
+      summary: 住所を登録する（recipient_name, postal_code, prefecture, city, street, building, phone）
+      responses:
+        "200": { description: OK }
+
+  /me/payment:
+    get:
+      tags: [M1 認証]
+      summary: いつも使う支払い方法（method, label）
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [M1 認証]
+      summary: 支払い方法を登録する（本文 {method: card|convenience|bank|carrier, brand, last4}）。カード番号そのものは受け取らない
+      responses:
+        "200": { description: OK }
+
   /me/todos:
     get:
       tags: [X4 ホームとお知らせ]
