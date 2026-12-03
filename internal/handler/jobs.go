@@ -1,0 +1,77 @@
+package handler
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"strings"
+	"time"
+
+	"google.golang.org/api/idtoken"
+
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
+)
+
+// JobRunner は jobs を budget の間だけ進める（worker.Runner）。
+type JobRunner interface {
+	RunFor(ctx context.Context, budget time.Duration) (int, error)
+}
+
+// TickConfig は /internal/tick と、画面の定期更新から jobs を進める設定。
+type TickConfig struct {
+	Runner     JobRunner
+	Budget     time.Duration // tick 1回の上限
+	UserBudget time.Duration // 画面の定期更新1回の上限
+	// Audience と ServiceAccount は、Cloud Scheduler の OIDC トークンの検証に使う。
+	// Audience が空なら、ローカル開発（AllowUnverified）のときだけ検証なしで通す。
+	Audience        string
+	ServiceAccount  string
+	AllowUnverified bool
+}
+
+var errTickForbidden = domain.NewError(domain.KindUnauthorized, "unauthorized", "呼び出しを確認できませんでした")
+
+// tick は Cloud Scheduler から1分ごとに呼ばれ、jobs（マッチング・交渉・期限切れ・メール）を進める。
+func (c TickConfig) tick(w http.ResponseWriter, r *http.Request) {
+	if !c.verify(r) {
+		writeError(w, r, errTickForbidden)
+		return
+	}
+	n, err := c.Runner.RunFor(r.Context(), c.Budget)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	slog.InfoContext(r.Context(), "tick", "jobs", n)
+	writeJSON(w, http.StatusOK, map[string]int{"jobs": n})
+}
+
+// verify は、Cloud Scheduler のサービスアカウントが発行した OIDC トークンかを確かめる。
+func (c TickConfig) verify(r *http.Request) bool {
+	if c.Audience == "" {
+		return c.AllowUnverified
+	}
+	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok {
+		return false
+	}
+	p, err := idtoken.Validate(r.Context(), token, c.Audience)
+	if err != nil {
+		slog.WarnContext(r.Context(), "tick token rejected", "error", err)
+		return false
+	}
+	email, _ := p.Claims["email"].(string)
+	verified, _ := p.Claims["email_verified"].(bool)
+	return verified && email == c.ServiceAccount
+}
+
+// runForUser は、画面を開いている人の定期更新（数秒ごと）で jobs を少しだけ進める。
+// tick を待たずに交渉が進むので、デモでも流れが止まらない。
+func (c TickConfig) runForUser(w http.ResponseWriter, r *http.Request) {
+	n, err := c.Runner.RunFor(r.Context(), c.UserBudget)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]int{"jobs": n})
+}

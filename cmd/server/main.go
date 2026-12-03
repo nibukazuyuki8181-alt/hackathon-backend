@@ -20,6 +20,7 @@ import (
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/repository/mysql"
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/repository/storage"
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/usecase"
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/worker"
 )
 
 func main() {
@@ -99,6 +100,7 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Project:       cfg.GeminiProject,
 		Location:      cfg.GeminiLocation,
 		Model:         cfg.GeminiModel,
+		ModelLight:    cfg.GeminiModelLight,
 		ThinkingLevel: cfg.GeminiThinkingLevel,
 		Temperature:   cfg.GeminiTemperature,
 		Timeout:       cfg.GeminiTimeout,
@@ -108,6 +110,12 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		return handler.Deps{}, nil, err
 	}
 	imageRepo := mysql.NewItemImageRepository(db)
+	jobRepo := mysql.NewJobRepository(db)
+	matcher := usecase.NewMatchUsecase(mysql.NewMatchRepository(db), mysql.NewItemRepository(db), mysql.NewIntentRepository(db),
+		mysql.NewCategoryRepository(db), jobRepo, ai, cfg.MatchCandidateLimit, cfg.MaxConcurrentNegotiations, cfg.NegotiationMaxRounds)
+	runner := worker.NewRunner(jobRepo, cfg.JobMaxAttempts)
+	runner.Handle(domain.JobMatchItem, matcher.MatchItem)
+	runner.Handle(domain.JobMatchIntent, matcher.MatchIntent)
 	deps := handler.Deps{
 		AllowedOrigins: cfg.AllowedOrigins,
 		Auth:           verifier,
@@ -117,6 +125,10 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Items:          usecase.NewItemUsecase(mysql.NewItemRepository(db), imageRepo, mysql.NewCategoryRepository(db), cfg.DailyPostLimit, time.Now),
 		Storage:        images,
 		Intents:        usecase.NewIntentUsecase(mysql.NewIntentRepository(db), mysql.NewCategoryRepository(db), ai, cfg.DailyPostLimit, time.Now),
+		Tick: handler.TickConfig{
+			Runner: runner, Budget: cfg.TickTimeBudget, UserBudget: cfg.UserRunBudget,
+			Audience: cfg.TickAudience, ServiceAccount: cfg.TickServiceAcct, AllowUnverified: cfg.Env == "local",
+		},
 		LocalImagesDir: localDir,
 	}
 	return deps, func() { db.Close() }, nil
