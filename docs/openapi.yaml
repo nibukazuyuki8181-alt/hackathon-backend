@@ -552,6 +552,21 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: 評価済み }
 
+  /street:
+    get:
+      tags: [X4 ホームとお知らせ]
+      summary: ホームの「足跡」。アプリ全体の出来事（出品・探しもの・出会った・まとまった・成立・まとまらなかった）を新しい順に。分類の名前だけで、だれの取引か・商品名・金額は返さない。相手役の出品・探しものの登録は入れない
+      parameters: [{ name: limit, in: query, schema: { type: integer, default: 30, maximum: 100 } }]
+      responses:
+        "200": { description: "[{kind, category, at}]" }
+
+  /features:
+    get:
+      tags: [X4 ホームとお知らせ]
+      summary: ホームの特集（今の季節に探されているもの。internal/usecase/features.json を季節ごとに入れ替える）。demand は募集中の探しものの数（分類とその1つ上の分類で登録したもの）
+      responses:
+        "200": { description: "{season, features: [{id, no, title, sub, lead, icon, demand, categories: [{category_id, label, path, demand}]}]}" }
+
   /me/todos:
     get:
       tags: [X4 ホームとお知らせ]
