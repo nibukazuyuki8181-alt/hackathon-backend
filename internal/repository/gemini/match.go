@@ -70,7 +70,7 @@ func conditionLabel(c domain.Condition) string {
 // intentText は、相手側に渡してよい探しものの条件を文にする（原文・金額・進め方は入らない）。
 func intentText(v domain.IntentPublicView) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "まとめ: %s\n商品の状態: %s 以上\n必ずほしい:\n", v.Summary, conditionLabel(v.DesiredCondition))
+	fmt.Fprintf(&b, "まとめ: %s\n商品の状態の希望: 「%s」か、それより良い状態\n必ずほしい:\n", v.Summary, conditionLabel(v.DesiredCondition))
 	if len(v.Required) == 0 {
 		b.WriteString("- （なし）\n")
 	}
