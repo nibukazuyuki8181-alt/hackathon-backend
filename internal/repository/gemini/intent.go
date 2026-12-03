@@ -10,7 +10,7 @@ import (
 )
 
 // ParseIntentPromptVersion は、探しものの文章を条件に直すプロンプトの版。
-const ParseIntentPromptVersion = "parse_intent.v1"
+const ParseIntentPromptVersion = "parse_intent.v2"
 
 var intentTmpl = template.Must(template.ParseFS(prompts.FS, ParseIntentPromptVersion+".txt"))
 

@@ -69,7 +69,7 @@ paths:
   /categories:
     get:
       tags: [M2 出品]
-      summary: カテゴリと項目の一覧
+      summary: カテゴリ（大分類 > 中分類 > 小分類の木を上から順に）と項目の一覧
       responses:
         "200":
           description: OK
@@ -595,9 +595,12 @@ components:
       type: object
       properties:
         id: { type: integer }
-        name: { type: string }
-        attribute_keys: { type: array, items: { type: string } }
+        parent_id: { type: integer, nullable: true, description: 大分類は null }
+        name: { type: string, description: この段の名前（例 充電器） }
+        path: { type: string, description: 大分類からつないだ名前（例 家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器） }
+        attribute_keys: { type: array, items: { type: string }, description: 上の分類から引き継いだ項目を含む }
         prompt_label_photo: { type: boolean }
+        leaf: { type: boolean, description: 子がない。出品で選べるのはこれだけ }
 
     ImageKind: { type: string, enum: [main, label, damage, accessory] }
     Condition: { type: string, enum: [new, like_new, good, fair, poor, bad] }

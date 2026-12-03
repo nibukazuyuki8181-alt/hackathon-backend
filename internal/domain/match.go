@@ -153,10 +153,12 @@ func RankCandidates(cs []Candidate) []Candidate {
 
 // MatchRepository はマッチングの読み書き。
 type MatchRepository interface {
-	// CandidateIntents は、出品に合いそうな探しもの（同じカテゴリ・募集中・本人以外・まだ判定していない組み合わせ）を最大 limit 件。
-	CandidateIntents(ctx context.Context, item Item, limit int) ([]Intent, error)
-	// CandidateItems は、探しものに合いそうな出品（同じカテゴリ・募集中・売却の打診を受付中・本人以外・まだ判定していない組み合わせ）を最大 limit 件。
-	CandidateItems(ctx context.Context, intent Intent, limit int) ([]ItemDetail, error)
+	// CandidateIntents は、出品に合いそうな探しもの（categoryIDs のどれか＝出品の分類かその上・募集中・本人以外・
+	// まだ判定していない組み合わせ）を最大 limit 件。
+	CandidateIntents(ctx context.Context, item Item, categoryIDs []uint32, limit int) ([]Intent, error)
+	// CandidateItems は、探しものに合いそうな出品（categoryIDs のどれか＝探しものの分類かその下・募集中・売却の打診を受付中・
+	// 本人以外・まだ判定していない組み合わせ）を最大 limit 件。
+	CandidateItems(ctx context.Context, intent Intent, categoryIDs []uint32, limit int) ([]ItemDetail, error)
 	// SaveMatch は判定を保存する（同じ組み合わせがあれば何もしない）。
 	SaveMatch(ctx context.Context, itemID, intentID uint64, j MatchJudgement) (matchID uint64, err error)
 	// StartNegotiation は、出品と探しものの行をロックして両方が募集中なら交渉中にし、交渉を作って最初の1手の job を積む。

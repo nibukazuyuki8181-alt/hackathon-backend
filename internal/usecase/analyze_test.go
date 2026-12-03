@@ -46,7 +46,7 @@ func (m *memStorage) SignedURL(_ context.Context, name string, _ time.Duration) 
 type memCategories struct{}
 
 func (memCategories) List(context.Context) ([]domain.Category, error) {
-	return []domain.Category{{ID: 1, Name: "充電器・モバイルバッテリー", AttributeKeys: []string{"brand"}}, {ID: 7, Name: "その他"}}, nil
+	return []domain.Category{{ID: 1, Name: "充電器・モバイルバッテリー", AttributeKeys: []string{"brand"}, Leaf: true}, {ID: 7, Name: "その他", Leaf: true}}, nil
 }
 
 type fakeAI struct {

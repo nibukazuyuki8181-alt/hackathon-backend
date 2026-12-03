@@ -16,9 +16,12 @@ type itemHandler struct {
 
 type categoryResponse struct {
 	ID               uint32   `json:"id"`
-	Name             string   `json:"name"`
+	ParentID         *uint32  `json:"parent_id"`
+	Name             string   `json:"name"` // この段の名前
+	Path             string   `json:"path"` // 大分類からつないだ名前
 	AttributeKeys    []string `json:"attribute_keys"`
 	PromptLabelPhoto bool     `json:"prompt_label_photo"`
+	Leaf             bool     `json:"leaf"` // 子がない（出品で選べる）
 }
 
 func (h *itemHandler) categories(w http.ResponseWriter, r *http.Request) {
@@ -29,7 +32,7 @@ func (h *itemHandler) categories(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]categoryResponse, 0, len(cats))
 	for _, c := range cats {
-		out = append(out, categoryResponse{c.ID, c.Name, c.AttributeKeys, c.PromptLabelPhoto})
+		out = append(out, categoryResponse{c.ID, c.ParentID, c.Label, c.Name, c.AttributeKeys, c.PromptLabelPhoto, c.Leaf})
 	}
 	writeJSON(w, http.StatusOK, out)
 }

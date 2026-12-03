@@ -49,11 +49,13 @@ erDiagram
 | 列 | 型 | NULL | 備考 |
 | --- | --- | --- | --- |
 | id | INT UNSIGNED | × | PK |
-| name | VARCHAR(50) | × | UNIQUE |
-| attribute_keys | JSON | × | カテゴリ固有の項目のキー一覧（例 `["brand","model","max_output_w","ports","capacity_mah"]`） |
+| parent_id | INT UNSIGNED | ○ | FK categories（大分類は NULL） |
+| name | VARCHAR(50) | × | この段の名前。UNIQUE (parent_id, name) |
+| attribute_keys | JSON | × | この段で足す項目のキー一覧（上の分類の項目は引き継ぐ。例: 中分類 `["brand","model"]`、小分類 `["max_output_w","ports"]`） |
 | prompt_label_photo | BOOLEAN | × | 型番ラベルの撮影を促すか |
+| sort_order | SMALLINT UNSIGNED | × | 同じ段の並び順 |
 
-初期データはマイグレーションで入れる（充電器・モバイルバッテリー、イヤホン・ヘッドホン、カメラ、PC周辺機器、スマートフォン・タブレット、バッグ、その他）。全カテゴリ共通の項目（condition、damage、accessories）はコードの定数。
+大分類 > 中分類 > 小分類 の木（一覧は docs/カテゴリ.md、データはマイグレーション 000006）。出品は子のない分類だけ、探しものはどの段でも選べ、その下の出品すべてと組み合わせる。全カテゴリ共通の項目（condition、damage、accessories）はコードの定数。
 
 ### items（出品）
 
