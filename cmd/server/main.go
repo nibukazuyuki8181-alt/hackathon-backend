@@ -130,6 +130,7 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Items:          usecase.NewItemUsecase(mysql.NewItemRepository(db), imageRepo, mysql.NewCategoryRepository(db), cfg.DailyPostLimit, time.Now),
 		Storage:        images,
 		Negotiations:   negotiator,
+		Conversations:  usecase.NewConversationUsecase(mysql.NewConversationRepository(db), mysql.NewUserRepository(db)),
 		Intents:        usecase.NewIntentUsecase(mysql.NewIntentRepository(db), mysql.NewCategoryRepository(db), ai, cfg.DailyPostLimit, time.Now),
 		Tick: handler.TickConfig{
 			Runner: runner, Budget: cfg.TickTimeBudget, UserBudget: cfg.UserRunBudget,

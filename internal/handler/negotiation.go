@@ -35,6 +35,8 @@ type negResponse struct {
 	Messages    []negMessage `json:"messages"`
 	// まとまったあと（agreed / completed）だけ入る。取引内容の確認の画面に使う
 	Review *negReview `json:"review,omitempty"`
+	// RedoAvailable は、見ている人がまだ「交渉し直す」を使えるか
+	RedoAvailable bool `json:"redo_available"`
 }
 
 type profileResponse struct {
@@ -117,6 +119,7 @@ func (h *negotiationHandler) get(w http.ResponseWriter, r *http.Request) {
 		}
 		out.Review = &negReview{MyApproved: info.MyApproved, PartnerApproved: info.PartnerApproved, Unconfirmed: info.Unconfirmed,
 			Partner: h.toProfile(r, info.Partner), Condition: string(v.Item.Condition), Attributes: toAttributes(v.Item.Attributes), Images: imgs}
+		out.RedoAvailable = h.negs.RedoAvailable(r.Context(), v)
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -202,4 +205,25 @@ func (h *negotiationHandler) list(w http.ResponseWriter, r *http.Request) {
 		out = append(out, h.toResponse(r, v, false))
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+func (h *negotiationHandler) redo(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	var req struct {
+		TargetPrice *uint32 `json:"target_price"`
+		Note        string  `json:"note"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	if err := h.negs.Redo(r.Context(), userFrom(r.Context()), id, domain.Instruction{TargetPrice: req.TargetPrice, Note: req.Note}); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
