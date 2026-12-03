@@ -143,6 +143,7 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Storage:        images,
 		Negotiations:   negotiator,
 		Notifications:  notifier,
+		Drafts:         usecase.NewDraftUsecase(mysql.NewDraftRepository(db), imageRepo, mysql.NewDraftRepository(db)),
 		Conversations:  usecase.NewConversationUsecase(mysql.NewConversationRepository(db), mysql.NewUserRepository(db)),
 		Intents:        usecase.NewIntentUsecase(mysql.NewIntentRepository(db), mysql.NewCategoryRepository(db), ai, cfg.DailyPostLimit, time.Now),
 		Tick: handler.TickConfig{

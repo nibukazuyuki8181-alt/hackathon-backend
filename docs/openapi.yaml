@@ -498,6 +498,47 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { jobs: { type: integer } } } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
+  /me/drafts:
+    get:
+      tags: [M2 出品]
+      summary: 出品の下書きの一覧（新しい順。name と先頭の写真だけ。data は含めない）
+      responses:
+        "200": { description: OK }
+
+  /drafts:
+    post:
+      tags: [M2 出品]
+      summary: 下書きを保存する。本文は {"data": {...出品フォームの内容}}（32KBまで、1人20件まで）。写真は data.photos[].image_id で指す
+      responses:
+        "201": { description: "{id, name, data, images: [{id, kind, url}], updated_at}" }
+        "409": { description: 20件を超える }
+
+  /drafts/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [M2 出品]
+      summary: 本人の下書き。images は、まだ出品に使われていない本人の写真だけ（期限付きURL）
+      responses:
+        "200": { description: OK }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [M2 出品]
+      summary: 下書きを書き換える
+      responses:
+        "200": { description: OK }
+    delete:
+      tags: [M2 出品]
+      summary: 下書きを消す（出品したあともフロントエンドが消す）
+      responses:
+        "204": { description: 消した }
+
+  /me/todos:
+    get:
+      tags: [X4 ホームとお知らせ]
+      summary: やることリスト。状態から作る（approve 自分の承認待ち / ship 発送待ち / draft 下書き）。新しい順
+      responses:
+        "200": { description: "[{kind, ref_id, title, link, deadline, at}]" }
+
   /internal/tick:
     post:
       tags: [内部]
