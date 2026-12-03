@@ -20,14 +20,21 @@ func NewMatchRepository(db *sql.DB) *MatchRepository {
 	return &MatchRepository{db: db, items: NewItemRepository(db)}
 }
 
+// demoUser は「その利用者がテスト用アカウント」という条件。テスト用アカウントどうしは組み合わせない
+// （用意した相手役のデータが、来場者を待たずに互いに売れてしまわないように）。
+func demoUser(id string) string {
+	return "EXISTS (SELECT 1 FROM users u WHERE u.id = " + id + " AND u.is_demo = TRUE)"
+}
+
 // CandidateIntents は、出品に合いそうな探しものを、登録の早い順に最大 limit 件。
 func (r *MatchRepository) CandidateIntents(ctx context.Context, item domain.Item, limit int) ([]domain.Intent, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT `+intentColumns+` FROM purchase_intents pi
 		WHERE pi.status = 'active' AND pi.category_id = ? AND pi.user_id <> ?
 		  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.item_id = ? AND m.purchase_intent_id = pi.id)
+		  AND NOT (`+demoUser("pi.user_id")+` AND `+demoUser("?")+`)
 		ORDER BY pi.created_at, pi.id
-		LIMIT ?`, item.CategoryID, item.OwnerID, item.ID, limit)
+		LIMIT ?`, item.CategoryID, item.OwnerID, item.ID, item.OwnerID, limit)
 	if err != nil {
 		return nil, fmt.Errorf("candidate intents: %w", err)
 	}
@@ -49,8 +56,9 @@ func (r *MatchRepository) CandidateItems(ctx context.Context, intent domain.Inte
 		SELECT i.id FROM items i
 		WHERE i.status = 'active' AND i.accept_offers = TRUE AND i.category_id = ? AND i.owner_id <> ?
 		  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.purchase_intent_id = ? AND m.item_id = i.id)
+		  AND NOT (`+demoUser("i.owner_id")+` AND `+demoUser("?")+`)
 		ORDER BY i.created_at, i.id
-		LIMIT ?`, intent.Conditions.CategoryID, intent.UserID, intent.ID, limit)
+		LIMIT ?`, intent.Conditions.CategoryID, intent.UserID, intent.ID, intent.UserID, limit)
 	if err != nil {
 		return nil, fmt.Errorf("candidate items: %w", err)
 	}

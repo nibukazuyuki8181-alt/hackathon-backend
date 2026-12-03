@@ -126,6 +126,11 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 	if cfg.SMTPHost != "" {
 		mailer = &mail.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser, Password: cfg.SMTPPassword, From: cfg.MailFrom}
 	}
+	seeder, err := usecase.NewSeedUsecase(mysql.NewUserRepository(db), mysql.NewItemRepository(db), mysql.NewIntentRepository(db), mysql.NewCategoryRepository(db))
+	if err != nil {
+		db.Close()
+		return handler.Deps{}, nil, err
+	}
 	notifier := usecase.NewNotificationUsecase(mysql.NewNotificationRepository(db), mysql.NewUserRepository(db), mailer, cfg.AppBaseURL, cfg.EmailEnabled)
 	runner.Handle(domain.JobSendEmail, notifier.SendEmail)
 	deps := handler.Deps{
@@ -143,6 +148,7 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Tick: handler.TickConfig{
 			Runner: runner, Budget: cfg.TickTimeBudget, UserBudget: cfg.UserRunBudget,
 			Audience: cfg.TickAudience, ServiceAccount: cfg.TickServiceAcct, AllowUnverified: cfg.Env == "local",
+			Seed: func(ctx context.Context) (any, error) { return seeder.Reset(ctx) },
 			MailTest: func(ctx context.Context) error {
 				return mailer.Send(ctx, mail.Address(cfg.MailFrom), domain.Mail{Subject: "【wanted】メール送信の確認", Body: "wanted からのメール送信の確認です。このメールが届いていれば、通知メールを送れます。"})
 			},
