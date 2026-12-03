@@ -23,11 +23,12 @@ type meResponse struct {
 	Email       string `json:"email"`
 	Role        string `json:"role"`
 	IsDemo      bool   `json:"is_demo"`
+	EmailNotify bool   `json:"email_notify"`
 }
 
 func (h *meHandler) toMe(r *http.Request, u domain.User) meResponse {
 	return meResponse{ID: u.ID, DisplayName: u.DisplayName, Bio: u.Bio, AvatarURL: signedURL(r, h.storage, u.AvatarName),
-		Email: u.Email, Role: string(u.Role), IsDemo: u.IsDemo}
+		Email: u.Email, Role: string(u.Role), IsDemo: u.IsDemo, EmailNotify: u.EmailNotify}
 }
 
 // signedURL は、保存した写真を期限付きで見られるURLにする。名前が空なら空。
@@ -71,6 +72,7 @@ func (h *meHandler) update(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		DisplayName *string `json:"display_name"`
 		Bio         *string `json:"bio"`
+		EmailNotify *bool   `json:"email_notify"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, r, err)
@@ -80,6 +82,12 @@ func (h *meHandler) update(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeError(w, r, err)
 		return
+	}
+	if req.EmailNotify != nil {
+		if u, err = h.users.SetEmailNotify(r.Context(), u, *req.EmailNotify); err != nil {
+			writeError(w, r, err)
+			return
+		}
 	}
 	writeJSON(w, http.StatusOK, h.toMe(r, u))
 }

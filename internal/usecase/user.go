@@ -106,6 +106,14 @@ func (u *UserUsecase) UpdateProfile(ctx context.Context, user domain.User, displ
 	return u.users.FindByID(ctx, user.ID)
 }
 
+// SetEmailNotify は、お知らせをメールでも送るかを変える。
+func (u *UserUsecase) SetEmailNotify(ctx context.Context, user domain.User, on bool) (domain.User, error) {
+	if err := u.users.SetEmailNotify(ctx, user.ID, on); err != nil {
+		return domain.User{}, err
+	}
+	return u.users.FindByID(ctx, user.ID)
+}
+
 // SetAvatar はアイコン写真を変える（写真はアップロードの処理で JPEG に書き直してから保存する）。
 func (u *UserUsecase) SetAvatar(ctx context.Context, user domain.User, objectName string) (domain.User, error) {
 	if err := u.users.UpdateProfile(ctx, user.ID, nil, nil, &objectName); err != nil {

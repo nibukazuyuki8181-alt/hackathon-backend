@@ -45,14 +45,20 @@ func TestSendEmail(t *testing.T) {
 	users := newFakeUsers()
 	normal, _ := users.Create(context.Background(), domain.User{FirebaseUID: "a", Email: "a@example.com", DisplayName: "a"})
 	demo, _ := users.Create(context.Background(), domain.User{FirebaseUID: "d", Email: "demo@example.com", DisplayName: "d", IsDemo: true})
+	off, _ := users.Create(context.Background(), domain.User{FirebaseUID: "o", Email: "off@example.com", DisplayName: "o"})
+	_ = users.SetEmailNotify(context.Background(), off.ID, false)
+	fake, _ := users.Create(context.Background(), domain.User{FirebaseUID: "x", Email: "x@wanted.example", DisplayName: "x"})
 	notes := &memNotes{rows: map[uint64]domain.Notification{
 		1: {ID: 1, UserID: normal.ID, Type: domain.NotifyAgreed, RefID: 7},
 		2: {ID: 2, UserID: demo.ID, Type: domain.NotifyAgreed, RefID: 7},
+		3: {ID: 3, UserID: off.ID, Type: domain.NotifyAgreed, RefID: 7},
+		4: {ID: 4, UserID: fake.ID, Type: domain.NotifyAgreed, RefID: 7},
 	}}
 	mailer := &memMailer{}
 	uc := NewNotificationUsecase(notes, users, mailer, "https://app.example/", true)
 	ctx := context.Background()
-	for _, id := range []uint64{1, 1, 2} { // 同じお知らせを2回処理しても1通だけ。デモ用には送らない
+	// 同じお知らせを2回処理しても1通だけ。デモ用・メールを止めた人・例示用のアドレスには送らない
+	for _, id := range []uint64{1, 1, 2, 3, 4} {
 		if err := uc.SendEmail(ctx, id); err != nil {
 			t.Fatal(err)
 		}

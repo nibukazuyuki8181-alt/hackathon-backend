@@ -26,6 +26,7 @@ type User struct {
 	AvatarName  string // アイコン写真の保存先（Cloud Storage のオブジェクト名）。空ならなし
 	Role        Role
 	IsDemo      bool // テスト用アカウント（自動承認、メールを送らない）
+	EmailNotify bool // お知らせをメールでも送るか（アプリ内のお知らせは常に届く）
 	CreatedAt   time.Time
 }
 
@@ -52,6 +53,8 @@ type UserRepository interface {
 	FindByID(ctx context.Context, id uint64) (User, error)
 	// UpdateProfile はニックネーム・ひとこと・アイコンを変える（nil は変えない）。
 	UpdateProfile(ctx context.Context, id uint64, displayName, bio, avatarName *string) error
+	// SetEmailNotify は、お知らせをメールでも送るかを変える。
+	SetEmailNotify(ctx context.Context, id uint64, on bool) error
 	// CompletedTrades は、成立した取引の数（購入と売却の合計）。
 	CompletedTrades(ctx context.Context, id uint64) (int, error)
 }
