@@ -53,6 +53,7 @@ type profileResponse struct {
 type negReview struct {
 	MyApproved      bool                `json:"my_approved"`
 	PartnerApproved bool                `json:"partner_approved"`
+	PriceChanged    bool                `json:"price_changed"` // まとまったあと、出品者が金額を変えた
 	Unconfirmed     []string            `json:"unconfirmed"`
 	Partner         profileResponse     `json:"partner"`
 	Condition       string              `json:"condition"`
@@ -126,7 +127,7 @@ func (h *negotiationHandler) get(w http.ResponseWriter, r *http.Request) {
 		for _, img := range v.Item.Images {
 			imgs = append(imgs, imageResponse{Kind: string(img.Kind), URL: signedURL(r, h.storage, img.ObjectName)})
 		}
-		out.Review = &negReview{MyApproved: info.MyApproved, PartnerApproved: info.PartnerApproved, Unconfirmed: info.Unconfirmed,
+		out.Review = &negReview{MyApproved: info.MyApproved, PartnerApproved: info.PartnerApproved, PriceChanged: info.PriceChanged, Unconfirmed: info.Unconfirmed,
 			Partner: h.toProfile(r, info.Partner), Condition: string(v.Item.Condition), Attributes: toAttributes(v.Item.Attributes), Images: imgs}
 		out.RedoAvailable = h.negs.RedoAvailable(r.Context(), v)
 	}
@@ -189,6 +190,27 @@ func (h *negotiationHandler) orders(w http.ResponseWriter, r *http.Request) {
 			Partner: h.toProfile(r, v.Partner), MyStars: o.MyStars})
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// changePrice は、まとまった金額を出品者が変える。本文は {"price": 円}。
+func (h *negotiationHandler) changePrice(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	var req struct {
+		Price int64 `json:"price"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	if err := h.negs.ChangePrice(r.Context(), userFrom(r.Context()), id, req.Price); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // rate は取引の相手を評価する。本文は {"stars": 1〜5, "comment": "..."}。
