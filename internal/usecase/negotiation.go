@@ -18,6 +18,16 @@ type NegotiationUsecase struct {
 	agents     domain.NegotiationAgents
 	expiry     time.Duration
 	now        func() time.Time
+
+	reviews     domain.ReviewRepository
+	users       domain.UserRepository
+	autoApprove bool // テスト用アカウント側は自動で承認する（FEATURE_DEMO_AUTO_APPROVE）
+}
+
+// WithReview は、確認（承認・見送り・期限切れ）と取引に使う依存を足す。
+func (u *NegotiationUsecase) WithReview(reviews domain.ReviewRepository, users domain.UserRepository, autoApprove bool) *NegotiationUsecase {
+	u.reviews, u.users, u.autoApprove = reviews, users, autoApprove
+	return u
 }
 
 // NewNegotiationUsecase を作る。expiry は、まとまってから確認までの期限（3日ルール）。
@@ -110,8 +120,150 @@ func (u *NegotiationUsecase) Turn(ctx context.Context, negID uint64) error {
 	if errors.Is(err, domain.ErrConflict) {
 		return nil // ほかの処理が先に進めた
 	}
-	if err == nil {
-		slog.InfoContext(ctx, "negotiation move", "negotiation_id", negID, "side", side, "action", mv.Action, "status", out.Status)
+	if err != nil {
+		return err
+	}
+	slog.InfoContext(ctx, "negotiation move", "negotiation_id", negID, "side", side, "action", mv.Action, "status", out.Status)
+	if out.Status == domain.NegAgreed {
+		u.autoApproveDemo(ctx, n)
+	}
+	return nil
+}
+
+// autoApproveDemo は、テスト用アカウント側の承認を自動で行う（デモで1人でも流れを見せられるように）。
+func (u *NegotiationUsecase) autoApproveDemo(ctx context.Context, n domain.Negotiation) {
+	if !u.autoApprove || u.reviews == nil || u.users == nil {
+		return
+	}
+	for side, id := range map[domain.Side]uint64{domain.SideBuyer: n.BuyerID, domain.SideSeller: n.SellerID} {
+		usr, err := u.users.FindByID(ctx, id)
+		if err != nil || !usr.IsDemo {
+			continue
+		}
+		if _, err := u.reviews.Approve(ctx, n.ID, side); err != nil {
+			slog.WarnContext(ctx, "auto approve failed", "negotiation_id", n.ID, "side", side, "error", err)
+		}
+	}
+}
+
+var (
+	errNotAgreed = domain.NewError(domain.KindConflict, "not_agreed", "この交渉は、もう確認できる状態ではありません")
+	errSoldOut   = domain.NewError(domain.KindConflict, "already_sold", "この商品はすでに売れました")
+)
+
+// Approve は「この内容で購入する／売る」。双方そろうと取引が成立する。
+func (u *NegotiationUsecase) Approve(ctx context.Context, user domain.User, id uint64) (domain.ApproveResult, error) {
+	v, err := u.View(ctx, user, id)
+	if err != nil {
+		return domain.ApproveResult{}, err
+	}
+	if v.Negotiation.Status != domain.NegAgreed {
+		return domain.ApproveResult{}, errNotAgreed
+	}
+	res, err := u.reviews.Approve(ctx, id, v.Role)
+	if errors.Is(err, domain.ErrConflict) {
+		return res, errSoldOut
+	}
+	return res, err
+}
+
+// Decline は「見送る」。出品と探しものは募集中に戻り、別の相手を探し直す。
+func (u *NegotiationUsecase) Decline(ctx context.Context, user domain.User, id uint64) error {
+	if _, err := u.View(ctx, user, id); err != nil {
+		return err
+	}
+	if err := u.reviews.Decline(ctx, id); errors.Is(err, domain.ErrConflict) {
+		return errNotAgreed
+	} else if err != nil {
+		return err
+	}
+	return nil
+}
+
+// Expire は、確認の期限（3日）を過ぎた交渉を終わらせる（expire_negotiation の job）。期限が延びていれば何もしない。
+func (u *NegotiationUsecase) Expire(ctx context.Context, id uint64) error {
+	ok, err := u.reviews.Expire(ctx, id, u.now())
+	if err == nil && ok {
+		slog.InfoContext(ctx, "negotiation expired", "negotiation_id", id)
+	}
+	return err
+}
+
+// ReviewInfo は、取引内容の確認の画面に出す情報。
+type ReviewInfo struct {
+	MyApproved      bool
+	PartnerApproved bool
+	Unconfirmed     []string
+	Partner         domain.PublicProfile
+}
+
+// Review は確認の画面の情報。当事者だけ。
+func (u *NegotiationUsecase) Review(ctx context.Context, user domain.User, v NegotiationView) (ReviewInfo, error) {
+	b, s, unconfirmed, err := u.reviews.Approvals(ctx, v.Negotiation.ID)
+	if err != nil {
+		return ReviewInfo{}, err
+	}
+	partnerID := v.Negotiation.SellerID
+	my, partner := b, s
+	if v.Role == domain.SideSeller {
+		partnerID, my, partner = v.Negotiation.BuyerID, s, b
+	}
+	p, err := u.Profile(ctx, partnerID)
+	if err != nil {
+		return ReviewInfo{}, err
+	}
+	if unconfirmed == nil {
+		unconfirmed = []string{}
+	}
+	return ReviewInfo{MyApproved: my, PartnerApproved: partner, Unconfirmed: unconfirmed, Partner: p}, nil
+}
+
+// Profile は、取引の相手に見せてよいプロフィール。
+func (u *NegotiationUsecase) Profile(ctx context.Context, userID uint64) (domain.PublicProfile, error) {
+	usr, err := u.users.FindByID(ctx, userID)
+	if err != nil {
+		return domain.PublicProfile{}, err
+	}
+	n, err := u.users.CompletedTrades(ctx, userID)
+	if err != nil {
+		return domain.PublicProfile{}, err
+	}
+	return domain.PublicProfile{DisplayName: usr.DisplayName, Bio: usr.Bio, AvatarName: usr.AvatarName, CompletedTrades: n}, nil
+}
+
+// OrderView は取引の一覧の1行。
+type OrderView struct {
+	Order   domain.Order
+	Role    domain.Side
+	Partner domain.PublicProfile
+}
+
+// Orders は自分の取引（購入と売却）。
+func (u *NegotiationUsecase) Orders(ctx context.Context, user domain.User) ([]OrderView, error) {
+	os, err := u.reviews.ListOrders(ctx, user.ID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]OrderView, 0, len(os))
+	for _, o := range os {
+		role, partnerID := domain.SideBuyer, o.SellerID
+		if o.SellerID == user.ID {
+			role, partnerID = domain.SideSeller, o.BuyerID
+		}
+		p, err := u.Profile(ctx, partnerID)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, OrderView{Order: o, Role: role, Partner: p})
+	}
+	return out, nil
+}
+
+// Ship は出品者の「発送した」。
+func (u *NegotiationUsecase) Ship(ctx context.Context, user domain.User, orderID uint64) error {
+	err := u.reviews.Ship(ctx, orderID, user.ID)
+	if errors.Is(err, domain.ErrConflict) {
+		return domain.NewError(domain.KindConflict, "cannot_ship", "この取引は発送の操作ができません")
 	}
 	return err
 }

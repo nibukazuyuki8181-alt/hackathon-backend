@@ -79,3 +79,36 @@ func (u *UserUsecase) Register(ctx context.Context, id domain.AuthIdentity, disp
 	}
 	return user, err
 }
+
+var errBio = domain.NewError(domain.KindBadRequest, "invalid_bio", "ひとことは160文字以内で入力してください")
+
+// UpdateProfile はニックネームとひとことを変える（nil は変えない）。
+func (u *UserUsecase) UpdateProfile(ctx context.Context, user domain.User, displayName, bio *string) (domain.User, error) {
+	var name, b *string
+	if displayName != nil {
+		n := strings.TrimSpace(*displayName)
+		if n == "" || utf8.RuneCountInString(n) > domain.MaxDisplayNameLength {
+			return domain.User{}, domain.NewError(domain.KindBadRequest, "invalid_display_name", "ニックネームは1〜50文字で入力してください")
+		}
+		name = &n
+	}
+	if bio != nil {
+		x := strings.TrimSpace(*bio)
+		if utf8.RuneCountInString(x) > domain.MaxBioLength {
+			return domain.User{}, errBio
+		}
+		b = &x
+	}
+	if err := u.users.UpdateProfile(ctx, user.ID, name, b, nil); err != nil {
+		return domain.User{}, err
+	}
+	return u.users.FindByID(ctx, user.ID)
+}
+
+// SetAvatar はアイコン写真を変える（写真はアップロードの処理で JPEG に書き直してから保存する）。
+func (u *UserUsecase) SetAvatar(ctx context.Context, user domain.User, objectName string) (domain.User, error) {
+	if err := u.users.UpdateProfile(ctx, user.ID, nil, nil, &objectName); err != nil {
+		return domain.User{}, err
+	}
+	return u.users.FindByID(ctx, user.ID)
+}

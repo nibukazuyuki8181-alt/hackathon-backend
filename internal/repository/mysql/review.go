@@ -1,0 +1,184 @@
+package mysql
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
+)
+
+// ReviewRepository は domain.ReviewRepository の MySQL 実装。
+type ReviewRepository struct {
+	db *sql.DB
+}
+
+// NewReviewRepository を作る。
+func NewReviewRepository(db *sql.DB) *ReviewRepository { return &ReviewRepository{db: db} }
+
+// Approve は承認を記録し、そろったら取引を成立させる。
+func (r *ReviewRepository) Approve(ctx context.Context, negID uint64, side domain.Side) (domain.ApproveResult, error) {
+	var res domain.ApproveResult
+	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
+		var status string
+		var itemID, intentID, buyerID, sellerID uint64
+		var price sql.NullInt64
+		var bAt, sAt sql.NullTime
+		if err := tx.QueryRowContext(ctx, `SELECT n.status, n.item_id, m.purchase_intent_id, n.buyer_id, n.seller_id, n.agreed_price, n.buyer_approved_at, n.seller_approved_at
+			FROM negotiations n JOIN matches m ON m.id = n.match_id WHERE n.id = ? FOR UPDATE`, negID).
+			Scan(&status, &itemID, &intentID, &buyerID, &sellerID, &price, &bAt, &sAt); err != nil {
+			return fmt.Errorf("lock negotiation: %w", err)
+		}
+		if status != string(domain.NegAgreed) || !price.Valid {
+			return domain.ErrConflict
+		}
+		col := "buyer_approved_at"
+		if side == domain.SideSeller {
+			col = "seller_approved_at"
+		}
+		if _, err := tx.ExecContext(ctx, "UPDATE negotiations SET "+col+" = COALESCE("+col+", UTC_TIMESTAMP(3)), last_activity_at = UTC_TIMESTAMP(3) WHERE id = ?", negID); err != nil {
+			return err
+		}
+		both := (bAt.Valid || side == domain.SideBuyer) && (sAt.Valid || side == domain.SideSeller)
+		if !both {
+			return nil
+		}
+		// 二重購入の防止: 出品の行をロックして、まだ売れていないことを確かめる（orders.item_id は UNIQUE）
+		var itemStatus string
+		if err := tx.QueryRowContext(ctx, `SELECT status FROM items WHERE id = ? FOR UPDATE`, itemID).Scan(&itemStatus); err != nil {
+			return fmt.Errorf("lock item: %w", err)
+		}
+		if itemStatus == string(domain.ItemSold) || itemStatus == string(domain.ItemDeleted) {
+			return domain.ErrConflict
+		}
+		o, err := tx.ExecContext(ctx, `INSERT INTO orders (item_id, buyer_id, seller_id, price, negotiation_id) VALUES (?, ?, ?, ?, ?)`,
+			itemID, buyerID, sellerID, price.Int64, negID)
+		if isDuplicate(err) {
+			return domain.ErrConflict
+		}
+		if err != nil {
+			return fmt.Errorf("insert order: %w", err)
+		}
+		orderID, err := o.LastInsertId()
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO conversations (order_id, buyer_id, seller_id) VALUES (?, ?, ?)`, orderID, buyerID, sellerID); err != nil {
+			return fmt.Errorf("insert conversation: %w", err)
+		}
+		for _, q := range []string{
+			`UPDATE negotiations SET status = 'completed', expires_at = NULL WHERE id = ?`,
+		} {
+			if _, err := tx.ExecContext(ctx, q, negID); err != nil {
+				return err
+			}
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE items SET status = 'sold', accept_offers = FALSE, version = version + 1 WHERE id = ?`, itemID); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE purchase_intents SET status = 'fulfilled' WHERE id = ?`, intentID); err != nil {
+			return err
+		}
+		res = domain.ApproveResult{Completed: true, OrderID: uint64(orderID)}
+		return nil
+	})
+	return res, err
+}
+
+// endAgreed は、agreed の交渉を status にして両方を募集中に戻す。
+func (r *ReviewRepository) endAgreed(ctx context.Context, negID uint64, status string, onlyIfExpired *time.Time) (bool, error) {
+	ok := false
+	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
+		var cur string
+		var expires sql.NullTime
+		if err := tx.QueryRowContext(ctx, `SELECT status, expires_at FROM negotiations WHERE id = ? FOR UPDATE`, negID).Scan(&cur, &expires); err != nil {
+			return fmt.Errorf("lock negotiation: %w", err)
+		}
+		if cur != string(domain.NegAgreed) {
+			return nil
+		}
+		if onlyIfExpired != nil && (!expires.Valid || expires.Time.After(*onlyIfExpired)) {
+			return nil
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE negotiations SET status = ?, last_activity_at = UTC_TIMESTAMP(3) WHERE id = ?`, status, negID); err != nil {
+			return err
+		}
+		ok = true
+		return release(ctx, tx, negID)
+	})
+	return ok, err
+}
+
+// Decline は見送り。
+func (r *ReviewRepository) Decline(ctx context.Context, negID uint64) error {
+	ok, err := r.endAgreed(ctx, negID, string(domain.NegDeclined), nil)
+	if err == nil && !ok {
+		return domain.ErrConflict
+	}
+	return err
+}
+
+// Expire は期限切れ（3日ルール）。
+func (r *ReviewRepository) Expire(ctx context.Context, negID uint64, now time.Time) (bool, error) {
+	return r.endAgreed(ctx, negID, string(domain.NegExpired), &now)
+}
+
+// Approvals は承認の有無と、確かめられなかった項目。
+func (r *ReviewRepository) Approvals(ctx context.Context, negID uint64) (bool, bool, []string, error) {
+	var bAt, sAt sql.NullTime
+	var keys []byte
+	err := r.db.QueryRowContext(ctx, `SELECT n.buyer_approved_at, n.seller_approved_at, m.unconfirmed_keys FROM negotiations n JOIN matches m ON m.id = n.match_id WHERE n.id = ?`, negID).
+		Scan(&bAt, &sAt, &keys)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, false, nil, domain.ErrNotFound
+	}
+	if err != nil {
+		return false, false, nil, err
+	}
+	var unconfirmed []string
+	_ = json.Unmarshal(keys, &unconfirmed)
+	return bAt.Valid, sAt.Valid, unconfirmed, nil
+}
+
+// ListOrders は、その人の取引（購入と売却）を新しい順に返す。
+func (r *ReviewRepository) ListOrders(ctx context.Context, userID uint64) ([]domain.Order, error) {
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT o.id, o.item_id, o.buyer_id, o.seller_id, o.price, o.negotiation_id, o.status, o.created_at, o.shipped_at, c.id, i.name,
+		       COALESCE((SELECT object_name FROM item_images im WHERE im.item_id = i.id ORDER BY sort_order LIMIT 1), '')
+		FROM orders o JOIN items i ON i.id = o.item_id JOIN conversations c ON c.order_id = o.id
+		WHERE o.buyer_id = ? OR o.seller_id = ? ORDER BY o.created_at DESC, o.id DESC`, userID, userID)
+	if err != nil {
+		return nil, fmt.Errorf("list orders: %w", err)
+	}
+	defer rows.Close()
+	var out []domain.Order
+	for rows.Next() {
+		var o domain.Order
+		var status string
+		var shipped sql.NullTime
+		if err := rows.Scan(&o.ID, &o.ItemID, &o.BuyerID, &o.SellerID, &o.Price, &o.NegotiationID, &status, &o.CreatedAt, &shipped, &o.ConversationID, &o.ItemName, &o.ItemImage); err != nil {
+			return nil, err
+		}
+		o.Status = domain.OrderStatus(status)
+		if shipped.Valid {
+			o.ShippedAt = &shipped.Time
+		}
+		out = append(out, o)
+	}
+	return out, rows.Err()
+}
+
+// Ship は「発送した」にする。
+func (r *ReviewRepository) Ship(ctx context.Context, orderID, sellerID uint64) error {
+	res, err := r.db.ExecContext(ctx, `UPDATE orders SET status = 'shipped', shipped_at = UTC_TIMESTAMP(3) WHERE id = ? AND seller_id = ? AND status = 'awaiting_shipment'`, orderID, sellerID)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n != 1 {
+		return domain.ErrConflict
+	}
+	return nil
+}
