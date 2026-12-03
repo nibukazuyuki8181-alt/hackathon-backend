@@ -60,6 +60,8 @@ type negReview struct {
 	Condition       string              `json:"condition"`
 	Attributes      []attributeResponse `json:"attributes"`
 	Images          []imageResponse     `json:"images"`
+	ShippingMethod  string              `json:"shipping_method"`
+	ShippingPayer   string              `json:"shipping_payer"`
 }
 
 type negItem struct {
@@ -129,7 +131,8 @@ func (h *negotiationHandler) get(w http.ResponseWriter, r *http.Request) {
 			imgs = append(imgs, imageResponse{Kind: string(img.Kind), URL: signedURL(r, h.storage, img.ObjectName)})
 		}
 		out.Review = &negReview{MyApproved: info.MyApproved, PartnerApproved: info.PartnerApproved, PriceChanged: info.PriceChanged, Unconfirmed: info.Unconfirmed,
-			Partner: h.toProfile(r, info.Partner), Condition: string(v.Item.Condition), Attributes: toAttributes(v.Item.Attributes), Images: imgs}
+			Partner: h.toProfile(r, info.Partner), Condition: string(v.Item.Condition), Attributes: toAttributes(v.Item.Attributes), Images: imgs,
+			ShippingMethod: string(v.Item.ShippingMethod), ShippingPayer: string(v.Item.ShippingPayer)}
 		out.RedoAvailable = h.negs.RedoAvailable(r.Context(), v)
 	}
 	writeJSON(w, http.StatusOK, out)
