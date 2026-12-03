@@ -116,6 +116,9 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 	runner := worker.NewRunner(jobRepo, cfg.JobMaxAttempts)
 	runner.Handle(domain.JobMatchItem, matcher.MatchItem)
 	runner.Handle(domain.JobMatchIntent, matcher.MatchIntent)
+	negotiator := usecase.NewNegotiationUsecase(mysql.NewNegotiationRepository(db), mysql.NewItemRepository(db), mysql.NewIntentRepository(db),
+		mysql.NewCategoryRepository(db), ai, cfg.ApprovalExpiry, time.Now)
+	runner.Handle(domain.JobNegotiateTurn, negotiator.Turn)
 	deps := handler.Deps{
 		AllowedOrigins: cfg.AllowedOrigins,
 		Auth:           verifier,
@@ -124,6 +127,7 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Analyze:        usecase.NewAnalyzeUsecase(imageRepo, images, mysql.NewCategoryRepository(db), ai),
 		Items:          usecase.NewItemUsecase(mysql.NewItemRepository(db), imageRepo, mysql.NewCategoryRepository(db), cfg.DailyPostLimit, time.Now),
 		Storage:        images,
+		Negotiations:   negotiator,
 		Intents:        usecase.NewIntentUsecase(mysql.NewIntentRepository(db), mysql.NewCategoryRepository(db), ai, cfg.DailyPostLimit, time.Now),
 		Tick: handler.TickConfig{
 			Runner: runner, Budget: cfg.TickTimeBudget, UserBudget: cfg.UserRunBudget,
