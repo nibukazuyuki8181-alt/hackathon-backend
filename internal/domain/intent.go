@@ -33,9 +33,13 @@ func (o CriterionOp) Valid() bool {
 	return o == OpEq || o == OpGte || o == OpLte || o == OpContains
 }
 
-// Criterion は探しものの条件1つ（例: 最大出力(W) gte 65）。
+// CustomKey は、カテゴリの項目にない条件（自由項目）のキー。項目名は Label に入れる。
+const CustomKey = "custom"
+
+// Criterion は探しものの条件1つ（例: 最大出力(W) gte 65、自由項目なら Label=端子 contains USB-C）。
 type Criterion struct {
 	Key   string      `json:"key"`
+	Label string      `json:"label,omitempty"` // 自由項目の名前（Key が custom のときだけ）
 	Op    CriterionOp `json:"op"`
 	Value string      `json:"value"`
 }
@@ -88,6 +92,7 @@ type ParseIntentInput struct {
 
 const (
 	maxCriteria         = 8
+	maxCriterionLabel   = 20
 	maxCriterionValue   = 50
 	maxIntentSummaryLen = 80
 	// MaxIntentTextLength は探しものの文章の最大の文字数。
@@ -100,7 +105,8 @@ func ValidIntentText(s string) bool {
 	return n > 0 && n <= MaxIntentTextLength
 }
 
-// NormalizeCriteria は、条件の並びを検証して整える。カテゴリの項目と共通項目にないキーは捨てる。
+// NormalizeCriteria は、条件の並びを検証して整える。
+// カテゴリの項目・共通項目か、自由項目（custom・名前つき）だけを残す。利用者の文字列なので、改行などの制御文字は消す。
 func NormalizeCriteria(cat Category, in []Criterion) []Criterion {
 	known := map[string]bool{}
 	for _, k := range cat.KeysOf() {
@@ -109,13 +115,22 @@ func NormalizeCriteria(cat Category, in []Criterion) []Criterion {
 	seen := map[string]bool{}
 	out := []Criterion{}
 	for _, c := range in {
-		v := truncate(strings.TrimSpace(c.Value), maxCriterionValue)
-		id := c.Key + "/" + string(c.Op)
-		if !known[c.Key] || !c.Op.Valid() || v == "" || seen[id] {
+		v := truncate(cleanText(c.Value), maxCriterionValue)
+		label := ""
+		if c.Key == CustomKey {
+			label = truncate(cleanText(c.Label), maxCriterionLabel)
+			if label == "" {
+				continue
+			}
+		} else if !known[c.Key] {
+			continue
+		}
+		id := c.Key + "/" + label + "/" + string(c.Op)
+		if !c.Op.Valid() || v == "" || seen[id] {
 			continue
 		}
 		seen[id] = true
-		out = append(out, Criterion{Key: c.Key, Op: c.Op, Value: v})
+		out = append(out, Criterion{Key: c.Key, Label: label, Op: c.Op, Value: v})
 		if len(out) == maxCriteria {
 			break
 		}
@@ -178,4 +193,14 @@ type IntentRepository interface {
 	// Delete は削除済みにし、進行中の交渉を取り消して、相手の商品を募集中に戻す。
 	Delete(ctx context.Context, id uint64) error
 	CountCreatedSince(ctx context.Context, userID uint64, since time.Time) (int, error)
+}
+
+// cleanText は前後の空白と制御文字（改行など）を取り除く。
+func cleanText(s string) string {
+	return strings.TrimSpace(strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return -1
+		}
+		return r
+	}, s))
 }

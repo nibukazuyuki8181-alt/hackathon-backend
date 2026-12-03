@@ -608,7 +608,8 @@ components:
       type: object
       required: [key, op, value]
       properties:
-        key: { type: string, description: カテゴリの項目か共通項目のキー }
+        key: { type: string, description: カテゴリの項目か共通項目のキー。カテゴリの項目で表せない条件は custom }
+        label: { type: string, maxLength: 20, description: 自由項目（key=custom）の項目名（例 端子、重さ(g)）。12/2 追加 }
         op: { type: string, enum: [eq, gte, lte, contains] }
         value: { type: string }
 
