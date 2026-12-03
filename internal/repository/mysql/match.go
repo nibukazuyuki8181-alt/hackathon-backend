@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 )
@@ -20,6 +22,15 @@ func NewMatchRepository(db *sql.DB) *MatchRepository {
 	return &MatchRepository{db: db, items: NewItemRepository(db)}
 }
 
+// idList は、数値の ID を SQL の IN に入れる形にする（数値だけなので埋め込んでよい）。
+func idList(ids []uint32) string {
+	parts := make([]string, len(ids))
+	for i, id := range ids {
+		parts[i] = strconv.FormatUint(uint64(id), 10)
+	}
+	return strings.Join(parts, ", ")
+}
+
 // demoUser は「その利用者がテスト用アカウント」という条件。テスト用アカウントどうしは組み合わせない
 // （用意した相手役のデータが、来場者を待たずに互いに売れてしまわないように）。
 func demoUser(id string) string {
@@ -27,14 +38,17 @@ func demoUser(id string) string {
 }
 
 // CandidateIntents は、出品に合いそうな探しものを、登録の早い順に最大 limit 件。
-func (r *MatchRepository) CandidateIntents(ctx context.Context, item domain.Item, limit int) ([]domain.Intent, error) {
+func (r *MatchRepository) CandidateIntents(ctx context.Context, item domain.Item, categoryIDs []uint32, limit int) ([]domain.Intent, error) {
+	if len(categoryIDs) == 0 {
+		return nil, nil
+	}
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT `+intentColumns+` FROM purchase_intents pi
-		WHERE pi.status = 'active' AND pi.category_id = ? AND pi.user_id <> ?
+		WHERE pi.status = 'active' AND pi.category_id IN (`+idList(categoryIDs)+`) AND pi.user_id <> ?
 		  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.item_id = ? AND m.purchase_intent_id = pi.id)
 		  AND NOT (`+demoUser("pi.user_id")+` AND `+demoUser("?")+`)
 		ORDER BY pi.created_at, pi.id
-		LIMIT ?`, item.CategoryID, item.OwnerID, item.ID, item.OwnerID, limit)
+		LIMIT ?`, item.OwnerID, item.ID, item.OwnerID, limit)
 	if err != nil {
 		return nil, fmt.Errorf("candidate intents: %w", err)
 	}
@@ -51,14 +65,17 @@ func (r *MatchRepository) CandidateIntents(ctx context.Context, item domain.Item
 }
 
 // CandidateItems は、探しものに合いそうな出品を、出品の早い順に最大 limit 件。
-func (r *MatchRepository) CandidateItems(ctx context.Context, intent domain.Intent, limit int) ([]domain.ItemDetail, error) {
+func (r *MatchRepository) CandidateItems(ctx context.Context, intent domain.Intent, categoryIDs []uint32, limit int) ([]domain.ItemDetail, error) {
+	if len(categoryIDs) == 0 {
+		return nil, nil
+	}
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT i.id FROM items i
-		WHERE i.status = 'active' AND i.accept_offers = TRUE AND i.category_id = ? AND i.owner_id <> ?
+		WHERE i.status = 'active' AND i.accept_offers = TRUE AND i.category_id IN (`+idList(categoryIDs)+`) AND i.owner_id <> ?
 		  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.purchase_intent_id = ? AND m.item_id = i.id)
 		  AND NOT (`+demoUser("i.owner_id")+` AND `+demoUser("?")+`)
 		ORDER BY i.created_at, i.id
-		LIMIT ?`, intent.Conditions.CategoryID, intent.UserID, intent.ID, intent.UserID, limit)
+		LIMIT ?`, intent.UserID, intent.ID, intent.UserID, limit)
 	if err != nil {
 		return nil, fmt.Errorf("candidate items: %w", err)
 	}

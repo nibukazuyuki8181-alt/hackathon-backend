@@ -87,11 +87,11 @@ func (u *ItemUsecase) category(ctx context.Context, id uint32) (domain.Category,
 		return domain.Category{}, err
 	}
 	for _, c := range cats {
-		if c.ID == id {
+		if c.ID == id && c.Leaf {
 			return c, nil
 		}
 	}
-	return domain.Category{}, badRequest("invalid_category", "カテゴリを選んでください")
+	return domain.Category{}, badRequest("invalid_category", "カテゴリをいちばん細かい分類まで選んでください")
 }
 
 // Create は出品する。写真1枚と金額だけでも出品できる（項目は未確認のまま）。

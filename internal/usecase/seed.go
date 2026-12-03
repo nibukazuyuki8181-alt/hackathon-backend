@@ -137,8 +137,8 @@ func (u *SeedUsecase) Reset(ctx context.Context) (SeedResult, error) {
 
 	for _, s := range u.data.Items {
 		cat, ok := byName[s.Category]
-		if !ok {
-			return res, fmt.Errorf("seed: unknown category %q", s.Category)
+		if !ok || !cat.Leaf {
+			return res, fmt.Errorf("seed: item category must be a leaf: %q", s.Category)
 		}
 		src := domain.SourceUser
 		attrs := make([]domain.Attribute, 0, len(s.Attributes))

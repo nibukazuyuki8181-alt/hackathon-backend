@@ -46,6 +46,18 @@ func (u *MatchUsecase) categoryName(ctx context.Context, id uint32) string {
 	return ""
 }
 
+// relatedCategories は、出品なら自分とその上の分類、探しものなら自分とその下の分類の ID。
+func (u *MatchUsecase) relatedCategories(ctx context.Context, id uint32, up bool) ([]uint32, error) {
+	cats, err := u.categories.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if up {
+		return domain.SelfAndAncestors(cats, id), nil
+	}
+	return domain.SelfAndDescendants(cats, id), nil
+}
+
 // judge は、1つの組み合わせを判定する。状態と金額は Go で先に判定し、合わなければ Gemini を呼ばない。
 func (u *MatchUsecase) judge(ctx context.Context, item domain.ItemDetail, intent domain.Intent, catName string) (domain.MatchJudgement, uint32) {
 	if !domain.MeetsCondition(item.Condition, intent.Conditions.DesiredCondition) {
@@ -80,7 +92,11 @@ func (u *MatchUsecase) MatchItem(ctx context.Context, itemID uint64) error {
 	if err := u.checkCapacity(ctx); err != nil {
 		return err
 	}
-	intents, err := u.matches.CandidateIntents(ctx, item.Item, u.candidateLimit)
+	catIDs, err := u.relatedCategories(ctx, item.CategoryID, true)
+	if err != nil {
+		return err
+	}
+	intents, err := u.matches.CandidateIntents(ctx, item.Item, catIDs, u.candidateLimit)
 	if err != nil {
 		return err
 	}
@@ -118,7 +134,11 @@ func (u *MatchUsecase) MatchIntent(ctx context.Context, intentID uint64) error {
 	if err := u.checkCapacity(ctx); err != nil {
 		return err
 	}
-	items, err := u.matches.CandidateItems(ctx, intent, u.candidateLimit)
+	catIDs, err := u.relatedCategories(ctx, intent.Conditions.CategoryID, false)
+	if err != nil {
+		return err
+	}
+	items, err := u.matches.CandidateItems(ctx, intent, catIDs, u.candidateLimit)
 	if err != nil {
 		return err
 	}
