@@ -217,3 +217,82 @@ func TestIntentRepository(t *testing.T) {
 		t.Errorf("deleted intent still listed")
 	}
 }
+
+func TestJobsAndStartNegotiation(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	users := NewUserRepository(db)
+	seller, _ := users.Create(ctx, domain.User{FirebaseUID: "s", Email: "s@x", DisplayName: "s", Role: domain.RoleUser})
+	buyer, _ := users.Create(ctx, domain.User{FirebaseUID: "b", Email: "b@x", DisplayName: "b", Role: domain.RoleUser})
+	imgs := NewItemImageRepository(db)
+	img, _ := imgs.Create(ctx, domain.ItemImage{OwnerID: seller.ID, ObjectName: "a.jpg", Kind: domain.ImageMain})
+	it, err := NewItemRepository(db).Create(ctx, domain.Item{OwnerID: seller.ID, CategoryID: 1, Name: "充電器", Condition: domain.ConditionGood,
+		NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true}, nil, []uint64{img.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	in, err := NewIntentRepository(db).Create(ctx, domain.Intent{UserID: buyer.ID, OriginalText: "充電器", MaxPrice: 7000,
+		NegotiationStyle: domain.StyleBalanced, Status: domain.IntentActive, Conditions: domain.IntentConditions{CategoryID: 1, DesiredCondition: domain.ConditionFair}})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// jobs: 出品と探しもので2件積まれている。種類を絞って取り出せる。二重には取り出さない
+	jobs := NewJobRepository(db)
+	j1, ok, err := jobs.Claim(ctx, []domain.JobType{domain.JobMatchItem}, time.Minute)
+	if err != nil || !ok || j1.Type != domain.JobMatchItem || j1.RefID != it.ID {
+		t.Fatalf("claim = %+v %v %v", j1, ok, err)
+	}
+	if _, ok, _ := jobs.Claim(ctx, []domain.JobType{domain.JobMatchItem}, time.Minute); ok {
+		t.Error("claimed the same job twice")
+	}
+	if err := jobs.Postpone(ctx, j1.ID, time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, _ := jobs.Claim(ctx, []domain.JobType{domain.JobMatchItem}, time.Minute); ok {
+		t.Error("postponed job should wait")
+	}
+
+	m := NewMatchRepository(db)
+	cands, err := m.CandidateIntents(ctx, domain.Item{ID: it.ID, OwnerID: seller.ID, CategoryID: 1}, 10)
+	if err != nil || len(cands) != 1 || cands[0].ID != in.ID {
+		t.Fatalf("candidates = %+v, %v", cands, err)
+	}
+	if own, _ := m.CandidateIntents(ctx, domain.Item{ID: it.ID, OwnerID: buyer.ID, CategoryID: 1}, 10); len(own) != 0 {
+		t.Error("own intent should not be a candidate")
+	}
+	items, err := m.CandidateItems(ctx, in, 10)
+	if err != nil || len(items) != 1 {
+		t.Fatalf("candidate items = %d, %v", len(items), err)
+	}
+	matchID, err := m.SaveMatch(ctx, it.ID, in.ID, domain.MatchJudgement{Status: domain.MatchYes, UnconfirmedKeys: []string{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again, _ := m.SaveMatch(ctx, it.ID, in.ID, domain.MatchJudgement{Status: domain.MatchNo, UnconfirmedKeys: []string{}}); again != matchID {
+		t.Error("duplicate match should return the same id")
+	}
+	if c, _ := m.CandidateIntents(ctx, domain.Item{ID: it.ID, OwnerID: seller.ID, CategoryID: 1}, 10); len(c) != 0 {
+		t.Error("judged pair should not be a candidate again")
+	}
+
+	negID, ok, err := m.StartNegotiation(ctx, domain.Candidate{MatchID: matchID, ItemID: it.ID, IntentID: in.ID}, 4)
+	if err != nil || !ok || negID == 0 {
+		t.Fatalf("start = %d %v %v", negID, ok, err)
+	}
+	if d, _ := NewItemRepository(db).FindDetail(ctx, it.ID); d.Status != domain.ItemNegotiating || d.NegotiationID == nil {
+		t.Errorf("item = %s %v", d.Status, d.NegotiationID)
+	}
+	if got, _ := NewIntentRepository(db).Find(ctx, in.ID); got.Status != domain.IntentNegotiating || got.NegotiationID == nil {
+		t.Errorf("intent = %s", got.Status)
+	}
+	if _, ok, _ := m.StartNegotiation(ctx, domain.Candidate{MatchID: matchID, ItemID: it.ID, IntentID: in.ID}, 4); ok {
+		t.Error("should not start twice")
+	}
+	if n, _ := m.CountRunningNegotiations(ctx); n != 1 {
+		t.Errorf("running = %d", n)
+	}
+	if j, ok, _ := jobs.Claim(ctx, []domain.JobType{domain.JobNegotiateTurn}, time.Minute); !ok || j.RefID != negID {
+		t.Errorf("negotiate job = %+v %v", j, ok)
+	}
+}
