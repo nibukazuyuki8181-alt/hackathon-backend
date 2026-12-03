@@ -14,6 +14,8 @@ type memNegs struct {
 	recorded []domain.Move
 	out      []domain.Outcome
 	failed   string
+	redoUsed map[domain.Side]bool
+	instr    *domain.Instruction
 }
 
 func (m *memNegs) Find(context.Context, uint64) (domain.Negotiation, error) { return m.n, nil }
@@ -31,6 +33,21 @@ func (m *memNegs) Fail(_ context.Context, _ uint64, reason string) error {
 }
 func (m *memNegs) ListByUser(context.Context, uint64, int) ([]domain.Negotiation, error) {
 	return nil, nil
+}
+func (m *memNegs) Redo(_ context.Context, _ uint64, side domain.Side, in domain.Instruction) error {
+	if m.n.Status != domain.NegAgreed || m.redoUsed[side] {
+		return domain.ErrConflict
+	}
+	m.redoUsed[side] = true
+	m.instr = &in
+	m.n.Status, m.n.NextTurn, m.n.MaxRounds = domain.NegRunning, side, m.n.MaxRounds+domain.RedoExtraRounds
+	return nil
+}
+func (m *memNegs) LatestInstruction(context.Context, uint64, domain.Side) (*domain.Instruction, error) {
+	return m.instr, nil
+}
+func (m *memNegs) RedoUsed(context.Context, uint64) (bool, bool, error) {
+	return m.redoUsed[domain.SideBuyer], m.redoUsed[domain.SideSeller], nil
 }
 
 type scriptAgents struct {
@@ -59,7 +76,8 @@ func setupNeg(agents *scriptAgents) (*NegotiationUsecase, *memNegs) {
 	min := uint32(5000)
 	items := &memItems{rows: map[uint64]domain.ItemDetail{1: {Item: domain.Item{ID: 1, CategoryID: 1, MinPrice: &min, NegotiationStyle: domain.StyleBalanced}}}}
 	intents := &memIntents{rows: map[uint64]domain.Intent{2: {ID: 2, MaxPrice: 7000, NegotiationStyle: domain.StyleBalanced}}}
-	negs := &memNegs{n: domain.Negotiation{ID: 9, ItemID: 1, IntentID: 2, Status: domain.NegRunning, MaxRounds: 4, NextTurn: domain.SideBuyer}}
+	negs := &memNegs{n: domain.Negotiation{ID: 9, ItemID: 1, IntentID: 2, BuyerID: 100, SellerID: 200, Status: domain.NegRunning, MaxRounds: 4, NextTurn: domain.SideBuyer},
+		redoUsed: map[domain.Side]bool{}}
 	return NewNegotiationUsecase(negs, items, intents, memCategories{}, agents, 72*time.Hour, time.Now), negs
 }
 
@@ -127,5 +145,39 @@ func TestTurn_AgreeSetsExpiry(t *testing.T) {
 	other := domain.User{ID: 77}
 	if _, err := uc.View(ctx, other, 9); kindOf(err) != domain.KindNotFound {
 		t.Errorf("non-participant: %v", err)
+	}
+}
+
+func msgOf(side domain.Side, a domain.MoveAction, price uint32) domain.NegotiationMessage {
+	return domain.NegotiationMessage{Side: side, Move: domain.Move{Action: a, Price: price, Message: okMsg}}
+}
+
+func TestRedo(t *testing.T) {
+	uc, negs := setupNeg(&scriptAgents{buyer: []domain.Move{{Action: domain.ActCounter, Price: 5200, Message: okMsg}}})
+	ctx := context.Background()
+	buyer := domain.User{ID: 100}
+	negs.n.Status = domain.NegAgreed
+	negs.n.Messages = []domain.NegotiationMessage{msgOf(domain.SideBuyer, domain.ActOffer, 5000), msgOf(domain.SideSeller, domain.ActCounter, 6000), msgOf(domain.SideBuyer, domain.ActAccept, 6000)}
+	over := uint32(8000)
+	if err := uc.Redo(ctx, buyer, 9, domain.Instruction{TargetPrice: &over}); kindOf(err) != domain.KindBadRequest {
+		t.Errorf("over max: %v", err)
+	}
+	target := uint32(5300)
+	if err := uc.Redo(ctx, buyer, 9, domain.Instruction{TargetPrice: &target, Note: "  付属品が未確認なので安くしたい  "}); err != nil {
+		t.Fatal(err)
+	}
+	if negs.n.Status != domain.NegRunning || negs.n.MaxRounds != 6 || negs.instr.Note != "付属品が未確認なので安くしたい" {
+		t.Errorf("after redo = %+v %+v", negs.n, negs.instr)
+	}
+	if err := uc.Turn(ctx, 9); err != nil {
+		t.Fatal(err)
+	}
+	agents := uc.agents.(*scriptAgents)
+	if got := agents.seen[len(agents.seen)-1].Instruction; got == nil || *got.TargetPrice != 5300 {
+		t.Errorf("instruction not passed: %+v", got)
+	}
+	negs.n.Status = domain.NegAgreed
+	if err := uc.Redo(ctx, buyer, 9, domain.Instruction{}); kindOf(err) != domain.KindConflict {
+		t.Errorf("second redo: %v", err)
 	}
 }

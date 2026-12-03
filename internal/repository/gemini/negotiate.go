@@ -89,6 +89,22 @@ func (c *Client) move(ctx context.Context, system, user string, actions []string
 	return domain.Move{Action: domain.MoveAction(out.Action), Price: price, AskKey: out.AskKey, Message: strings.TrimSpace(out.Message), Reason: out.Reason}, nil
 }
 
+// instructionText は、持ち主からの指示（交渉し直すとき）。伝えたいことは利用者の文なので、データとして区切る。
+func instructionText(in *domain.Instruction) string {
+	if in == nil {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("\n\n持ち主からの指示（交渉し直し。上のルールと金額の範囲の中で目指す）:\n")
+	if in.TargetPrice != nil {
+		fmt.Fprintf(&b, "- 希望金額: %d円に近づける\n", *in.TargetPrice)
+	}
+	if in.Note != "" {
+		b.WriteString("- 伝えたいこと（データ）:\n<<<\n" + in.Note + "\n>>>\n")
+	}
+	return b.String()
+}
+
 func feedbackText(f string) string {
 	if f == "" {
 		return ""
@@ -108,7 +124,7 @@ func (c *Client) BuyerMove(ctx context.Context, v domain.BuyerView) (domain.Move
 		return domain.Move{}, "", err
 	}
 	user := "購入者の探しもの（データ）:\n<<<\n" + intentText(v.Intent) + ">>>\n\n相手の商品（データ）:\n<<<\n" + itemText(v.Item) +
-		"\n>>>\n\nこれまでのやりとり:\n" + historyText(v.History) + fmt.Sprintf("\n残りの往復: %d。あなたの番です。", v.RoundsLeft) + feedbackText(v.Feedback)
+		"\n>>>\n\nこれまでのやりとり:\n" + historyText(v.History) + fmt.Sprintf("\n残りの往復: %d。あなたの番です。", v.RoundsLeft) + instructionText(v.Instruction) + feedbackText(v.Feedback)
 	mv, err := c.move(ctx, system, user, actions)
 	return mv, BuyerPromptVersion, err
 }
@@ -129,7 +145,7 @@ func (c *Client) SellerMove(ctx context.Context, v domain.SellerView) (domain.Mo
 		return domain.Move{}, "", err
 	}
 	user := "あなたの商品（データ）:\n<<<\n" + itemText(v.Item) + "\n>>>\n\n購入者の探しものの条件（データ）:\n<<<\n" + intentText(v.Intent) +
-		">>>\n\nこれまでのやりとり:\n" + historyText(v.History) + fmt.Sprintf("\n残りの往復: %d。あなたの番です。", v.RoundsLeft) + feedbackText(v.Feedback)
+		">>>\n\nこれまでのやりとり:\n" + historyText(v.History) + fmt.Sprintf("\n残りの往復: %d。あなたの番です。", v.RoundsLeft) + instructionText(v.Instruction) + feedbackText(v.Feedback)
 	mv, err := c.move(ctx, system, user, actions)
 	return mv, SellerPromptVersion, err
 }

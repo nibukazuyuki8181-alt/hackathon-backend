@@ -1,0 +1,103 @@
+package mysql
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
+)
+
+// ConversationRepository は domain.ConversationRepository の MySQL 実装。
+type ConversationRepository struct {
+	db *sql.DB
+}
+
+// NewConversationRepository を作る。
+func NewConversationRepository(db *sql.DB) *ConversationRepository {
+	return &ConversationRepository{db: db}
+}
+
+const convSelect = `SELECT c.id, c.order_id, c.buyer_id, c.seller_id, i.name,
+	COALESCE((SELECT object_name FROM item_images im WHERE im.item_id = i.id ORDER BY sort_order LIMIT 1), ''),
+	lm.id, lm.sender_id, lm.body, lm.created_at
+	FROM conversations c
+	JOIN orders o ON o.id = c.order_id
+	JOIN items i ON i.id = o.item_id
+	LEFT JOIN messages lm ON lm.id = (SELECT MAX(id) FROM messages WHERE conversation_id = c.id)`
+
+func scanConversation(row interface{ Scan(...any) error }) (domain.Conversation, error) {
+	var c domain.Conversation
+	var mid, sender sql.NullInt64
+	var body sql.NullString
+	var at sql.NullTime
+	err := row.Scan(&c.ID, &c.OrderID, &c.BuyerID, &c.SellerID, &c.ItemName, &c.ItemImage, &mid, &sender, &body, &at)
+	if mid.Valid {
+		c.Last = &domain.Message{ID: uint64(mid.Int64), ConversationID: c.ID, SenderID: uint64(sender.Int64), Body: body.String, CreatedAt: at.Time}
+	}
+	return c, err
+}
+
+// Find は会話を返す。
+func (r *ConversationRepository) Find(ctx context.Context, id uint64) (domain.Conversation, error) {
+	c, err := scanConversation(r.db.QueryRowContext(ctx, convSelect+` WHERE c.id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return c, domain.ErrNotFound
+	}
+	if err != nil {
+		return c, fmt.Errorf("find conversation: %w", err)
+	}
+	return c, nil
+}
+
+// ListByUser は、その人の会話を新しい順に返す。
+func (r *ConversationRepository) ListByUser(ctx context.Context, userID uint64) ([]domain.Conversation, error) {
+	rows, err := r.db.QueryContext(ctx, convSelect+` WHERE c.buyer_id = ? OR c.seller_id = ? ORDER BY COALESCE(lm.created_at, c.created_at) DESC, c.id DESC`, userID, userID)
+	if err != nil {
+		return nil, fmt.Errorf("list conversations: %w", err)
+	}
+	defer rows.Close()
+	var out []domain.Conversation
+	for rows.Next() {
+		c, err := scanConversation(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+// Messages は、afterID より新しいメッセージを古い順に返す。
+func (r *ConversationRepository) Messages(ctx context.Context, convID, afterID uint64, limit int) ([]domain.Message, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT id, conversation_id, sender_id, body, created_at FROM messages
+		WHERE conversation_id = ? AND id > ? ORDER BY id LIMIT ?`, convID, afterID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("list messages: %w", err)
+	}
+	defer rows.Close()
+	var out []domain.Message
+	for rows.Next() {
+		var m domain.Message
+		if err := rows.Scan(&m.ID, &m.ConversationID, &m.SenderID, &m.Body, &m.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+// Send はメッセージを保存する。
+func (r *ConversationRepository) Send(ctx context.Context, m domain.Message) (domain.Message, error) {
+	res, err := r.db.ExecContext(ctx, `INSERT INTO messages (conversation_id, sender_id, body) VALUES (?, ?, ?)`, m.ConversationID, m.SenderID, m.Body)
+	if err != nil {
+		return m, fmt.Errorf("send message: %w", err)
+	}
+	id, err := res.LastInsertId()
+	if err != nil {
+		return m, err
+	}
+	err = r.db.QueryRowContext(ctx, `SELECT id, created_at FROM messages WHERE id = ?`, id).Scan(&m.ID, &m.CreatedAt)
+	return m, err
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
@@ -81,16 +82,20 @@ func (u *NegotiationUsecase) Turn(ctx context.Context, negID uint64) error {
 		}
 	}
 	roundsLeft := n.MaxRounds - n.Round
+	instruction, err := u.negs.LatestInstruction(ctx, negID, side)
+	if err != nil {
+		return err
+	}
 
 	var mv domain.Move
 	var version, feedback string
 	for attempt := 0; ; attempt++ {
 		if side == domain.SideBuyer {
 			mv, version, err = u.agents.BuyerMove(ctx, domain.BuyerView{Intent: intentView, MaxPrice: intent.MaxPrice, Style: intent.NegotiationStyle,
-				Item: itemView, History: n.Messages, RoundsLeft: roundsLeft, Feedback: feedback})
+				Item: itemView, History: n.Messages, RoundsLeft: roundsLeft, Feedback: feedback, Instruction: instruction})
 		} else {
 			mv, version, err = u.agents.SellerMove(ctx, domain.SellerView{Item: itemView, MinPrice: item.MinPrice, Style: item.NegotiationStyle,
-				Intent: intentView, History: n.Messages, RoundsLeft: roundsLeft, Feedback: feedback})
+				Intent: intentView, History: n.Messages, RoundsLeft: roundsLeft, Feedback: feedback, Instruction: instruction})
 		}
 		if err != nil {
 			slog.WarnContext(ctx, "agent failed", "negotiation_id", negID, "side", side, "attempt", attempt, "error", err)
@@ -325,4 +330,44 @@ func (u *NegotiationUsecase) List(ctx context.Context, user domain.User) ([]Nego
 		out = append(out, NegotiationView{Negotiation: n, Role: role, Item: item})
 	}
 	return out, nil
+}
+
+// Redo は「条件を変えて交渉し直す」。まとまったあと・確認の前に、各側1回だけ。
+// 希望金額は本人の範囲内かを確かめ、指示は自分の側の交渉係にだけ渡す（相手には見せない）。
+func (u *NegotiationUsecase) Redo(ctx context.Context, user domain.User, id uint64, in domain.Instruction) error {
+	v, err := u.View(ctx, user, id)
+	if err != nil {
+		return err
+	}
+	if v.Negotiation.Status != domain.NegAgreed {
+		return errNotAgreed
+	}
+	intent, err := u.intents.Find(ctx, v.Negotiation.IntentID)
+	if err != nil {
+		return err
+	}
+	in.Note = strings.TrimSpace(in.Note)
+	if msg := domain.CheckInstruction(v.Role, in, intent.MaxPrice, v.Item.MinPrice); msg != "" {
+		return domain.NewError(domain.KindBadRequest, "invalid_redo", msg)
+	}
+	err = u.negs.Redo(ctx, id, v.Role, in)
+	if errors.Is(err, domain.ErrConflict) {
+		return domain.NewError(domain.KindConflict, "redo_limit", "交渉し直すは、1回の交渉につき1回までです")
+	}
+	return err
+}
+
+// RedoAvailable は、その人がまだ交渉し直すを使えるか。
+func (u *NegotiationUsecase) RedoAvailable(ctx context.Context, v NegotiationView) bool {
+	if v.Negotiation.Status != domain.NegAgreed {
+		return false
+	}
+	b, s, err := u.negs.RedoUsed(ctx, v.Negotiation.ID)
+	if err != nil {
+		return false
+	}
+	if v.Role == domain.SideBuyer {
+		return !b
+	}
+	return !s
 }
