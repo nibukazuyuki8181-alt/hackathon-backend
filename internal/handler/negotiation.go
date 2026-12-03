@@ -33,6 +33,25 @@ type negResponse struct {
 	ExpiresAt   *time.Time   `json:"expires_at"`
 	Item        negItem      `json:"item"`
 	Messages    []negMessage `json:"messages"`
+	// まとまったあと（agreed / completed）だけ入る。取引内容の確認の画面に使う
+	Review *negReview `json:"review,omitempty"`
+}
+
+type profileResponse struct {
+	DisplayName     string `json:"display_name"`
+	Bio             string `json:"bio"`
+	AvatarURL       string `json:"avatar_url"`
+	CompletedTrades int    `json:"completed_trades"`
+}
+
+type negReview struct {
+	MyApproved      bool                `json:"my_approved"`
+	PartnerApproved bool                `json:"partner_approved"`
+	Unconfirmed     []string            `json:"unconfirmed"`
+	Partner         profileResponse     `json:"partner"`
+	Condition       string              `json:"condition"`
+	Attributes      []attributeResponse `json:"attributes"`
+	Images          []imageResponse     `json:"images"`
 }
 
 type negItem struct {
@@ -69,18 +88,107 @@ func (h *negotiationHandler) toResponse(r *http.Request, v usecase.NegotiationVi
 	return out
 }
 
+func (h *negotiationHandler) toProfile(r *http.Request, p domain.PublicProfile) profileResponse {
+	return profileResponse{DisplayName: p.DisplayName, Bio: p.Bio, AvatarURL: signedURL(r, h.storage, p.AvatarName), CompletedTrades: p.CompletedTrades}
+}
+
 func (h *negotiationHandler) get(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)
 	if err != nil {
 		writeError(w, r, err)
 		return
 	}
-	v, err := h.negs.View(r.Context(), userFrom(r.Context()), id)
+	user := userFrom(r.Context())
+	v, err := h.negs.View(r.Context(), user, id)
 	if err != nil {
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, h.toResponse(r, v, true))
+	out := h.toResponse(r, v, true)
+	if st := v.Negotiation.Status; st == domain.NegAgreed || st == domain.NegCompleted {
+		info, err := h.negs.Review(r.Context(), user, v)
+		if err != nil {
+			writeError(w, r, err)
+			return
+		}
+		imgs := make([]imageResponse, 0, len(v.Item.Images))
+		for _, img := range v.Item.Images {
+			imgs = append(imgs, imageResponse{Kind: string(img.Kind), URL: signedURL(r, h.storage, img.ObjectName)})
+		}
+		out.Review = &negReview{MyApproved: info.MyApproved, PartnerApproved: info.PartnerApproved, Unconfirmed: info.Unconfirmed,
+			Partner: h.toProfile(r, info.Partner), Condition: string(v.Item.Condition), Attributes: toAttributes(v.Item.Attributes), Images: imgs}
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (h *negotiationHandler) approve(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	res, err := h.negs.Approve(r.Context(), userFrom(r.Context()), id)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"completed": res.Completed, "order_id": res.OrderID})
+}
+
+func (h *negotiationHandler) decline(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	if err := h.negs.Decline(r.Context(), userFrom(r.Context()), id); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+type orderResponse struct {
+	ID             uint64          `json:"id"`
+	Role           string          `json:"role"`
+	Status         string          `json:"status"`
+	Price          uint32          `json:"price"`
+	CreatedAt      time.Time       `json:"created_at"`
+	ShippedAt      *time.Time      `json:"shipped_at"`
+	NegotiationID  uint64          `json:"negotiation_id"`
+	ConversationID uint64          `json:"conversation_id"`
+	Item           negItem         `json:"item"`
+	Partner        profileResponse `json:"partner"`
+}
+
+func (h *negotiationHandler) orders(w http.ResponseWriter, r *http.Request) {
+	list, err := h.negs.Orders(r.Context(), userFrom(r.Context()))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	out := make([]orderResponse, 0, len(list))
+	for _, v := range list {
+		o := v.Order
+		out = append(out, orderResponse{ID: o.ID, Role: string(v.Role), Status: string(o.Status), Price: o.Price, CreatedAt: o.CreatedAt, ShippedAt: o.ShippedAt,
+			NegotiationID: o.NegotiationID, ConversationID: o.ConversationID,
+			Item:    negItem{ID: o.ItemID, Name: o.ItemName, ImageURL: signedURL(r, h.storage, o.ItemImage)},
+			Partner: h.toProfile(r, v.Partner)})
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (h *negotiationHandler) ship(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	if err := h.negs.Ship(r.Context(), userFrom(r.Context()), id); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *negotiationHandler) list(w http.ResponseWriter, r *http.Request) {

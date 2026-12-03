@@ -54,6 +54,33 @@ func TestMe_MarksDemoAddedLater(t *testing.T) {
 	}
 }
 
+func (f *fakeUsers) FindByID(_ context.Context, id uint64) (domain.User, error) {
+	for _, u := range f.byUID {
+		if u.ID == id {
+			return u, nil
+		}
+	}
+	return domain.User{}, domain.ErrNotFound
+}
+func (f *fakeUsers) UpdateProfile(_ context.Context, id uint64, name, bio, avatar *string) error {
+	for k, u := range f.byUID {
+		if u.ID == id {
+			if name != nil {
+				u.DisplayName = *name
+			}
+			if bio != nil {
+				u.Bio = *bio
+			}
+			if avatar != nil {
+				u.AvatarName = *avatar
+			}
+			f.byUID[k] = u
+		}
+	}
+	return nil
+}
+func (f *fakeUsers) CompletedTrades(context.Context, uint64) (int, error) { return 0, nil }
+
 func kindOf(err error) domain.ErrorKind {
 	var de *domain.Error
 	if errors.As(err, &de) {
@@ -101,5 +128,24 @@ func TestRegister_InvalidName(t *testing.T) {
 	}
 	if _, err := uc.Register(context.Background(), domain.AuthIdentity{FirebaseUID: "u1"}, strings.Repeat("あ", 50)); err != nil {
 		t.Errorf("50 chars should be ok: %v", err)
+	}
+}
+
+func TestUpdateProfile(t *testing.T) {
+	repo := newFakeUsers()
+	uc := NewUserUsecase(repo, nil)
+	u, _ := uc.Register(context.Background(), domain.AuthIdentity{FirebaseUID: "u1"}, "たろう")
+	bio := "  ガジェットが好きです  "
+	got, err := uc.UpdateProfile(context.Background(), u, nil, &bio)
+	if err != nil || got.Bio != "ガジェットが好きです" || got.DisplayName != "たろう" {
+		t.Fatalf("update = %+v, %v", got, err)
+	}
+	long := strings.Repeat("あ", 161)
+	if _, err := uc.UpdateProfile(context.Background(), u, nil, &long); kindOf(err) != domain.KindBadRequest {
+		t.Errorf("long bio: %v", err)
+	}
+	empty := " "
+	if _, err := uc.UpdateProfile(context.Background(), u, &empty, nil); kindOf(err) != domain.KindBadRequest {
+		t.Errorf("empty name: %v", err)
 	}
 }

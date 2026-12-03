@@ -345,3 +345,109 @@ func TestNegotiationRecordAndRelease(t *testing.T) {
 		t.Errorf("list = %+v", list)
 	}
 }
+
+// agreedNegotiation は、まとまった（agreed）交渉を1つ作る。
+func agreedNegotiation(t *testing.T, db *sql.DB, suffix string) (negID, itemID, intentID, sellerID, buyerID uint64) {
+	t.Helper()
+	ctx := context.Background()
+	users := NewUserRepository(db)
+	seller, _ := users.Create(ctx, domain.User{FirebaseUID: "s" + suffix, Email: "s@x", DisplayName: "売る人", Role: domain.RoleUser})
+	buyer, _ := users.Create(ctx, domain.User{FirebaseUID: "b" + suffix, Email: "b@x", DisplayName: "買う人", Role: domain.RoleUser})
+	img, _ := NewItemImageRepository(db).Create(ctx, domain.ItemImage{OwnerID: seller.ID, ObjectName: "a" + suffix + ".jpg", Kind: domain.ImageMain})
+	it, _ := NewItemRepository(db).Create(ctx, domain.Item{OwnerID: seller.ID, CategoryID: 1, Name: "充電器", Condition: domain.ConditionGood,
+		NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true}, nil, []uint64{img.ID})
+	in, _ := NewIntentRepository(db).Create(ctx, domain.Intent{UserID: buyer.ID, OriginalText: "x", MaxPrice: 7000, NegotiationStyle: domain.StyleBalanced,
+		Status: domain.IntentActive, Conditions: domain.IntentConditions{CategoryID: 1, DesiredCondition: domain.ConditionFair}})
+	m := NewMatchRepository(db)
+	matchID, _ := m.SaveMatch(ctx, it.ID, in.ID, domain.MatchJudgement{Status: domain.MatchPossible, UnconfirmedKeys: []string{"大きさ"}})
+	negID, _, err := m.StartNegotiation(ctx, domain.Candidate{MatchID: matchID, ItemID: it.ID, IntentID: in.ID}, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := uint32(5700)
+	exp := time.Now().Add(time.Hour)
+	if err := NewNegotiationRepository(db).Record(ctx, negID, domain.SideBuyer, domain.Move{Action: domain.ActAccept, Price: 5700, Message: "ok"}, "v1",
+		domain.Outcome{Status: domain.NegAgreed, Round: 1, Agreed: &p}, &exp); err != nil {
+		t.Fatal(err)
+	}
+	return negID, it.ID, in.ID, seller.ID, buyer.ID
+}
+
+func TestReview_ApproveMakesOneOrder(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	negID, itemID, intentID, sellerID, buyerID := agreedNegotiation(t, db, "1")
+	r := NewReviewRepository(db)
+	if res, err := r.Approve(ctx, negID, domain.SideBuyer); err != nil || res.Completed {
+		t.Fatalf("buyer approve = %+v %v", res, err)
+	}
+	b, s, unconfirmed, _ := r.Approvals(ctx, negID)
+	if !b || s || len(unconfirmed) != 1 || unconfirmed[0] != "大きさ" {
+		t.Errorf("approvals = %v %v %v", b, s, unconfirmed)
+	}
+	res, err := r.Approve(ctx, negID, domain.SideSeller)
+	if err != nil || !res.Completed || res.OrderID == 0 {
+		t.Fatalf("seller approve = %+v %v", res, err)
+	}
+	if d, _ := NewItemRepository(db).FindDetail(ctx, itemID); d.Status != domain.ItemSold || d.AcceptOffers {
+		t.Errorf("item = %s %v", d.Status, d.AcceptOffers)
+	}
+	if in, _ := NewIntentRepository(db).Find(ctx, intentID); in.Status != domain.IntentFulfilled {
+		t.Errorf("intent = %s", in.Status)
+	}
+	if _, err := r.Approve(ctx, negID, domain.SideSeller); !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("approve after completed: %v", err)
+	}
+	orders, err := r.ListOrders(ctx, buyerID)
+	if err != nil || len(orders) != 1 || orders[0].Price != 5700 || orders[0].ConversationID == 0 || orders[0].ItemName != "充電器" {
+		t.Fatalf("orders = %+v %v", orders, err)
+	}
+	if err := r.Ship(ctx, orders[0].ID, buyerID); !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("buyer cannot ship: %v", err)
+	}
+	if err := r.Ship(ctx, orders[0].ID, sellerID); err != nil {
+		t.Fatal(err)
+	}
+	users := NewUserRepository(db)
+	if n, _ := users.CompletedTrades(ctx, sellerID); n != 1 {
+		t.Errorf("trades = %d", n)
+	}
+	bio := "ガジェット好き"
+	avatar := "avatars/1/x.jpg"
+	if err := users.UpdateProfile(ctx, sellerID, nil, &bio, &avatar); err != nil {
+		t.Fatal(err)
+	}
+	if u, _ := users.FindByID(ctx, sellerID); u.Bio != bio || u.AvatarName != avatar || u.DisplayName != "売る人" {
+		t.Errorf("profile = %+v", u)
+	}
+}
+
+func TestReview_DeclineAndExpireRelease(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	r := NewReviewRepository(db)
+	negID, itemID, intentID, _, _ := agreedNegotiation(t, db, "2")
+	if err := r.Decline(ctx, negID); err != nil {
+		t.Fatal(err)
+	}
+	if d, _ := NewItemRepository(db).FindDetail(ctx, itemID); d.Status != domain.ItemActive {
+		t.Errorf("item = %s", d.Status)
+	}
+	if in, _ := NewIntentRepository(db).Find(ctx, intentID); in.Status != domain.IntentActive {
+		t.Errorf("intent = %s", in.Status)
+	}
+	if err := r.Decline(ctx, negID); !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("decline twice: %v", err)
+	}
+
+	neg2, item2, _, _, _ := agreedNegotiation(t, db, "3")
+	if ok, _ := r.Expire(ctx, neg2, time.Now()); ok {
+		t.Error("should not expire before the deadline")
+	}
+	if ok, err := r.Expire(ctx, neg2, time.Now().Add(2*time.Hour)); err != nil || !ok {
+		t.Fatalf("expire = %v %v", ok, err)
+	}
+	if d, _ := NewItemRepository(db).FindDetail(ctx, item2); d.Status != domain.ItemActive {
+		t.Errorf("item after expire = %s", d.Status)
+	}
+}

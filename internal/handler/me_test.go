@@ -41,6 +41,13 @@ func (f *memUsers) Create(_ context.Context, u domain.User) (domain.User, error)
 }
 
 func (f *memUsers) MarkDemo(context.Context, uint64) error { return nil }
+func (f *memUsers) FindByID(context.Context, uint64) (domain.User, error) {
+	return domain.User{}, domain.ErrNotFound
+}
+func (f *memUsers) UpdateProfile(context.Context, uint64, *string, *string, *string) error {
+	return nil
+}
+func (f *memUsers) CompletedTrades(context.Context, uint64) (int, error) { return 0, nil }
 
 func newTestRouter() http.Handler {
 	return NewRouter(Deps{

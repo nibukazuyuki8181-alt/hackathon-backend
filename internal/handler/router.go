@@ -34,11 +34,15 @@ func NewRouter(d Deps) http.Handler {
 
 	if d.Auth != nil && d.Users != nil {
 		auth := requireAuth(d.Auth)
-		me := &meHandler{users: d.Users}
+		me := &meHandler{users: d.Users, images: d.Images, storage: d.Storage}
 		mux.Handle("GET /me", auth(http.HandlerFunc(me.get)))
 		mux.Handle("POST /me", auth(http.HandlerFunc(me.register)))
 
 		user := func(h http.HandlerFunc) http.Handler { return auth(requireUser(d.Users)(h)) }
+		mux.Handle("PATCH /me", user(me.update))
+		if d.Images != nil {
+			mux.Handle("POST /me/avatar", user(me.avatar))
+		}
 		if d.Analyze != nil {
 			items := &itemHandler{images: d.Images, analyze: d.Analyze}
 			mux.Handle("GET /categories", user(items.categories))
@@ -60,6 +64,10 @@ func NewRouter(d Deps) http.Handler {
 			nh := &negotiationHandler{negs: d.Negotiations, storage: d.Storage}
 			mux.Handle("GET /negotiations/{id}", user(nh.get))
 			mux.Handle("GET /me/negotiations", user(nh.list))
+			mux.Handle("POST /negotiations/{id}/approve", user(nh.approve))
+			mux.Handle("POST /negotiations/{id}/decline", user(nh.decline))
+			mux.Handle("GET /me/orders", user(nh.orders))
+			mux.Handle("POST /orders/{id}/ship", user(nh.ship))
 		}
 		if d.Intents != nil {
 			ih := &intentHandler{intents: d.Intents}
