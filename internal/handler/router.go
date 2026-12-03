@@ -19,6 +19,7 @@ type Deps struct {
 	Items          *usecase.ItemUsecase
 	Intents        *usecase.IntentUsecase
 	Negotiations   *usecase.NegotiationUsecase
+	Conversations  *usecase.ConversationUsecase
 	// Tick は jobs を進める設定。Runner が nil なら呼び出し口を作らない。
 	Tick TickConfig
 	// Storage は、写真の署名付きURLを作るのに使う。
@@ -66,8 +67,16 @@ func NewRouter(d Deps) http.Handler {
 			mux.Handle("GET /me/negotiations", user(nh.list))
 			mux.Handle("POST /negotiations/{id}/approve", user(nh.approve))
 			mux.Handle("POST /negotiations/{id}/decline", user(nh.decline))
+			mux.Handle("POST /negotiations/{id}/redo", user(nh.redo))
 			mux.Handle("GET /me/orders", user(nh.orders))
 			mux.Handle("POST /orders/{id}/ship", user(nh.ship))
+		}
+		if d.Conversations != nil {
+			ch := &conversationHandler{convs: d.Conversations, storage: d.Storage}
+			mux.Handle("GET /conversations", user(ch.list))
+			mux.Handle("GET /conversations/{id}", user(ch.get))
+			mux.Handle("GET /conversations/{id}/messages", user(ch.messages))
+			mux.Handle("POST /conversations/{id}/messages", user(ch.send))
 		}
 		if d.Intents != nil {
 			ih := &intentHandler{intents: d.Intents}

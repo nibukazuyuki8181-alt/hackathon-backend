@@ -272,26 +272,61 @@ func Advance(n Negotiation, side Side, mv Move) Outcome {
 	return Outcome{Status: NegRunning, Round: round, NextTurn: side.Other()}
 }
 
+// Instruction は、持ち主から自分の側の交渉係への指示（交渉し直すとき）。相手には見せない。
+type Instruction struct {
+	TargetPrice *uint32 // 希望金額（任意）
+	Note        string  // 伝えたいこと（任意。データとして渡す）
+}
+
+// MaxInstructionNote は、伝えたいことの最大の文字数。
+const MaxInstructionNote = 200
+
+// RedoExtraRounds は、交渉し直すときに増やす往復の数。
+const RedoExtraRounds = 2
+
+// CheckInstruction は、希望金額が本人の範囲内かを確かめる（購入者は上限以下、出品者は下限以上）。
+func CheckInstruction(side Side, in Instruction, maxPrice uint32, minPrice *uint32) string {
+	if utf8.RuneCountInString(in.Note) > MaxInstructionNote {
+		return "伝えたいことは200文字以内で入力してください"
+	}
+	if in.TargetPrice == nil {
+		return ""
+	}
+	p := *in.TargetPrice
+	if p < MinPrice || p > MaxPrice {
+		return "希望金額は300円から9,999,999円の間で入力してください"
+	}
+	if side == SideBuyer && p > maxPrice {
+		return "希望金額は「これ以下なら買う」以下にしてください"
+	}
+	if side == SideSeller && minPrice != nil && p < *minPrice {
+		return "希望金額は「これ以上なら売る」以上にしてください"
+	}
+	return ""
+}
+
 // BuyerView は、探しものの交渉係に渡す情報。出品者の「これ以上なら売る」は入らない。
 type BuyerView struct {
-	Intent     IntentPublicView
-	MaxPrice   uint32
-	Style      NegotiationStyle
-	Item       ItemPublicView
-	History    []NegotiationMessage // 理由（Reason）は渡さない
-	RoundsLeft int
-	Feedback   string // 審判からのやり直しの理由
+	Intent      IntentPublicView
+	MaxPrice    uint32
+	Style       NegotiationStyle
+	Item        ItemPublicView
+	History     []NegotiationMessage // 理由（Reason）は渡さない
+	RoundsLeft  int
+	Feedback    string       // 審判からのやり直しの理由
+	Instruction *Instruction // 持ち主からの指示（交渉し直すとき）
 }
 
 // SellerView は、商品の交渉係に渡す情報。購入者の「これ以下なら買う」・原文は入らない。
 type SellerView struct {
-	Item       ItemPublicView
-	MinPrice   *uint32
-	Style      NegotiationStyle
-	Intent     IntentPublicView
-	History    []NegotiationMessage
-	RoundsLeft int
-	Feedback   string
+	Item        ItemPublicView
+	MinPrice    *uint32
+	Style       NegotiationStyle
+	Intent      IntentPublicView
+	History     []NegotiationMessage
+	RoundsLeft  int
+	Feedback    string
+	Instruction *Instruction
 }
 
 // NegotiationAgents は交渉係（Gemini）。
@@ -312,4 +347,11 @@ type NegotiationRepository interface {
 	Fail(ctx context.Context, id uint64, reason string) error
 	// ListByUser は、その人が当事者の交渉（終わったものを含む）を新しい順に返す。
 	ListByUser(ctx context.Context, userID uint64, limit int) ([]Negotiation, error)
+	// Redo は、agreed の交渉を side の指示で running に戻す（各側1回）。往復の上限を増やし、承認を取り消す。
+	// 状態が違う・もう使った ときは ErrConflict。
+	Redo(ctx context.Context, id uint64, side Side, in Instruction) error
+	// LatestInstruction は、side の最新の指示（なければ nil）。
+	LatestInstruction(ctx context.Context, id uint64, side Side) (*Instruction, error)
+	// RedoUsed は、各側が交渉し直すを使ったか。
+	RedoUsed(ctx context.Context, id uint64) (buyer, seller bool, err error)
 }
