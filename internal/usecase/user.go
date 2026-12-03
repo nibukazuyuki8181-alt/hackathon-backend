@@ -166,6 +166,18 @@ func (u *UserUsecase) SetEmailNotify(ctx context.Context, user domain.User, on b
 	return u.users.FindByID(ctx, user.ID)
 }
 
+// SetNotifyLang は、お知らせのメールの言語を変える。
+func (u *UserUsecase) SetNotifyLang(ctx context.Context, user domain.User, lang string) (domain.User, error) {
+	l, ok := domain.ParseLang(lang)
+	if !ok {
+		return domain.User{}, domain.NewError(domain.KindBadRequest, "invalid_lang", "言語は ja か en を選んでください")
+	}
+	if err := u.users.SetNotifyLang(ctx, user.ID, l); err != nil {
+		return domain.User{}, err
+	}
+	return u.users.FindByID(ctx, user.ID)
+}
+
 // SetAvatar はアイコン写真を変える（写真はアップロードの処理で JPEG に書き直してから保存する）。
 func (u *UserUsecase) SetAvatar(ctx context.Context, user domain.User, objectName string) (domain.User, error) {
 	if err := u.users.UpdateProfile(ctx, user.ID, nil, nil, &objectName); err != nil {
