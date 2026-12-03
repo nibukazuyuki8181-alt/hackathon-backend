@@ -28,8 +28,19 @@ func (f *fakeUsers) Create(_ context.Context, u domain.User) (domain.User, error
 		return domain.User{}, domain.ErrDuplicate
 	}
 	u.ID = uint64(len(f.byUID) + 1)
+	u.EmailNotify = true // DB の既定値と同じ
 	f.byUID[u.FirebaseUID] = u
 	return u, nil
+}
+
+func (f *fakeUsers) SetEmailNotify(_ context.Context, id uint64, on bool) error {
+	for k, u := range f.byUID {
+		if u.ID == id {
+			u.EmailNotify = on
+			f.byUID[k] = u
+		}
+	}
+	return nil
 }
 
 func (f *fakeUsers) SetDemo(_ context.Context, id uint64, demo bool) error {

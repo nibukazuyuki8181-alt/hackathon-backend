@@ -42,6 +42,7 @@ erDiagram
 | avatar_object | VARCHAR(255) | ○ | アイコン写真の Cloud Storage のオブジェクト名（12/3 追加） |
 | role | ENUM('user','admin') | × | 既定 user |
 | is_demo | BOOLEAN | × | 既定 false。テスト用アカウント（自動承認、メールを送らない） |
+| email_notify | BOOLEAN | × | 既定 true。お知らせをメールでも送るか（マイページの「お知らせ」設定） |
 | created_at | DATETIME(3) | × | |
 
 ### categories
