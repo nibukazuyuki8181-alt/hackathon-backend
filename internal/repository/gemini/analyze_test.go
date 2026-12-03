@@ -47,3 +47,10 @@ func TestNegotiationPrompts(t *testing.T) {
 		t.Errorf("history leaks reason or misses price: %s", h)
 	}
 }
+
+func TestIntentTextConditionWording(t *testing.T) {
+	s := intentText(domain.IntentPublicView{DesiredCondition: domain.ConditionFair})
+	if !strings.Contains(s, "「やや傷や汚れあり」か、それより良い状態") {
+		t.Errorf("wording: %s", s)
+	}
+}
