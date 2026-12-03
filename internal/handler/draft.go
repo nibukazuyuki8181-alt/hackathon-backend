@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
@@ -16,7 +17,7 @@ type draftHandler struct {
 }
 
 type draftImage struct {
-	ID   uint64 `json:"id"`
+	ID   string `json:"id"`
 	Kind string `json:"kind"`
 	URL  string `json:"url"`
 }
@@ -35,7 +36,7 @@ func (h *draftHandler) toResponse(r *http.Request, v usecase.DraftView, withData
 		out.Data = v.Draft.Data
 	}
 	for _, img := range v.Images {
-		out.Images = append(out.Images, draftImage{ID: img.ID, Kind: string(img.Kind), URL: signedURL(r, h.storage, img.ObjectName)})
+		out.Images = append(out.Images, draftImage{ID: strconv.FormatUint(img.ID, 10), Kind: string(img.Kind), URL: signedURL(r, h.storage, img.ObjectName)})
 	}
 	return out
 }

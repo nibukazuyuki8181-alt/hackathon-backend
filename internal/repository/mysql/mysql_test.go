@@ -618,7 +618,7 @@ func TestDraftsAndTodos(t *testing.T) {
 	ctx := context.Background()
 	negID, _, _, sellerID, buyerID := agreedNegotiation(t, db, "9")
 	r := NewDraftRepository(db)
-	d, err := r.Create(ctx, sellerID, []byte(`{"name":"充電器","photos":[{"image_id":5,"kind":"main"}]}`))
+	d, err := r.Create(ctx, sellerID, []byte(`{"name":"充電器","photos":[{"image_id":"5","kind":"main"}]}`))
 	if err != nil || d.Fields().Name != "充電器" || len(d.ImageIDs()) != 1 {
 		t.Fatalf("create = %+v %v", d, err)
 	}
