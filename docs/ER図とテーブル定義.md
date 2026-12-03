@@ -207,6 +207,17 @@ INDEX (item_id, status)、INDEX (buyer_id, status)、INDEX (seller_id, status)�
 | conversations | id, negotiation_id（UNIQUE, FK negotiations）, order_id（NULL可, FK orders）, buyer_id, seller_id, created_at | 金額がまとまった2人の会話（交渉ごとに1つ。000008 で変更）。金額がまとまった時点で作り、取引が成立したら order_id を入れる。まとまらずに終わった交渉（見送り・期限切れ・取消・不成立）の会話は読むだけ |
 | messages | id, conversation_id（FK）, sender_id（FK users）, body VARCHAR(1000), created_at | INDEX (conversation_id, created_at) |
 
+### item_drafts（出品の下書き。000009）
+
+| 列 | 型 | NULL | 備考 |
+| --- | --- | --- | --- |
+| id | BIGINT UNSIGNED | × | PK |
+| owner_id | BIGINT UNSIGNED | × | FK users。INDEX (owner_id, updated_at) |
+| data | JSON | × | 出品フォームの内容（形はフロントエンドが決める。サーバーが読むのは name と photos[].image_id だけ） |
+| created_at / updated_at | DATETIME(3) | × | |
+
+やることリストはテーブルを持たず、negotiations（自分の承認待ち）・orders（発送待ち）・item_drafts から作る。
+
 ### notifications
 
 | 列 | 型 | NULL | 備考 |
