@@ -1,0 +1,126 @@
+{
+ "items": [
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > ヘッドホン",
+   "name": "ワイヤレスヘッドホン（ノイズキャンセリング）",
+   "condition": "good",
+   "style": "balanced",
+   "min_price": 8000,
+   "description": "1年ほど使いました。音もバッテリーも問題ありません。イヤーパッドに小さな使用感があります。",
+   "shipping_method": "takkyubin",
+   "shipping_payer": "seller",
+   "attributes": {
+    "connection": "Bluetooth",
+    "noise_cancelling": "あり",
+    "damage": "目立った傷なし",
+    "accessories": "充電ケーブル・ケース"
+   },
+   "photo": "headphones"
+  },
+  {
+   "category": "ファッション > 時計・アクセサリー > 腕時計",
+   "name": "Sekonda アナログ腕時計 メタルバンド",
+   "condition": "good",
+   "style": "firm",
+   "min_price": 9000,
+   "description": "就職のお祝いでもらったものですが、使う機会が減ったので出品します。電池は先月交換しました。ベルトの調整用のコマもあります。",
+   "shipping_method": "compact",
+   "shipping_payer": "seller",
+   "attributes": {
+    "model": "Sekonda",
+    "damage": "目立った傷なし",
+    "accessories": "箱・予備のコマ"
+   },
+   "photo": "watch"
+  },
+  {
+   "category": "ファッション > 靴 > スニーカー",
+   "name": "adidas スタンスミス 27cm",
+   "condition": "fair",
+   "style": "quick",
+   "min_price": 3000,
+   "description": "数回履きました。つま先に少し汚れがありますが、洗えば落ちる程度です。",
+   "shipping_method": "takkyubin",
+   "shipping_payer": "buyer",
+   "attributes": {
+    "brand": "adidas",
+    "model": "Stan Smith",
+    "size": "27cm",
+    "damage": "つま先に少し汚れ",
+    "accessories": "なし"
+   },
+   "photo": "sneakers"
+  },
+  {
+   "category": "ファッション > バッグ > リュック",
+   "name": "黒のレザーリュック（巾着タイプ）",
+   "condition": "good",
+   "style": "balanced",
+   "min_price": 4000,
+   "description": "合成皮革の巾着タイプのリュックです。半年ほど使いました。角に小さなすれがあります。",
+   "shipping_method": "takkyubin",
+   "shipping_payer": "seller",
+   "attributes": {
+    "capacity_l": "15",
+    "damage": "角に小さなすれ",
+    "accessories": "なし"
+   },
+   "photo": "backpack"
+  },
+  {
+   "category": "その他",
+   "name": "Nikon EM フィルム一眼レフ 50mmレンズ付き",
+   "condition": "good",
+   "style": "firm",
+   "min_price": 4000,
+   "description": "祖父が使っていたフィルムカメラです。シャッターは切れます。フィルムでの試し撮りはしていません。",
+   "shipping_method": "takkyubin",
+   "shipping_payer": "seller",
+   "attributes": {
+    "brand": "Nikon",
+    "model": "EM",
+    "damage": "目立った傷なし",
+    "accessories": "50mm レンズ"
+   },
+   "photo": "camera"
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > キーボード",
+   "name": "コンパクト メカニカルキーボード",
+   "condition": "like_new",
+   "style": "quick",
+   "min_price": 6000,
+   "description": "打鍵感が好みに合わず、ほとんど使っていません。",
+   "shipping_method": "takkyubin",
+   "shipping_payer": "seller",
+   "attributes": {
+    "connection": "有線（USB）",
+    "damage": "なし",
+    "accessories": "ケーブル・キープラー"
+   },
+   "photo": "keyboard"
+  }
+ ],
+ "intents": [
+  {
+   "text": "Nintendo Switch がほしい。有機ELモデルだとうれしい",
+   "max_price": 30000,
+   "style": "balanced"
+  },
+  {
+   "text": "ノイズキャンセリングのワイヤレスイヤホン",
+   "max_price": 12000,
+   "style": "balanced"
+  },
+  {
+   "text": "コードレスの掃除機。ダイソンだとうれしい",
+   "max_price": 18000,
+   "style": "quick"
+  },
+  {
+   "text": "葬送のフリーレンの漫画をまとめて読みたい",
+   "max_price": 4000,
+   "style": "firm"
+  }
+ ]
+}
