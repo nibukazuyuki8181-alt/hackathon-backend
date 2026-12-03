@@ -55,6 +55,7 @@ type RawAttribute struct {
 // AIClient は Gemini。usecase はこのインターフェースだけを知る。
 type AIClient interface {
 	AnalyzeItem(ctx context.Context, in AnalyzeInput) (RawAnalyzeResult, error)
+	ParseIntent(ctx context.Context, in ParseIntentInput) (RawIntentConditions, error)
 }
 
 const (

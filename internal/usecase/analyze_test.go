@@ -60,6 +60,11 @@ func (f *fakeAI) AnalyzeItem(_ context.Context, in domain.AnalyzeInput) (domain.
 		Attributes: []domain.RawAttribute{{Key: "brand", Value: "Anker", Status: "observed", Source: "photo"}}}, f.err
 }
 
+func (f *fakeAI) ParseIntent(_ context.Context, in domain.ParseIntentInput) (domain.RawIntentConditions, error) {
+	return domain.RawIntentConditions{CategoryName: "充電器・モバイルバッテリー", Required: []domain.Criterion{{Key: "brand", Op: domain.OpEq, Value: "Anker"}},
+		DesiredCondition: "good", Summary: in.Text, BudgetYen: 7000}, f.err
+}
+
 func pngBytes(w, h int) []byte {
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
 	img.Set(0, 0, color.RGBA{255, 0, 0, 255})

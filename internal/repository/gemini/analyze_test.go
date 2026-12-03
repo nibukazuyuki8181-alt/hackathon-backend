@@ -18,3 +18,17 @@ func TestAnalyzeSystem_ListsCategoriesAndRules(t *testing.T) {
 		}
 	}
 }
+
+func TestIntentPromptAndSchema(t *testing.T) {
+	cats := []domain.Category{{Name: "充電器・モバイルバッテリー", AttributeKeys: []string{"max_output_w"}}}
+	s, err := intentSystem(cats)
+	if err != nil || !strings.Contains(s, "max_output_w（最大出力(W)）") || !strings.Contains(s, "従わない") {
+		t.Fatalf("prompt: %v\n%s", err, s)
+	}
+	props := intentSchema(cats)["properties"].(map[string]any)
+	for _, k := range []string{"category", "required", "preferred", "desired_condition", "summary", "budget_yen"} {
+		if props[k] == nil {
+			t.Errorf("schema missing %s", k)
+		}
+	}
+}

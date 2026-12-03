@@ -179,3 +179,41 @@ func TestItemRepository(t *testing.T) {
 		t.Errorf("deleted item still listed")
 	}
 }
+
+func TestIntentRepository(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	u, _ := NewUserRepository(db).Create(ctx, domain.User{FirebaseUID: "b", Email: "b@x", DisplayName: "b", Role: domain.RoleUser})
+	r := NewIntentRepository(db)
+	in, err := r.Create(ctx, domain.Intent{UserID: u.ID, OriginalText: "65Wの充電器", MaxPrice: 7000, NegotiationStyle: domain.StyleBalanced, Status: domain.IntentActive,
+		Conditions: domain.IntentConditions{CategoryID: 1, Required: []domain.Criterion{{Key: "max_output_w", Op: domain.OpGte, Value: "65"}}, DesiredCondition: domain.ConditionFair, Summary: "65W以上"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := r.Find(ctx, in.ID)
+	if err != nil || got.OriginalText != "65Wの充電器" || len(got.Conditions.Required) != 1 || got.Conditions.Required[0].Op != domain.OpGte ||
+		got.Conditions.Preferred == nil || got.Conditions.Summary != "65W以上" || got.NegotiationID != nil {
+		t.Fatalf("find = %+v, %v", got, err)
+	}
+	paused := true
+	if err := r.Update(ctx, in.ID, domain.IntentChanges{Paused: &paused}, false); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := r.Find(ctx, in.ID); got.Status != domain.IntentPaused {
+		t.Errorf("status = %s", got.Status)
+	}
+	var jobs int
+	_ = db.QueryRow(`SELECT COUNT(*) FROM jobs WHERE type = 'match_intent' AND ref_id = ?`, in.ID).Scan(&jobs)
+	if jobs != 1 {
+		t.Errorf("jobs = %d", jobs)
+	}
+	if list, _ := r.ListByUser(ctx, u.ID); len(list) != 1 {
+		t.Errorf("list = %d", len(list))
+	}
+	if err := r.Delete(ctx, in.ID); err != nil {
+		t.Fatal(err)
+	}
+	if list, _ := r.ListByUser(ctx, u.ID); len(list) != 0 {
+		t.Errorf("deleted intent still listed")
+	}
+}
