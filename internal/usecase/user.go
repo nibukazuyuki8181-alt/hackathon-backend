@@ -38,15 +38,16 @@ func (u *UserUsecase) Me(ctx context.Context, id domain.AuthIdentity) (domain.Us
 	return u.syncDemo(ctx, user)
 }
 
-// syncDemo は、DEMO_EMAILS にあとから加えたアカウントにもテスト用の印を付ける。
+// syncDemo は、テスト用の印を DEMO_EMAILS に合わせる（あとから加えた・外したアカウントにも効く）。
 func (u *UserUsecase) syncDemo(ctx context.Context, user domain.User) (domain.User, error) {
-	if user.IsDemo || !u.demoEmail[strings.ToLower(user.Email)] {
+	want := u.demoEmail[strings.ToLower(user.Email)]
+	if user.IsDemo == want {
 		return user, nil
 	}
-	if err := u.users.MarkDemo(ctx, user.ID); err != nil {
+	if err := u.users.SetDemo(ctx, user.ID, want); err != nil {
 		return domain.User{}, err
 	}
-	user.IsDemo = true
+	user.IsDemo = want
 	return user, nil
 }
 

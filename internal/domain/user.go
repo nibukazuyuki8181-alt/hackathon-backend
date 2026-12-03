@@ -46,8 +46,8 @@ type UserRepository interface {
 	FindByFirebaseUID(ctx context.Context, uid string) (User, error)
 	// Create は firebase_uid が重複していれば ErrDuplicate を返す。
 	Create(ctx context.Context, u User) (User, error)
-	// MarkDemo はテスト用アカウントの印を付ける。
-	MarkDemo(ctx context.Context, id uint64) error
+	// SetDemo はテスト用アカウントの印を付ける・外す。
+	SetDemo(ctx context.Context, id uint64, demo bool) error
 	// FindByID は見つからなければ ErrNotFound。
 	FindByID(ctx context.Context, id uint64) (User, error)
 	// UpdateProfile はニックネーム・ひとこと・アイコンを変える（nil は変えない）。
