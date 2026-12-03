@@ -26,6 +26,7 @@ type meResponse struct {
 	Role        string `json:"role"`
 	IsDemo      bool   `json:"is_demo"`
 	EmailNotify bool   `json:"email_notify"`
+	NotifyLang  string `json:"notify_lang"` // お知らせのメールの言語（ja / en）
 	// 成立した取引の数と、受けた評価（プロフィールに出す）
 	CompletedTrades int     `json:"completed_trades"`
 	RatingAvg       float64 `json:"rating_avg"`
@@ -41,7 +42,7 @@ type meResponse struct {
 
 func (h *meHandler) toMe(r *http.Request, u domain.User) meResponse {
 	out := meResponse{ID: u.ID, DisplayName: u.DisplayName, Bio: u.Bio, AvatarURL: signedURL(r, h.storage, u.AvatarName),
-		Email: u.Email, Role: string(u.Role), IsDemo: u.IsDemo, EmailNotify: u.EmailNotify}
+		Email: u.Email, Role: string(u.Role), IsDemo: u.IsDemo, EmailNotify: u.EmailNotify, NotifyLang: string(u.NotifyLang)}
 	p := u.Personal
 	out.FamilyName, out.GivenName, out.FamilyKana, out.GivenKana, out.TermsAgreedAt = p.FamilyName, p.GivenName, p.FamilyKana, p.GivenKana, u.TermsAgreed
 	if p.BirthDate != nil {
@@ -108,6 +109,7 @@ func (h *meHandler) update(w http.ResponseWriter, r *http.Request) {
 		DisplayName *string `json:"display_name"`
 		Bio         *string `json:"bio"`
 		EmailNotify *bool   `json:"email_notify"`
+		NotifyLang  *string `json:"notify_lang"`
 		// 本人の情報。直すときは5つまとめて送る
 		Personal *struct {
 			FamilyName string `json:"family_name"`
@@ -134,6 +136,12 @@ func (h *meHandler) update(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.EmailNotify != nil {
 		if u, err = h.users.SetEmailNotify(r.Context(), u, *req.EmailNotify); err != nil {
+			writeError(w, r, err)
+			return
+		}
+	}
+	if req.NotifyLang != nil {
+		if u, err = h.users.SetNotifyLang(r.Context(), u, *req.NotifyLang); err != nil {
 			writeError(w, r, err)
 			return
 		}

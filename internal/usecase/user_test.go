@@ -33,6 +33,16 @@ func (f *fakeUsers) Create(_ context.Context, u domain.User) (domain.User, error
 	return u, nil
 }
 
+func (f *fakeUsers) SetNotifyLang(_ context.Context, id uint64, lang domain.Lang) error {
+	for k, u := range f.byUID {
+		if u.ID == id {
+			u.NotifyLang = lang
+			f.byUID[k] = u
+		}
+	}
+	return nil
+}
+
 func (f *fakeUsers) SetEmailNotify(_ context.Context, id uint64, on bool) error {
 	for k, u := range f.byUID {
 		if u.ID == id {

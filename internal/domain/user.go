@@ -27,6 +27,7 @@ type User struct {
 	Role        Role
 	IsDemo      bool       // テスト用アカウント（自動承認、メールを送らない）
 	EmailNotify bool       // お知らせをメールでも送るか（アプリ内のお知らせは常に届く）
+	NotifyLang  Lang       // お知らせのメールの言語
 	Personal    Personal   // 本人の情報（本人にだけ見せる）
 	TermsAgreed *time.Time // 利用規約・プライバシーポリシーに同意した日時
 	CreatedAt   time.Time
@@ -60,6 +61,8 @@ type UserRepository interface {
 	SetPersonal(ctx context.Context, id uint64, p Personal) error
 	// SetEmailNotify は、お知らせをメールでも送るかを変える。
 	SetEmailNotify(ctx context.Context, id uint64, on bool) error
+	// SetNotifyLang は、お知らせのメールの言語を変える。
+	SetNotifyLang(ctx context.Context, id uint64, lang Lang) error
 	// CompletedTrades は、成立した取引の数（購入と売却の合計）。
 	CompletedTrades(ctx context.Context, id uint64) (int, error)
 	// RatingSummary は、受けた評価の平均と数。
@@ -77,4 +80,21 @@ type PublicProfile struct {
 	CompletedTrades int
 	RatingAvg       float64 // 受けた評価の平均（評価がなければ 0）
 	RatingCount     int     // 受けた評価の数
+}
+
+// Lang は、お知らせのメールの言語。
+type Lang string
+
+const (
+	LangJa Lang = "ja"
+	LangEn Lang = "en"
+)
+
+// ParseLang は、知らない言語なら ok=false。
+func ParseLang(s string) (Lang, bool) {
+	switch Lang(s) {
+	case LangJa, LangEn:
+		return Lang(s), true
+	}
+	return "", false
 }

@@ -72,7 +72,7 @@ func (u *NotificationUsecase) SendEmail(ctx context.Context, notificationID uint
 	if user.IsDemo || !user.EmailNotify || user.Email == "" || strings.HasSuffix(strings.ToLower(user.Email), ".example") {
 		return nil
 	}
-	if err := u.mailer.Send(ctx, user.Email, domain.MailFor(n.Type, u.baseURL+LinkFor(n))); err != nil {
+	if err := u.mailer.Send(ctx, user.Email, domain.MailFor(n.Type, u.baseURL+LinkFor(n), user.NotifyLang)); err != nil {
 		return err
 	}
 	return u.notes.MarkEmailed(ctx, n.ID)
