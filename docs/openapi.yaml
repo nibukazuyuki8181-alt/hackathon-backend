@@ -269,11 +269,43 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
       tags: [X3 交渉]
-      summary: 交渉の経過（当事者のみ。金額の推移だけ）
+      summary: 交渉の経過（当事者の2人だけ。他人は 404）。交渉係の理由と、相手の非公開の金額は返さない
       responses:
-        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/NegotiationProgress" } } } }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer }
+                  role: { type: string, enum: [buyer, seller], description: 見ている人がどちら側か }
+                  status: { type: string, enum: [running, agreed, failed, completed, declined, expired, cancelled] }
+                  round: { type: integer }
+                  max_rounds: { type: integer }
+                  next_turn: { type: [string, "null"], enum: [buyer, seller, null] }
+                  agreed_price: { type: [integer, "null"] }
+                  expires_at: { type: [string, "null"], format: date-time }
+                  item: { type: object, properties: { id: { type: integer }, name: { type: string }, image_url: { type: string } } }
+                  messages:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        side: { type: string, enum: [buyer, seller] }
+                        mine: { type: boolean }
+                        action: { type: string, enum: [offer, counteroffer, ask, answer, accept, reject] }
+                        price: { type: [integer, "null"] }
+                        message: { type: string }
+                        created_at: { type: string, format: date-time }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  /me/negotiations:
+    get:
+      tags: [X3 交渉]
+      summary: 自分が当事者の交渉（新しい順。messages は空）
+      responses:
+        "200": { description: OK }
 
   /negotiations/{id}/review:
     parameters: [{ $ref: "#/components/parameters/Id" }]

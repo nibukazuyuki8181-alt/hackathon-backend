@@ -29,3 +29,11 @@ func enqueueJob(ctx context.Context, tx *sql.Tx, jobType string, refID uint64) e
 	}
 	return nil
 }
+
+// enqueueJobAfter は、after 後に実行する job を積む。
+func enqueueJobAfter(ctx context.Context, tx *sql.Tx, jobType string, refID uint64, afterMicros int64) error {
+	if _, err := tx.ExecContext(ctx, `INSERT INTO jobs (type, ref_id, run_after) VALUES (?, ?, UTC_TIMESTAMP(3) + INTERVAL ? MICROSECOND)`, jobType, refID, afterMicros); err != nil {
+		return fmt.Errorf("enqueue %s: %w", jobType, err)
+	}
+	return nil
+}
