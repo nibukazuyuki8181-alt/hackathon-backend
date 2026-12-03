@@ -160,3 +160,5 @@ func TestUpdateProfile(t *testing.T) {
 		t.Errorf("empty name: %v", err)
 	}
 }
+
+func (f *fakeUsers) RatingSummary(context.Context, uint64) (float64, int, error) { return 4.5, 2, nil }

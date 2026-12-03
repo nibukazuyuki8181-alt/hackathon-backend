@@ -42,6 +42,9 @@ func (f *memUsers) Create(_ context.Context, u domain.User) (domain.User, error)
 
 func (f *memUsers) SetDemo(context.Context, uint64, bool) error        { return nil }
 func (f *memUsers) SetEmailNotify(context.Context, uint64, bool) error { return nil }
+func (f *memUsers) RatingSummary(context.Context, uint64) (float64, int, error) {
+	return 0, 0, nil
+}
 func (f *memUsers) FindByID(context.Context, uint64) (domain.User, error) {
 	return domain.User{}, domain.ErrNotFound
 }

@@ -72,6 +72,7 @@ func NewRouter(d Deps) http.Handler {
 			mux.Handle("POST /negotiations/{id}/redo", user(nh.redo))
 			mux.Handle("GET /me/orders", user(nh.orders))
 			mux.Handle("POST /orders/{id}/ship", user(nh.ship))
+			mux.Handle("POST /orders/{id}/rating", user(nh.rate))
 		}
 		if d.Notifications != nil {
 			nt := &notificationHandler{notes: d.Notifications}

@@ -532,10 +532,20 @@ paths:
       responses:
         "204": { description: 消した }
 
+  /orders/{id}/rating:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [M3 購入]
+      summary: 取引の相手を評価する（本文 {stars 1〜5, comment 200文字まで}）。当事者が1回だけ。相手役（テスト用アカウント）は取引の成立時に自動で星5を付ける
+      responses:
+        "204": { description: 評価した }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: 評価済み }
+
   /me/todos:
     get:
       tags: [X4 ホームとお知らせ]
-      summary: やることリスト。状態から作る（approve 自分の承認待ち / ship 発送待ち / draft 下書き）。新しい順
+      summary: やることリスト。状態から作る（approve 自分の承認待ち / ship 発送待ち / rate 評価がまだ / draft 下書き）。新しい順
       responses:
         "200": { description: "[{kind, ref_id, title, link, deadline, at}]" }
 

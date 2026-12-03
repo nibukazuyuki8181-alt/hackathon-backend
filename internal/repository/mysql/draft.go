@@ -91,7 +91,7 @@ func (r *DraftRepository) Delete(ctx context.Context, id, ownerID uint64) error 
 	return nil
 }
 
-// Todos は、やることリスト（承認待ち・発送待ち・下書き）を新しい順に返す。
+// Todos は、やることリスト（承認待ち・発送待ち・評価・下書き）を新しい順に返す。
 func (r *DraftRepository) Todos(ctx context.Context, userID uint64) ([]domain.Todo, error) {
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT 'approve', n.id, i.name, n.expires_at, n.last_activity_at
@@ -103,10 +103,15 @@ func (r *DraftRepository) Todos(ctx context.Context, userID uint64) ([]domain.To
 		  FROM orders o JOIN items i ON i.id = o.item_id
 		 WHERE o.seller_id = ? AND o.status = 'awaiting_shipment'
 		UNION ALL
+		SELECT 'rate', o.id, i.name, NULL, o.created_at
+		  FROM orders o JOIN items i ON i.id = o.item_id
+		 WHERE (o.buyer_id = ? OR o.seller_id = ?)
+		   AND NOT EXISTS (SELECT 1 FROM ratings rt WHERE rt.order_id = o.id AND rt.rater_id = ?)
+		UNION ALL
 		SELECT 'draft', d.id, COALESCE(JSON_UNQUOTE(JSON_EXTRACT(d.data, '$.name')), ''), NULL, d.updated_at
 		  FROM item_drafts d
 		 WHERE d.owner_id = ?
-		ORDER BY 5 DESC`, userID, userID, userID, userID)
+		ORDER BY 5 DESC`, userID, userID, userID, userID, userID, userID, userID)
 	if err != nil {
 		return nil, fmt.Errorf("list todos: %w", err)
 	}
