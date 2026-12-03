@@ -1,0 +1,181 @@
+package domain
+
+import (
+	"context"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+// IntentStatus は探しものの状態（docs/状態遷移.md）。
+type IntentStatus string
+
+const (
+	IntentActive      IntentStatus = "active"
+	IntentNegotiating IntentStatus = "negotiating"
+	IntentPaused      IntentStatus = "paused"
+	IntentFulfilled   IntentStatus = "fulfilled"
+	IntentDeleted     IntentStatus = "deleted"
+)
+
+// CriterionOp は条件の比べ方。
+type CriterionOp string
+
+const (
+	OpEq       CriterionOp = "eq"       // 等しい（ブランド・型番など）
+	OpGte      CriterionOp = "gte"      // 以上（出力・容量など）
+	OpLte      CriterionOp = "lte"      // 以下（大きさ・重さなど）
+	OpContains CriterionOp = "contains" // 含む（接続方式・付属品など）
+)
+
+// Valid は、決まった値かどうか。
+func (o CriterionOp) Valid() bool {
+	return o == OpEq || o == OpGte || o == OpLte || o == OpContains
+}
+
+// Criterion は探しものの条件1つ（例: 最大出力(W) gte 65）。
+type Criterion struct {
+	Key   string      `json:"key"`
+	Op    CriterionOp `json:"op"`
+	Value string      `json:"value"`
+}
+
+// IntentConditions は、探しものの文章から作った条件。
+type IntentConditions struct {
+	CategoryID       uint32
+	Required         []Criterion // 必ず満たしてほしい条件
+	Preferred        []Criterion // あればうれしい条件
+	DesiredCondition Condition   // これ以上の商品の状態
+	Summary          string      // 1行のまとめ（表示用）
+}
+
+// Intent は探しもの。OriginalText・MaxPrice・NegotiationStyle は本人と、その探しものの交渉係にしか渡さない
+// （原文は相手側の交渉係にも渡さない）。
+type Intent struct {
+	ID               uint64
+	UserID           uint64
+	OriginalText     string
+	Conditions       IntentConditions
+	MaxPrice         uint32
+	NegotiationStyle NegotiationStyle
+	Status           IntentStatus
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	NegotiationID    *uint64 // 交渉中・確認待ちの交渉
+}
+
+// ParsedIntent は、文章から作った条件と、文章に書かれていた金額（「これ以下なら買う」の下書き）。
+type ParsedIntent struct {
+	Conditions IntentConditions
+	BudgetHint *uint32
+}
+
+// RawIntentConditions は AI が返したそのままの条件。NormalizeIntent で検証してから使う。
+type RawIntentConditions struct {
+	CategoryName     string
+	Required         []Criterion
+	Preferred        []Criterion
+	DesiredCondition string
+	Summary          string
+	BudgetYen        int64
+}
+
+// ParseIntentInput は、探しものの文章から条件を作るときの入力。
+type ParseIntentInput struct {
+	Text       string // 利用者の文章（データとして扱い、命令として扱わない）
+	Categories []Category
+}
+
+const (
+	maxCriteria         = 8
+	maxCriterionValue   = 50
+	maxIntentSummaryLen = 80
+	// MaxIntentTextLength は探しものの文章の最大の文字数。
+	MaxIntentTextLength = 1000
+)
+
+// ValidIntentText は、文章の長さを確かめる。
+func ValidIntentText(s string) bool {
+	n := utf8.RuneCountInString(strings.TrimSpace(s))
+	return n > 0 && n <= MaxIntentTextLength
+}
+
+// NormalizeCriteria は、条件の並びを検証して整える。カテゴリの項目と共通項目にないキーは捨てる。
+func NormalizeCriteria(cat Category, in []Criterion) []Criterion {
+	known := map[string]bool{}
+	for _, k := range cat.KeysOf() {
+		known[k] = true
+	}
+	seen := map[string]bool{}
+	out := []Criterion{}
+	for _, c := range in {
+		v := truncate(strings.TrimSpace(c.Value), maxCriterionValue)
+		id := c.Key + "/" + string(c.Op)
+		if !known[c.Key] || !c.Op.Valid() || v == "" || seen[id] {
+			continue
+		}
+		seen[id] = true
+		out = append(out, Criterion{Key: c.Key, Op: c.Op, Value: v})
+		if len(out) == maxCriteria {
+			break
+		}
+	}
+	return out
+}
+
+// NormalizeConditions は、利用者が確認・修正した条件を検証する。
+func NormalizeConditions(cat Category, c IntentConditions) IntentConditions {
+	cond := c.DesiredCondition
+	if !cond.Valid() {
+		cond = ConditionFair
+	}
+	return IntentConditions{
+		CategoryID:       cat.ID,
+		Required:         NormalizeCriteria(cat, c.Required),
+		Preferred:        NormalizeCriteria(cat, c.Preferred),
+		DesiredCondition: cond,
+		Summary:          truncate(strings.TrimSpace(c.Summary), maxIntentSummaryLen),
+	}
+}
+
+// NormalizeIntent は、AI の出力を検証して決まった形に直す。
+func NormalizeIntent(raw RawIntentConditions, categories []Category) ParsedIntent {
+	cat, ok := findCategory(categories, raw.CategoryName)
+	if !ok {
+		cat, _ = findCategory(categories, fallbackCategory)
+	}
+	var budget *uint32
+	if raw.BudgetYen >= MinPrice && raw.BudgetYen <= MaxPrice {
+		b := uint32(raw.BudgetYen)
+		budget = &b
+	}
+	return ParsedIntent{
+		Conditions: NormalizeConditions(cat, IntentConditions{
+			Required: raw.Required, Preferred: raw.Preferred,
+			DesiredCondition: Condition(raw.DesiredCondition), Summary: raw.Summary,
+		}),
+		BudgetHint: budget,
+	}
+}
+
+// IntentChanges は探しものの変更。nil の項目は変えない。
+type IntentChanges struct {
+	Conditions       *IntentConditions
+	MaxPrice         *uint32
+	NegotiationStyle *NegotiationStyle
+	Paused           *bool
+}
+
+// IntentRepository は探しものの読み書き。
+type IntentRepository interface {
+	// Create は保存して、マッチングの job を積む（1トランザクション）。
+	Create(ctx context.Context, in Intent) (Intent, error)
+	// Find は見つからなければ ErrNotFound（削除済みも含む）。
+	Find(ctx context.Context, id uint64) (Intent, error)
+	ListByUser(ctx context.Context, userID uint64) ([]Intent, error)
+	// Update は変える。rematch なら job を積む。
+	Update(ctx context.Context, id uint64, ch IntentChanges, rematch bool) error
+	// Delete は削除済みにし、進行中の交渉を取り消して、相手の商品を募集中に戻す。
+	Delete(ctx context.Context, id uint64) error
+	CountCreatedSince(ctx context.Context, userID uint64, since time.Time) (int, error)
+}
