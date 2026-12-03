@@ -38,6 +38,8 @@ erDiagram
 | firebase_uid | VARCHAR(128) | × | UNIQUE |
 | email | VARCHAR(255) | × | 🔒 |
 | display_name | VARCHAR(50) | × | |
+| bio | VARCHAR(160) | ○ | プロフィールのひとこと（12/3 追加。取引の相手にも見せる） |
+| avatar_object | VARCHAR(255) | ○ | アイコン写真の Cloud Storage のオブジェクト名（12/3 追加） |
 | role | ENUM('user','admin') | × | 既定 user |
 | is_demo | BOOLEAN | × | 既定 false。テスト用アカウント（自動承認、メールを送らない） |
 | created_at | DATETIME(3) | × | |

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"io"
 	"net/http"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
@@ -8,20 +9,37 @@ import (
 )
 
 type meHandler struct {
-	users *usecase.UserUsecase
+	users   *usecase.UserUsecase
+	images  *usecase.ImageUsecase
+	storage domain.ImageStorage
 }
 
 // meResponse は openapi.yaml の Me。メールアドレスは本人にだけ返す。
 type meResponse struct {
 	ID          uint64 `json:"id"`
 	DisplayName string `json:"display_name"`
+	Bio         string `json:"bio"`
+	AvatarURL   string `json:"avatar_url"`
 	Email       string `json:"email"`
 	Role        string `json:"role"`
 	IsDemo      bool   `json:"is_demo"`
 }
 
-func toMe(u domain.User) meResponse {
-	return meResponse{ID: u.ID, DisplayName: u.DisplayName, Email: u.Email, Role: string(u.Role), IsDemo: u.IsDemo}
+func (h *meHandler) toMe(r *http.Request, u domain.User) meResponse {
+	return meResponse{ID: u.ID, DisplayName: u.DisplayName, Bio: u.Bio, AvatarURL: signedURL(r, h.storage, u.AvatarName),
+		Email: u.Email, Role: string(u.Role), IsDemo: u.IsDemo}
+}
+
+// signedURL は、保存した写真を期限付きで見られるURLにする。名前が空なら空。
+func signedURL(r *http.Request, s domain.ImageStorage, name string) string {
+	if name == "" || s == nil {
+		return ""
+	}
+	u, err := s.SignedURL(r.Context(), name, usecase.SignedURLTTL)
+	if err != nil {
+		return ""
+	}
+	return u
 }
 
 func (h *meHandler) get(w http.ResponseWriter, r *http.Request) {
@@ -30,7 +48,7 @@ func (h *meHandler) get(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, toMe(u))
+	writeJSON(w, http.StatusOK, h.toMe(r, u))
 }
 
 func (h *meHandler) register(w http.ResponseWriter, r *http.Request) {
@@ -46,5 +64,53 @@ func (h *meHandler) register(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, toMe(u))
+	writeJSON(w, http.StatusOK, h.toMe(r, u))
+}
+
+func (h *meHandler) update(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		DisplayName *string `json:"display_name"`
+		Bio         *string `json:"bio"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	u, err := h.users.UpdateProfile(r.Context(), userFrom(r.Context()), req.DisplayName, req.Bio)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, h.toMe(r, u))
+}
+
+func (h *meHandler) avatar(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, usecase.MaxUploadBytes+(1<<20))
+	if err := r.ParseMultipartForm(usecase.MaxUploadBytes); err != nil {
+		writeError(w, r, domain.NewError(domain.KindBadRequest, "image_too_large", "写真は10MBまでです"))
+		return
+	}
+	f, _, err := r.FormFile("file")
+	if err != nil {
+		writeError(w, r, errNoFile)
+		return
+	}
+	defer f.Close()
+	data, err := io.ReadAll(f)
+	if err != nil {
+		writeError(w, r, errNoFile)
+		return
+	}
+	user := userFrom(r.Context())
+	name, err := h.images.UploadAvatar(r.Context(), user, data)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	u, err := h.users.SetAvatar(r.Context(), user, name)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, h.toMe(r, u))
 }

@@ -22,6 +22,8 @@ type User struct {
 	FirebaseUID string
 	Email       string
 	DisplayName string
+	Bio         string // ひとこと（160文字まで。相手にも見せる）
+	AvatarName  string // アイコン写真の保存先（Cloud Storage のオブジェクト名）。空ならなし
 	Role        Role
 	IsDemo      bool // テスト用アカウント（自動承認、メールを送らない）
 	CreatedAt   time.Time
@@ -46,4 +48,21 @@ type UserRepository interface {
 	Create(ctx context.Context, u User) (User, error)
 	// MarkDemo はテスト用アカウントの印を付ける。
 	MarkDemo(ctx context.Context, id uint64) error
+	// FindByID は見つからなければ ErrNotFound。
+	FindByID(ctx context.Context, id uint64) (User, error)
+	// UpdateProfile はニックネーム・ひとこと・アイコンを変える（nil は変えない）。
+	UpdateProfile(ctx context.Context, id uint64, displayName, bio, avatarName *string) error
+	// CompletedTrades は、成立した取引の数（購入と売却の合計）。
+	CompletedTrades(ctx context.Context, id uint64) (int, error)
+}
+
+// MaxBioLength はひとことの最大の文字数。
+const MaxBioLength = 160
+
+// PublicProfile は、取引の相手に見せてよいプロフィール（メールアドレスは入れない）。
+type PublicProfile struct {
+	DisplayName     string
+	Bio             string
+	AvatarName      string
+	CompletedTrades int
 }
