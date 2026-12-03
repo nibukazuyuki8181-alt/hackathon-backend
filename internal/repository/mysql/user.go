@@ -18,13 +18,13 @@ type UserRepository struct {
 // NewUserRepository を作る。
 func NewUserRepository(db *sql.DB) *UserRepository { return &UserRepository{db: db} }
 
-const userColumns = `id, firebase_uid, email, display_name, bio, avatar_object, role, is_demo, created_at`
+const userColumns = `id, firebase_uid, email, display_name, bio, avatar_object, email_notify, role, is_demo, created_at`
 
 func scanUser(row interface{ Scan(...any) error }) (domain.User, error) {
 	var u domain.User
 	var role string
 	var bio, avatar sql.NullString
-	err := row.Scan(&u.ID, &u.FirebaseUID, &u.Email, &u.DisplayName, &bio, &avatar, &role, &u.IsDemo, &u.CreatedAt)
+	err := row.Scan(&u.ID, &u.FirebaseUID, &u.Email, &u.DisplayName, &bio, &avatar, &u.EmailNotify, &role, &u.IsDemo, &u.CreatedAt)
 	u.Role, u.Bio, u.AvatarName = domain.Role(role), bio.String, avatar.String
 	return u, err
 }
@@ -113,6 +113,14 @@ func (r *UserRepository) UpdateProfile(ctx context.Context, id uint64, displayNa
 	}
 	_, err := r.db.ExecContext(ctx, "UPDATE users SET "+strings.Join(sets, ", ")+" WHERE id = ?", append(args, id)...)
 	return err
+}
+
+// SetEmailNotify は、お知らせをメールでも送るかを変える。
+func (r *UserRepository) SetEmailNotify(ctx context.Context, id uint64, on bool) error {
+	if _, err := r.db.ExecContext(ctx, `UPDATE users SET email_notify = ? WHERE id = ?`, on, id); err != nil {
+		return fmt.Errorf("set email notify: %w", err)
+	}
+	return nil
 }
 
 // CompletedTrades は、成立した取引の数。
