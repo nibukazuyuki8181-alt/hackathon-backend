@@ -27,6 +27,22 @@ type TickConfig struct {
 	Audience        string
 	ServiceAccount  string
 	AllowUnverified bool
+	// MailTest は、送信の設定を確かめるために、送信用のアドレス自身へ1通送る（Cloud Scheduler の証明が必要）。
+	MailTest func(ctx context.Context) error
+}
+
+// mailTest は、送信の設定を確かめるための試しの送信。送り先は送信用のアドレス自身だけ。
+func (c TickConfig) mailTest(w http.ResponseWriter, r *http.Request) {
+	if !c.verify(r) || c.MailTest == nil {
+		writeError(w, r, errTickForbidden)
+		return
+	}
+	if err := c.MailTest(r.Context()); err != nil {
+		slog.ErrorContext(r.Context(), "mail test failed", "error", err)
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "sent"})
 }
 
 var errTickForbidden = domain.NewError(domain.KindUnauthorized, "unauthorized", "呼び出しを確認できませんでした")
