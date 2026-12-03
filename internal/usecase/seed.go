@@ -1,0 +1,190 @@
+package usecase
+
+import (
+	"context"
+	_ "embed"
+	"encoding/json"
+	"fmt"
+
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
+)
+
+// seed_demo.json は、デモラウンドテーブル用の相手役データ（テスト用の売り手の出品と、テスト用の買い手の探しもの）。
+//
+//go:embed seed_demo.json
+var demoSeedJSON []byte
+
+type seedData struct {
+	SellerEmail string       `json:"seller_email"`
+	BuyerEmail  string       `json:"buyer_email"`
+	Items       []seedItem   `json:"items"`
+	Intents     []seedIntent `json:"intents"`
+}
+
+type seedItem struct {
+	Category    string            `json:"category"`
+	Name        string            `json:"name"`
+	Condition   string            `json:"condition"`
+	Description string            `json:"description"`
+	MinPrice    *uint32           `json:"min_price"`
+	Style       string            `json:"style"`
+	Attributes  map[string]string `json:"attributes"`
+}
+
+type seedIntent struct {
+	Category  string             `json:"category"`
+	Text      string             `json:"text"`
+	Summary   string             `json:"summary"`
+	Condition string             `json:"condition"`
+	MaxPrice  uint32             `json:"max_price"`
+	Style     string             `json:"style"`
+	Required  []domain.Criterion `json:"required"`
+	Preferred []domain.Criterion `json:"preferred"`
+}
+
+// SeedUsers は、メールアドレスで利用者を探す（テスト用アカウントを見つけるため）。
+type SeedUsers interface {
+	FindByEmail(ctx context.Context, email string) (domain.User, error)
+}
+
+// SeedUsecase は、テスト用アカウントの出品・探しものを入れ直す。
+type SeedUsecase struct {
+	users      SeedUsers
+	items      domain.ItemRepository
+	intents    domain.IntentRepository
+	categories domain.CategoryRepository
+	data       seedData
+}
+
+// NewSeedUsecase を作る。
+func NewSeedUsecase(users SeedUsers, items domain.ItemRepository, intents domain.IntentRepository, categories domain.CategoryRepository) (*SeedUsecase, error) {
+	var d seedData
+	if err := json.Unmarshal(demoSeedJSON, &d); err != nil {
+		return nil, fmt.Errorf("seed data: %w", err)
+	}
+	return &SeedUsecase{users: users, items: items, intents: intents, categories: categories, data: d}, nil
+}
+
+// SeedResult は入れ直した結果。
+type SeedResult struct {
+	RemovedItems   int `json:"removed_items"`
+	RemovedIntents int `json:"removed_intents"`
+	Items          int `json:"items"`
+	Intents        int `json:"intents"`
+}
+
+// Reset は、テスト用の売り手・買い手の、売れていない出品と探しものを取り下げ（進行中の交渉は取り消す）、
+// 用意したデータを入れ直す。テスト用アカウントでなければ何もしない。
+func (u *SeedUsecase) Reset(ctx context.Context) (SeedResult, error) {
+	var res SeedResult
+	seller, err := u.demoUser(ctx, u.data.SellerEmail)
+	if err != nil {
+		return res, err
+	}
+	buyer, err := u.demoUser(ctx, u.data.BuyerEmail)
+	if err != nil {
+		return res, err
+	}
+	cats, err := u.categories.List(ctx)
+	if err != nil {
+		return res, err
+	}
+	byName := map[string]domain.Category{}
+	for _, c := range cats {
+		byName[c.Name] = c
+	}
+
+	// 先に取り下げる
+	for _, uid := range []uint64{seller.ID, buyer.ID} {
+		items, err := u.items.ListByOwner(ctx, uid)
+		if err != nil {
+			return res, err
+		}
+		for _, it := range items {
+			if it.Status == domain.ItemSold || it.Status == domain.ItemDeleted {
+				continue
+			}
+			if err := u.items.Delete(ctx, it.ID); err != nil {
+				return res, err
+			}
+			res.RemovedItems++
+		}
+		intents, err := u.intents.ListByUser(ctx, uid)
+		if err != nil {
+			return res, err
+		}
+		for _, in := range intents {
+			if in.Status == domain.IntentFulfilled || in.Status == domain.IntentDeleted {
+				continue
+			}
+			if err := u.intents.Delete(ctx, in.ID); err != nil {
+				return res, err
+			}
+			res.RemovedIntents++
+		}
+	}
+
+	for _, s := range u.data.Items {
+		cat, ok := byName[s.Category]
+		if !ok {
+			return res, fmt.Errorf("seed: unknown category %q", s.Category)
+		}
+		src := domain.SourceUser
+		attrs := make([]domain.Attribute, 0, len(s.Attributes))
+		for k, v := range s.Attributes {
+			v := v
+			attrs = append(attrs, domain.Attribute{Key: k, Value: &v, Status: domain.StatusUserConfirmed, Source: &src})
+		}
+		it := domain.Item{
+			OwnerID: seller.ID, CategoryID: cat.ID, Name: s.Name, Condition: domain.Condition(s.Condition),
+			Description: s.Description, MinPrice: s.MinPrice, NegotiationStyle: domain.NegotiationStyle(s.Style),
+			Status: domain.ItemActive, AcceptOffers: true,
+		}
+		if !it.Condition.Valid() || !it.NegotiationStyle.Valid() {
+			return res, fmt.Errorf("seed: bad item %q", s.Name)
+		}
+		if _, err := u.items.Create(ctx, it, domain.NormalizeAttributes(cat, attrs), nil); err != nil {
+			return res, err
+		}
+		res.Items++
+	}
+
+	for _, s := range u.data.Intents {
+		cat, ok := byName[s.Category]
+		if !ok {
+			return res, fmt.Errorf("seed: unknown category %q", s.Category)
+		}
+		in := domain.Intent{
+			UserID: buyer.ID, OriginalText: s.Text, MaxPrice: s.MaxPrice,
+			NegotiationStyle: domain.NegotiationStyle(s.Style), Status: domain.IntentActive,
+			Conditions: domain.NormalizeConditions(cat, domain.IntentConditions{
+				Required: s.Required, Preferred: s.Preferred,
+				DesiredCondition: domain.Condition(s.Condition), Summary: s.Summary,
+			}),
+		}
+		if !in.NegotiationStyle.Valid() {
+			return res, fmt.Errorf("seed: bad intent %q", s.Text)
+		}
+		if _, err := u.intents.Create(ctx, in); err != nil {
+			return res, err
+		}
+		res.Intents++
+	}
+	return res, nil
+}
+
+var errSeedUserMissing = domain.NewError(domain.KindConflict, "demo_user_missing", "テスト用アカウントで一度ログインしてください")
+
+func (u *SeedUsecase) demoUser(ctx context.Context, email string) (domain.User, error) {
+	usr, err := u.users.FindByEmail(ctx, email)
+	if err != nil {
+		if err == domain.ErrNotFound {
+			return domain.User{}, errSeedUserMissing
+		}
+		return domain.User{}, err
+	}
+	if !usr.IsDemo {
+		return domain.User{}, errSeedUserMissing
+	}
+	return usr, nil
+}

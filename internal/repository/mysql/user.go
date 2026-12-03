@@ -63,6 +63,18 @@ func (r *UserRepository) Create(ctx context.Context, u domain.User) (domain.User
 	return created, nil
 }
 
+// FindByEmail はメールアドレスで探す（デモ用データの入れ直しで、テスト用アカウントを見つけるため）。
+func (r *UserRepository) FindByEmail(ctx context.Context, email string) (domain.User, error) {
+	u, err := scanUser(r.db.QueryRowContext(ctx, `SELECT `+userColumns+` FROM users WHERE email = ? ORDER BY id LIMIT 1`, email))
+	if errors.Is(err, sql.ErrNoRows) {
+		return domain.User{}, domain.ErrNotFound
+	}
+	if err != nil {
+		return domain.User{}, fmt.Errorf("find user by email: %w", err)
+	}
+	return u, nil
+}
+
 // MarkDemo はテスト用アカウントの印を付ける。
 func (r *UserRepository) MarkDemo(ctx context.Context, id uint64) error {
 	if _, err := r.db.ExecContext(ctx, `UPDATE users SET is_demo = TRUE WHERE id = ?`, id); err != nil {
