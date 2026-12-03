@@ -59,7 +59,8 @@ func (u *MatchUsecase) relatedCategories(ctx context.Context, id uint32, up bool
 }
 
 // judge は、1つの組み合わせを判定する。状態と金額は Go で先に判定し、合わなければ Gemini を呼ばない。
-func (u *MatchUsecase) judge(ctx context.Context, item domain.ItemDetail, intent domain.Intent, catName string) (domain.MatchJudgement, uint32) {
+// AI が混んでいて判定できなかったときは、busy に印を付ける（job をあとでやり直す）。
+func (u *MatchUsecase) judge(ctx context.Context, item domain.ItemDetail, intent domain.Intent, catName string, busy *bool) (domain.MatchJudgement, uint32) {
 	if !domain.MeetsCondition(item.Condition, intent.Conditions.DesiredCondition) {
 		return domain.MatchJudgement{Status: domain.MatchNo, UnconfirmedKeys: []string{}, Reason: "商品の状態が希望に届かない"}, 0
 	}
@@ -72,6 +73,9 @@ func (u *MatchUsecase) judge(ctx context.Context, item domain.ItemDetail, intent
 	if err != nil {
 		// 判定に失敗した組み合わせは保存せず、次の機会に判定し直す
 		slog.WarnContext(ctx, "judge match failed", "item_id", item.ID, "intent_id", intent.ID, "error", err)
+		if errors.Is(err, domain.ErrAIBusy) {
+			*busy = true
+		}
 		return domain.MatchJudgement{}, 0
 	}
 	return domain.NormalizeJudgement(j, in), width
@@ -102,8 +106,9 @@ func (u *MatchUsecase) MatchItem(ctx context.Context, itemID uint64) error {
 	}
 	catName := u.categoryName(ctx, item.CategoryID)
 	var cands []domain.Candidate
+	busy := false
 	for _, in := range intents {
-		j, width := u.judge(ctx, item, in, catName)
+		j, width := u.judge(ctx, item, in, catName, &busy)
 		if j.Status == "" {
 			continue
 		}
@@ -116,7 +121,13 @@ func (u *MatchUsecase) MatchItem(ctx context.Context, itemID uint64) error {
 				OverlapWidth: width, PreferredHits: j.PreferredHits, RegisteredAt: in.CreatedAt})
 		}
 	}
-	return u.start(ctx, cands)
+	if err := u.start(ctx, cands); err != nil {
+		return err
+	}
+	if busy {
+		return domain.ErrAIBusy // 判定できなかった組み合わせを、少し待って判定し直す
+	}
+	return nil
 }
 
 // MatchIntent は、探しものに合う出品を判定し、いちばん良い相手と交渉を始める。
@@ -144,8 +155,9 @@ func (u *MatchUsecase) MatchIntent(ctx context.Context, intentID uint64) error {
 	}
 	catName := u.categoryName(ctx, intent.Conditions.CategoryID)
 	var cands []domain.Candidate
+	busy := false
 	for _, item := range items {
-		j, width := u.judge(ctx, item, intent, catName)
+		j, width := u.judge(ctx, item, intent, catName, &busy)
 		if j.Status == "" {
 			continue
 		}
@@ -158,7 +170,13 @@ func (u *MatchUsecase) MatchIntent(ctx context.Context, intentID uint64) error {
 				OverlapWidth: width, PreferredHits: j.PreferredHits, RegisteredAt: item.CreatedAt})
 		}
 	}
-	return u.start(ctx, cands)
+	if err := u.start(ctx, cands); err != nil {
+		return err
+	}
+	if busy {
+		return domain.ErrAIBusy // 判定できなかった組み合わせを、少し待って判定し直す
+	}
+	return nil
 }
 
 func (u *MatchUsecase) checkCapacity(ctx context.Context) error {

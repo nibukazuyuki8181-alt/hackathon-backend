@@ -9,7 +9,7 @@ import (
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 )
 
-// ConversationUsecase はメッセージ（M4）。取引が成立した2人だけが読み書きできる。
+// ConversationUsecase はメッセージ（M4）。金額がまとまった2人だけが読み書きできる。
 type ConversationUsecase struct {
 	convs domain.ConversationRepository
 	users domain.UserRepository
@@ -79,10 +79,14 @@ func (u *ConversationUsecase) Messages(ctx context.Context, user domain.User, id
 	return u.convs.Messages(ctx, id, afterID, 200)
 }
 
-// Send はメッセージを送る（1〜1000文字）。
+// Send はメッセージを送る（1〜1000文字）。取引がまとまらずに終わった会話には送れない。
 func (u *ConversationUsecase) Send(ctx context.Context, user domain.User, id uint64, body string) (domain.Message, error) {
-	if _, err := u.Get(ctx, user, id); err != nil {
+	v, err := u.Get(ctx, user, id)
+	if err != nil {
 		return domain.Message{}, err
+	}
+	if !v.Conversation.Open() {
+		return domain.Message{}, domain.NewError(domain.KindConflict, "conversation_closed", "この取引は終わったため、メッセージは送れません")
 	}
 	body = strings.TrimSpace(body)
 	if body == "" || utf8.RuneCountInString(body) > domain.MaxMessageBody {

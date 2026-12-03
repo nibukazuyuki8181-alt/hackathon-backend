@@ -12,6 +12,8 @@ import (
 
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
+
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 )
 
 // Options は Gemini の設定（docs/変更が効く構成.md の GEMINI_*）。
@@ -78,22 +80,36 @@ func (c *Client) generateWith(ctx context.Context, model, system string, parts [
 	}
 	url := fmt.Sprintf("https://aiplatform.googleapis.com/v1/projects/%s/locations/%s/publishers/google/models/%s:generateContent",
 		c.opts.Project, c.opts.Location, model)
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
-	req.Header.Set("X-Goog-User-Project", c.opts.Project)
-
-	res, err := c.http.Do(req)
-	if err != nil {
-		return fmt.Errorf("gemini request: %w", err)
-	}
-	defer res.Body.Close()
-	raw, _ := io.ReadAll(io.LimitReader(res.Body, 4<<20))
-	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("gemini status %d: %.300s", res.StatusCode, raw)
+	// 混雑（429）や一時的な障害（5xx）は、少し待って2回までやり直す
+	var raw []byte
+	for attempt := 0; ; attempt++ {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+		if err != nil {
+			return err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
+		req.Header.Set("X-Goog-User-Project", c.opts.Project)
+		res, err := c.http.Do(req)
+		if err != nil {
+			return fmt.Errorf("gemini request: %w", err)
+		}
+		raw, _ = io.ReadAll(io.LimitReader(res.Body, 4<<20))
+		res.Body.Close()
+		if res.StatusCode == http.StatusOK {
+			break
+		}
+		if !transient(res.StatusCode) {
+			return fmt.Errorf("gemini status %d: %.300s", res.StatusCode, raw)
+		}
+		if attempt >= len(retryWaits) {
+			return fmt.Errorf("%w: gemini status %d: %.300s", domain.ErrAIBusy, res.StatusCode, raw)
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("%w: %v", domain.ErrAIBusy, ctx.Err())
+		case <-time.After(retryWaits[attempt]):
+		}
 	}
 	var resp struct {
 		Candidates []struct {
@@ -118,4 +134,13 @@ func (c *Client) generateWith(ctx context.Context, model, system string, parts [
 		return fmt.Errorf("gemini output is not valid json: %w", err)
 	}
 	return nil
+}
+
+// retryWaits は、混雑・一時的な障害のときに待つ時間（この回数だけやり直す）。
+var retryWaits = []time.Duration{time.Second, 2 * time.Second}
+
+// transient は、待てば直る見込みのある応答か。
+func transient(status int) bool {
+	return status == http.StatusTooManyRequests || status == http.StatusInternalServerError ||
+		status == http.StatusServiceUnavailable || status == http.StatusGatewayTimeout
 }

@@ -53,6 +53,7 @@ func (m *memNegs) RedoUsed(context.Context, uint64) (bool, bool, error) {
 type scriptAgents struct {
 	buyer, seller []domain.Move
 	errs          int
+	busy          bool // errs の失敗を「AI が混んでいる」にする
 	seen          []domain.BuyerView
 }
 
@@ -60,6 +61,9 @@ func (s *scriptAgents) BuyerMove(_ context.Context, v domain.BuyerView) (domain.
 	s.seen = append(s.seen, v)
 	if s.errs > 0 {
 		s.errs--
+		if s.busy {
+			return domain.Move{}, "", domain.ErrAIBusy
+		}
 		return domain.Move{}, "", errors.New("gemini down")
 	}
 	mv := s.buyer[0]
@@ -121,6 +125,19 @@ func TestTurn_FailsAfterRepeatedAIError(t *testing.T) {
 	}
 	if negs.failed == "" {
 		t.Error("should fail after two AI errors")
+	}
+}
+
+func TestTurn_AIBusyPostponesInsteadOfFailing(t *testing.T) {
+	uc, negs := setupNeg(&scriptAgents{errs: 1, busy: true, buyer: []domain.Move{{Action: domain.ActOffer, Price: 4500, Message: okMsg}}})
+	if err := uc.Turn(context.Background(), 9); !errors.Is(err, domain.ErrAIBusy) {
+		t.Fatalf("err = %v", err)
+	}
+	if negs.failed != "" || negs.n.Status != domain.NegRunning {
+		t.Fatalf("busy AI must not fail the negotiation: %q", negs.failed)
+	}
+	if err := uc.Turn(context.Background(), 9); err != nil || len(negs.recorded) != 1 {
+		t.Errorf("retry = %v %+v", err, negs.recorded)
 	}
 }
 

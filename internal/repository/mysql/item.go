@@ -247,6 +247,11 @@ func (r *ItemRepository) Update(ctx context.Context, id uint64, version uint32, 
 				return err
 			}
 		}
+		if ch.AffectsMatching() && !ch.OnlyAcceptOffers() {
+			if err := forgetJudgements(ctx, tx, "item_id", id); err != nil {
+				return err
+			}
+		}
 		if rematch {
 			return enqueueJob(ctx, tx, "match_item", id)
 		}

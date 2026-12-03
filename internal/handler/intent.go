@@ -123,6 +123,7 @@ func (h *intentHandler) update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
+		Text             *string         `json:"text"`
 		Conditions       *conditionsBody `json:"conditions"`
 		MaxPrice         *int64          `json:"max_price"`
 		NegotiationStyle *string         `json:"negotiation_style"`
@@ -132,7 +133,7 @@ func (h *intentHandler) update(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	in := usecase.UpdateIntentInput{MaxPrice: req.MaxPrice, Paused: req.Paused}
+	in := usecase.UpdateIntentInput{Text: req.Text, MaxPrice: req.MaxPrice, Paused: req.Paused}
 	if req.Conditions != nil {
 		c := req.Conditions.toDomain()
 		in.Conditions = &c

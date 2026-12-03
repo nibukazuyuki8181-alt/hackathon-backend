@@ -168,3 +168,6 @@ func findCategory(categories []Category, name string) (Category, bool) {
 	}
 	return Category{}, false
 }
+
+// ErrAIBusy は、AI が一時的に使えない（混雑・一時的な障害）とき。少し待ってやり直せばよい。
+var ErrAIBusy = errorString("ai busy")

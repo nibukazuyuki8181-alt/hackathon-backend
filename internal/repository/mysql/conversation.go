@@ -19,20 +19,22 @@ func NewConversationRepository(db *sql.DB) *ConversationRepository {
 	return &ConversationRepository{db: db}
 }
 
-const convSelect = `SELECT c.id, c.order_id, c.buyer_id, c.seller_id, i.name,
+const convSelect = `SELECT c.id, c.negotiation_id, n.status, c.order_id, c.buyer_id, c.seller_id, i.name,
 	COALESCE((SELECT object_name FROM item_images im WHERE im.item_id = i.id ORDER BY sort_order LIMIT 1), ''),
 	lm.id, lm.sender_id, lm.body, lm.created_at
 	FROM conversations c
-	JOIN orders o ON o.id = c.order_id
-	JOIN items i ON i.id = o.item_id
+	JOIN negotiations n ON n.id = c.negotiation_id
+	JOIN items i ON i.id = n.item_id
 	LEFT JOIN messages lm ON lm.id = (SELECT MAX(id) FROM messages WHERE conversation_id = c.id)`
 
 func scanConversation(row interface{ Scan(...any) error }) (domain.Conversation, error) {
 	var c domain.Conversation
-	var mid, sender sql.NullInt64
+	var mid, sender, order sql.NullInt64
 	var body sql.NullString
 	var at sql.NullTime
-	err := row.Scan(&c.ID, &c.OrderID, &c.BuyerID, &c.SellerID, &c.ItemName, &c.ItemImage, &mid, &sender, &body, &at)
+	var status string
+	err := row.Scan(&c.ID, &c.NegotiationID, &status, &order, &c.BuyerID, &c.SellerID, &c.ItemName, &c.ItemImage, &mid, &sender, &body, &at)
+	c.NegotiationStatus, c.OrderID = domain.NegotiationStatus(status), uint64(order.Int64)
 	if mid.Valid {
 		c.Last = &domain.Message{ID: uint64(mid.Int64), ConversationID: c.ID, SenderID: uint64(sender.Int64), Body: body.String, CreatedAt: at.Time}
 	}

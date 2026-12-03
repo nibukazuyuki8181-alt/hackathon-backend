@@ -70,3 +70,23 @@ func notifyBoth(ctx context.Context, tx *sql.Tx, negID uint64, typ string) error
 	}
 	return notify(ctx, tx, seller, typ, negID)
 }
+
+// openConversation は、金額がまとまった交渉の会話を作る（すでにあれば何もしない）。
+func openConversation(ctx context.Context, tx *sql.Tx, negID uint64) error {
+	if _, err := tx.ExecContext(ctx, `INSERT INTO conversations (negotiation_id, buyer_id, seller_id)
+		SELECT id, buyer_id, seller_id FROM negotiations WHERE id = ?
+		ON DUPLICATE KEY UPDATE negotiation_id = negotiation_id`, negID); err != nil {
+		return fmt.Errorf("open conversation: %w", err)
+	}
+	return nil
+}
+
+// forgetJudgements は、交渉に進まなかった組み合わせの判定を消す。
+// 条件や金額を変えたあと、前に「不一致」だった相手とも、もう一度判定し直せるようにする。
+func forgetJudgements(ctx context.Context, tx *sql.Tx, col string, id uint64) error {
+	if _, err := tx.ExecContext(ctx, `DELETE m FROM matches m WHERE m.`+col+` = ?
+		AND NOT EXISTS (SELECT 1 FROM negotiations n WHERE n.match_id = m.id)`, id); err != nil {
+		return fmt.Errorf("forget judgements: %w", err)
+	}
+	return nil
+}

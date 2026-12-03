@@ -505,14 +505,19 @@ func TestRedoAndConversation(t *testing.T) {
 	if err := r.Redo(ctx, negID, domain.SideSeller, domain.Instruction{}); !errors.Is(err, domain.ErrConflict) {
 		t.Errorf("second redo: %v", err)
 	}
+	// 金額がまとまった時点で会話ができている（取引の成立前）
+	cr := NewConversationRepository(db)
+	before, err := cr.ListByUser(ctx, sellerID)
+	if err != nil || len(before) != 1 || before[0].OrderID != 0 || before[0].NegotiationID != negID || !before[0].Open() {
+		t.Fatalf("conversation before order = %+v %v", before, err)
+	}
 	rv := NewReviewRepository(db)
 	_, _ = rv.Approve(ctx, negID, domain.SideBuyer)
 	if res, err := rv.Approve(ctx, negID, domain.SideSeller); err != nil || !res.Completed {
 		t.Fatalf("approve = %+v %v", res, err)
 	}
-	cr := NewConversationRepository(db)
 	list, err := cr.ListByUser(ctx, buyerID)
-	if err != nil || len(list) != 1 || list[0].Last != nil || list[0].ItemName != "充電器" {
+	if err != nil || len(list) != 1 || list[0].ID != before[0].ID || list[0].OrderID == 0 || list[0].Last != nil || list[0].ItemName != "充電器" {
 		t.Fatalf("conversations = %+v %v", list, err)
 	}
 	m1, _ := cr.Send(ctx, domain.Message{ConversationID: list[0].ID, SenderID: buyerID, Body: "よろしくお願いします"})
@@ -568,4 +573,42 @@ func TestNotificationsAlongTheFlow(t *testing.T) {
 	if n, _ := nr.Unread(ctx, buyerID); n != 0 {
 		t.Errorf("unread after read = %d", n)
 	}
+}
+
+func TestConversationClosesAndJudgementsAreForgotten(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	negID, itemID, intentID, sellerID, buyerID := agreedNegotiation(t, db, "8")
+	cr := NewConversationRepository(db)
+	if err := NewReviewRepository(db).Decline(ctx, negID); err != nil {
+		t.Fatal(err)
+	}
+	list, _ := cr.ListByUser(ctx, buyerID)
+	if len(list) != 1 || list[0].Open() || list[0].OrderID != 0 {
+		t.Fatalf("declined conversation should be read-only: %+v", list)
+	}
+
+	// 交渉に進まなかった判定（不一致）は、条件を変えると消えて、判定し直せる
+	img, _ := NewItemImageRepository(db).Create(ctx, domain.ItemImage{OwnerID: sellerID, ObjectName: "z.jpg", Kind: domain.ImageMain})
+	other, _ := NewItemRepository(db).Create(ctx, domain.Item{OwnerID: sellerID, CategoryID: 106, Name: "別の充電器", Condition: domain.ConditionGood,
+		NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true}, nil, []uint64{img.ID})
+	m := NewMatchRepository(db)
+	if _, err := m.SaveMatch(ctx, other.ID, intentID, domain.MatchJudgement{Status: domain.MatchNo, UnconfirmedKeys: []string{}}); err != nil {
+		t.Fatal(err)
+	}
+	count := func() (n int) {
+		_ = db.QueryRow(`SELECT COUNT(*) FROM matches WHERE purchase_intent_id = ?`, intentID).Scan(&n)
+		return
+	}
+	if count() != 2 {
+		t.Fatalf("matches = %d", count())
+	}
+	price := uint32(8000)
+	if err := NewIntentRepository(db).Update(ctx, intentID, domain.IntentChanges{MaxPrice: &price}, true); err != nil {
+		t.Fatal(err)
+	}
+	if count() != 1 { // 交渉した組み合わせだけ残る
+		t.Errorf("matches after change = %d", count())
+	}
+	_ = itemID
 }
