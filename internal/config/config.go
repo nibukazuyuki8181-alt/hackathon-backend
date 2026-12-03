@@ -65,6 +65,15 @@ type Config struct {
 	TickServiceAcct string        // /internal/tick を呼ぶサービスアカウント（Cloud Scheduler）
 	// DemoAutoApprove が true なら、テスト用アカウント側の承認を自動で行う（FEATURE_DEMO_AUTO_APPROVE）。
 	DemoAutoApprove bool
+
+	// メール通知（FEATURE_EMAIL）。SMTP_HOST が空なら送らずにログに出す。
+	EmailEnabled bool
+	SMTPHost     string
+	SMTPPort     string
+	SMTPUser     string
+	SMTPPassword string
+	MailFrom     string
+	AppBaseURL   string // メールに入れるアプリのURL
 }
 
 // Load は環境変数から設定値を読み込む。設定されていない値は既定値を使う。
@@ -108,6 +117,14 @@ func Load() Config {
 		TickAudience:              getEnv("TICK_AUDIENCE", ""),
 		TickServiceAcct:           getEnv("TICK_SERVICE_ACCOUNT", ""),
 		DemoAutoApprove:           getEnv("FEATURE_DEMO_AUTO_APPROVE", "true") == "true",
+
+		EmailEnabled: getEnv("FEATURE_EMAIL", "true") == "true",
+		SMTPHost:     getEnv("SMTP_HOST", ""),
+		SMTPPort:     getEnv("SMTP_PORT", "587"),
+		SMTPUser:     getEnv("SMTP_USER", ""),
+		SMTPPassword: getEnv("SMTP_PASSWORD", ""),
+		MailFrom:     getEnv("MAIL_FROM", ""),
+		AppBaseURL:   getEnv("APP_BASE_URL", "http://localhost:5173"),
 	}
 }
 

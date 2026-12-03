@@ -83,7 +83,7 @@ func (r *ReviewRepository) Approve(ctx context.Context, negID uint64, side domai
 			return err
 		}
 		res = domain.ApproveResult{Completed: true, OrderID: uint64(orderID)}
-		return nil
+		return notifyBoth(ctx, tx, negID, string(domain.NotifyCompleted))
 	})
 	return res, err
 }
@@ -107,6 +107,13 @@ func (r *ReviewRepository) endAgreed(ctx context.Context, negID uint64, status s
 			return err
 		}
 		ok = true
+		typ := domain.NotifyDeclined
+		if status == string(domain.NegExpired) {
+			typ = domain.NotifyExpired
+		}
+		if err := notifyBoth(ctx, tx, negID, string(typ)); err != nil {
+			return err
+		}
 		return release(ctx, tx, negID)
 	})
 	return ok, err
@@ -171,14 +178,20 @@ func (r *ReviewRepository) ListOrders(ctx context.Context, userID uint64) ([]dom
 	return out, rows.Err()
 }
 
-// Ship は「発送した」にする。
+// Ship は「発送した」にして、購入者に知らせる。
 func (r *ReviewRepository) Ship(ctx context.Context, orderID, sellerID uint64) error {
-	res, err := r.db.ExecContext(ctx, `UPDATE orders SET status = 'shipped', shipped_at = UTC_TIMESTAMP(3) WHERE id = ? AND seller_id = ? AND status = 'awaiting_shipment'`, orderID, sellerID)
-	if err != nil {
-		return err
-	}
-	if n, _ := res.RowsAffected(); n != 1 {
-		return domain.ErrConflict
-	}
-	return nil
+	return inTx(ctx, r.db, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `UPDATE orders SET status = 'shipped', shipped_at = UTC_TIMESTAMP(3) WHERE id = ? AND seller_id = ? AND status = 'awaiting_shipment'`, orderID, sellerID)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n != 1 {
+			return domain.ErrConflict
+		}
+		var buyer uint64
+		if err := tx.QueryRowContext(ctx, `SELECT buyer_id FROM orders WHERE id = ?`, orderID).Scan(&buyer); err != nil {
+			return err
+		}
+		return notify(ctx, tx, buyer, string(domain.NotifyShipped), orderID)
+	})
 }
