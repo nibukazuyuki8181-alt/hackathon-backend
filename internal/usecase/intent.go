@@ -1,0 +1,190 @@
+package usecase
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"strings"
+	"time"
+
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
+)
+
+// IntentUsecase は探しもの（X1）。欲しいものの文章を条件に直して登録する。
+type IntentUsecase struct {
+	intents    domain.IntentRepository
+	categories domain.CategoryRepository
+	ai         domain.AIClient
+	dailyLimit int
+	now        func() time.Time
+}
+
+// NewIntentUsecase を作る。
+func NewIntentUsecase(intents domain.IntentRepository, categories domain.CategoryRepository, ai domain.AIClient, dailyLimit int, now func() time.Time) *IntentUsecase {
+	return &IntentUsecase{intents: intents, categories: categories, ai: ai, dailyLimit: dailyLimit, now: now}
+}
+
+var (
+	errIntentNotFound = domain.NewError(domain.KindNotFound, "not_found", "探しものが見つかりません")
+	errIntentText     = domain.NewError(domain.KindBadRequest, "invalid_text", "欲しいものを1000文字以内で書いてください")
+	errParseFailed    = domain.NewError(domain.KindUnavailable, "parse_failed", "文章を条件にできませんでした。少し言い換えて、もう一度お試しください")
+)
+
+// Parse は、欲しいものの文章を条件に直す（登録はしない）。
+func (u *IntentUsecase) Parse(ctx context.Context, user domain.User, text string) (domain.ParsedIntent, error) {
+	if !domain.ValidIntentText(text) {
+		return domain.ParsedIntent{}, errIntentText
+	}
+	cats, err := u.categories.List(ctx)
+	if err != nil {
+		return domain.ParsedIntent{}, err
+	}
+	raw, err := u.ai.ParseIntent(ctx, domain.ParseIntentInput{Text: text, Categories: cats})
+	if err != nil {
+		slog.ErrorContext(ctx, "parse intent failed", "user_id", user.ID, "error", err)
+		return domain.ParsedIntent{}, errParseFailed
+	}
+	return domain.NormalizeIntent(raw, cats), nil
+}
+
+func (u *IntentUsecase) category(ctx context.Context, id uint32) (domain.Category, error) {
+	cats, err := u.categories.List(ctx)
+	if err != nil {
+		return domain.Category{}, err
+	}
+	for _, c := range cats {
+		if c.ID == id {
+			return c, nil
+		}
+	}
+	return domain.Category{}, badRequest("invalid_category", "カテゴリを選んでください")
+}
+
+// CreateIntentInput は探しものの登録の入力。条件は Parse の結果を本人が確認・修正したもの。
+type CreateIntentInput struct {
+	Text             string
+	Conditions       domain.IntentConditions
+	MaxPrice         int64
+	NegotiationStyle domain.NegotiationStyle
+}
+
+// Create は探しものを登録し、マッチングの job を積む。
+func (u *IntentUsecase) Create(ctx context.Context, user domain.User, in CreateIntentInput) (domain.Intent, error) {
+	if !domain.ValidIntentText(in.Text) {
+		return domain.Intent{}, errIntentText
+	}
+	price, err := validatePrice(in.MaxPrice)
+	if err != nil {
+		return domain.Intent{}, badRequest("price_out_of_range", "「これ以下なら買う」は300円から9,999,999円の間で入力してください")
+	}
+	style := in.NegotiationStyle
+	if style == "" {
+		style = domain.StyleBalanced
+	}
+	if !style.Valid() {
+		return domain.Intent{}, badRequest("invalid_style", "交渉の進め方を選んでください")
+	}
+	cat, err := u.category(ctx, in.Conditions.CategoryID)
+	if err != nil {
+		return domain.Intent{}, err
+	}
+	if u.dailyLimit > 0 {
+		n, err := u.intents.CountCreatedSince(ctx, user.ID, u.now().Add(-24*time.Hour))
+		if err != nil {
+			return domain.Intent{}, err
+		}
+		if n >= u.dailyLimit {
+			return domain.Intent{}, domain.NewError(domain.KindConflict, "daily_limit", "1日に登録できる数の上限に達しました。明日もう一度お試しください")
+		}
+	}
+	created, err := u.intents.Create(ctx, domain.Intent{
+		UserID: user.ID, OriginalText: strings.TrimSpace(in.Text), Conditions: domain.NormalizeConditions(cat, in.Conditions),
+		MaxPrice: price, NegotiationStyle: style, Status: domain.IntentActive,
+	})
+	if err != nil {
+		return domain.Intent{}, err
+	}
+	return u.intents.Find(ctx, created.ID)
+}
+
+// Get は自分の探しもの。他人のものは「見つからない」と同じにする。
+func (u *IntentUsecase) Get(ctx context.Context, user domain.User, id uint64) (domain.Intent, error) {
+	it, err := u.intents.Find(ctx, id)
+	if errors.Is(err, domain.ErrNotFound) || (err == nil && (it.UserID != user.ID || it.Status == domain.IntentDeleted)) {
+		return domain.Intent{}, errIntentNotFound
+	}
+	return it, err
+}
+
+// List は自分の探しもの（削除したものは除く）。
+func (u *IntentUsecase) List(ctx context.Context, user domain.User) ([]domain.Intent, error) {
+	return u.intents.ListByUser(ctx, user.ID)
+}
+
+// UpdateIntentInput は探しものの変更。nil の項目は変えない。
+type UpdateIntentInput struct {
+	Conditions       *domain.IntentConditions
+	MaxPrice         *int64
+	NegotiationStyle *domain.NegotiationStyle
+	Paused           *bool
+}
+
+// Update は探しものを変える。交渉中は停止・再開だけ、見つかったあと（fulfilled）は変えられない。
+func (u *IntentUsecase) Update(ctx context.Context, user domain.User, id uint64, in UpdateIntentInput) (domain.Intent, error) {
+	it, err := u.Get(ctx, user, id)
+	if err != nil {
+		return domain.Intent{}, err
+	}
+	var ch domain.IntentChanges
+	if in.Conditions != nil {
+		cat, err := u.category(ctx, in.Conditions.CategoryID)
+		if err != nil {
+			return domain.Intent{}, err
+		}
+		c := domain.NormalizeConditions(cat, *in.Conditions)
+		ch.Conditions = &c
+	}
+	if in.MaxPrice != nil {
+		p, err := validatePrice(*in.MaxPrice)
+		if err != nil {
+			return domain.Intent{}, badRequest("price_out_of_range", "「これ以下なら買う」は300円から9,999,999円の間で入力してください")
+		}
+		ch.MaxPrice = &p
+	}
+	if in.NegotiationStyle != nil {
+		if !in.NegotiationStyle.Valid() {
+			return domain.Intent{}, badRequest("invalid_style", "交渉の進め方を選んでください")
+		}
+		ch.NegotiationStyle = in.NegotiationStyle
+	}
+	ch.Paused = in.Paused
+
+	touches := ch.Conditions != nil || ch.MaxPrice != nil || ch.NegotiationStyle != nil
+	switch it.Status {
+	case domain.IntentActive, domain.IntentPaused:
+	case domain.IntentNegotiating:
+		if touches {
+			return domain.Intent{}, domain.NewError(domain.KindConflict, "negotiating", "交渉中は変更できません。交渉が終わってから変更してください")
+		}
+	default:
+		return domain.Intent{}, domain.NewError(domain.KindConflict, "fulfilled", "見つかった探しものは変更できません")
+	}
+	resumed := ch.Paused != nil && !*ch.Paused && it.Status == domain.IntentPaused
+	rematch := (it.Status == domain.IntentActive && touches) || resumed
+	if err := u.intents.Update(ctx, id, ch, rematch); err != nil {
+		return domain.Intent{}, err
+	}
+	return u.intents.Find(ctx, id)
+}
+
+// Delete は探しものを削除する。交渉中なら交渉を取り消す。
+func (u *IntentUsecase) Delete(ctx context.Context, user domain.User, id uint64) error {
+	it, err := u.Get(ctx, user, id)
+	if err != nil {
+		return err
+	}
+	if it.Status == domain.IntentFulfilled {
+		return domain.NewError(domain.KindConflict, "fulfilled", "見つかった探しものは削除できません")
+	}
+	return u.intents.Delete(ctx, id)
+}

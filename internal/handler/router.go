@@ -17,6 +17,7 @@ type Deps struct {
 	Images         *usecase.ImageUsecase
 	Analyze        *usecase.AnalyzeUsecase
 	Items          *usecase.ItemUsecase
+	Intents        *usecase.IntentUsecase
 	// Storage は、写真の署名付きURLを作るのに使う。
 	Storage domain.ImageStorage
 	// LocalImagesDir は、ローカル開発で写真をディスクから配るときのフォルダ。本番では空。
@@ -48,6 +49,15 @@ func NewRouter(d Deps) http.Handler {
 			mux.Handle("GET /items/{id}", user(own.get))
 			mux.Handle("PATCH /items/{id}", user(own.update))
 			mux.Handle("DELETE /items/{id}", user(own.delete))
+		}
+		if d.Intents != nil {
+			ih := &intentHandler{intents: d.Intents}
+			mux.Handle("POST /intents/parse", user(ih.parse))
+			mux.Handle("POST /intents", user(ih.create))
+			mux.Handle("GET /me/intents", user(ih.list))
+			mux.Handle("GET /intents/{id}", user(ih.get))
+			mux.Handle("PATCH /intents/{id}", user(ih.update))
+			mux.Handle("DELETE /intents/{id}", user(ih.delete))
 		}
 	}
 	if d.LocalImagesDir != "" {

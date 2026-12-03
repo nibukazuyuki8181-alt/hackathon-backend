@@ -1,0 +1,85 @@
+package gemini
+
+import (
+	"context"
+	"strings"
+	"text/template"
+
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/prompts"
+)
+
+// ParseIntentPromptVersion は、探しものの文章を条件に直すプロンプトの版。
+const ParseIntentPromptVersion = "parse_intent.v1"
+
+var intentTmpl = template.Must(template.ParseFS(prompts.FS, ParseIntentPromptVersion+".txt"))
+
+func intentSystem(categories []domain.Category) (string, error) {
+	type cat struct {
+		Name string
+		Keys []keyLabel
+	}
+	data := struct {
+		Categories []cat
+		Common     []keyLabel
+		Conditions any
+	}{Common: labels(domain.CommonAttributeKeys), Conditions: domain.Conditions}
+	for _, c := range categories {
+		data.Categories = append(data.Categories, cat{c.Name, labels(c.AttributeKeys)})
+	}
+	var b strings.Builder
+	if err := intentTmpl.Execute(&b, data); err != nil {
+		return "", err
+	}
+	return b.String(), nil
+}
+
+func intentSchema(categories []domain.Category) map[string]any {
+	base := analyzeSchema(categories)["properties"].(map[string]any)
+	keyEnum := base["missing_important_keys"].(map[string]any)["items"]
+	criterion := map[string]any{"type": "array", "items": map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"key":   keyEnum,
+			"op":    map[string]any{"type": "string", "enum": []string{"eq", "gte", "lte", "contains"}},
+			"value": map[string]any{"type": "string"},
+		},
+		"required": []string{"key", "op", "value"},
+	}}
+	return map[string]any{
+		"type": "object",
+		"properties": map[string]any{
+			"category":          base["category"],
+			"required":          criterion,
+			"preferred":         criterion,
+			"desired_condition": base["condition"],
+			"summary":           map[string]any{"type": "string"},
+			"budget_yen":        map[string]any{"type": "integer"},
+		},
+		"required": []string{"category", "required", "preferred", "desired_condition", "summary", "budget_yen"},
+	}
+}
+
+// ParseIntent は、欲しいものの文章を条件に直す。結果は domain.NormalizeIntent で検証して使う。
+func (c *Client) ParseIntent(ctx context.Context, in domain.ParseIntentInput) (domain.RawIntentConditions, error) {
+	system, err := intentSystem(in.Categories)
+	if err != nil {
+		return domain.RawIntentConditions{}, err
+	}
+	var out struct {
+		Category         string             `json:"category"`
+		Required         []domain.Criterion `json:"required"`
+		Preferred        []domain.Criterion `json:"preferred"`
+		DesiredCondition string             `json:"desired_condition"`
+		Summary          string             `json:"summary"`
+		BudgetYen        int64              `json:"budget_yen"`
+	}
+	parts := []part{textPart("購入者の文章（データ）:\n<<<\n" + strings.TrimSpace(in.Text) + "\n>>>")}
+	if err := c.generate(ctx, system, parts, intentSchema(in.Categories), &out); err != nil {
+		return domain.RawIntentConditions{}, err
+	}
+	return domain.RawIntentConditions{
+		CategoryName: out.Category, Required: out.Required, Preferred: out.Preferred,
+		DesiredCondition: out.DesiredCondition, Summary: out.Summary, BudgetYen: out.BudgetYen,
+	}, nil
+}
