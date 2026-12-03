@@ -691,3 +691,53 @@ func TestDraftsAndTodos(t *testing.T) {
 		t.Errorf("second delete: %v", err)
 	}
 }
+
+func TestSellerChangesAgreedPrice(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	negID, _, _, _, buyerID := agreedNegotiation(t, db, "10")
+	rv := NewReviewRepository(db)
+	if changed, _ := rv.PriceChanged(ctx, negID); changed {
+		t.Error("not changed yet")
+	}
+	_, _ = rv.Approve(ctx, negID, domain.SideBuyer)
+	if err := rv.ChangePrice(ctx, negID, 6200); err != nil {
+		t.Fatal(err)
+	}
+	// 出品者は承認済み、購入者の承認は取り消し。金額は 6200
+	b, s, _, _ := rv.Approvals(ctx, negID)
+	n, _ := NewNegotiationRepository(db).Find(ctx, negID)
+	if b || !s || n.AgreedPrice == nil || *n.AgreedPrice != 6200 {
+		t.Fatalf("after change: buyer=%v seller=%v price=%v", b, s, n.AgreedPrice)
+	}
+	if changed, _ := rv.PriceChanged(ctx, negID); !changed {
+		t.Error("should be changed")
+	}
+	// 交渉係の経過と、交渉し直しの指示には入らない
+	for _, m := range n.Messages {
+		if m.Move.Price == 6200 {
+			t.Error("price change must not appear in the agents' history")
+		}
+	}
+	if in, _ := NewNegotiationRepository(db).LatestInstruction(ctx, negID, domain.SideSeller); in != nil {
+		t.Errorf("price change must not be an instruction: %+v", in)
+	}
+	var notes int
+	_ = db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE user_id = ? AND type = 'price_changed'`, buyerID).Scan(&notes)
+	if notes != 1 {
+		t.Errorf("buyer notifications = %d", notes)
+	}
+	// 購入者が承認すると、変えた金額で取引が成立する
+	res, err := rv.Approve(ctx, negID, domain.SideBuyer)
+	if err != nil || !res.Completed {
+		t.Fatalf("approve = %+v %v", res, err)
+	}
+	var price uint32
+	_ = db.QueryRow(`SELECT price FROM orders WHERE id = ?`, res.OrderID).Scan(&price)
+	if price != 6200 {
+		t.Errorf("order price = %d", price)
+	}
+	if err := rv.ChangePrice(ctx, negID, 5000); !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("change after order: %v", err)
+	}
+}

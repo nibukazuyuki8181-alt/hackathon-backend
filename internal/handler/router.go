@@ -70,6 +70,7 @@ func NewRouter(d Deps) http.Handler {
 			mux.Handle("POST /negotiations/{id}/approve", user(nh.approve))
 			mux.Handle("POST /negotiations/{id}/decline", user(nh.decline))
 			mux.Handle("POST /negotiations/{id}/redo", user(nh.redo))
+			mux.Handle("POST /negotiations/{id}/price", user(nh.changePrice))
 			mux.Handle("GET /me/orders", user(nh.orders))
 			mux.Handle("POST /orders/{id}/ship", user(nh.ship))
 			mux.Handle("POST /orders/{id}/rating", user(nh.rate))
