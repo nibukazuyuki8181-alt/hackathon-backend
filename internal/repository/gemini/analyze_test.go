@@ -32,3 +32,18 @@ func TestIntentPromptAndSchema(t *testing.T) {
 		}
 	}
 }
+
+func TestNegotiationPrompts(t *testing.T) {
+	common, err := render(commonTmpl, map[string]any{"Actions": "x"})
+	if err != nil || !strings.Contains(common, "限界") || !strings.Contains(common, "本人が確かめて") {
+		t.Fatalf("common: %v", err)
+	}
+	s, err := render(sellerTmpl, map[string]any{"Floor": "下限なし", "Style": styleText[domain.StyleFirm], "Notes": "", "Common": common})
+	if err != nil || !strings.Contains(s, "下限なし") || !strings.Contains(s, "粘ってよい") {
+		t.Fatalf("seller: %v", err)
+	}
+	h := historyText([]domain.NegotiationMessage{{Side: domain.SideBuyer, Move: domain.Move{Action: domain.ActOffer, Price: 4500, Message: "はじめまして", Reason: "秘密の理由"}}})
+	if strings.Contains(h, "秘密の理由") || !strings.Contains(h, "4500円") {
+		t.Errorf("history leaks reason or misses price: %s", h)
+	}
+}
