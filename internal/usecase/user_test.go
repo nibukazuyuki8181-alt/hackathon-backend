@@ -32,10 +32,10 @@ func (f *fakeUsers) Create(_ context.Context, u domain.User) (domain.User, error
 	return u, nil
 }
 
-func (f *fakeUsers) MarkDemo(_ context.Context, id uint64) error {
+func (f *fakeUsers) SetDemo(_ context.Context, id uint64, demo bool) error {
 	for k, u := range f.byUID {
 		if u.ID == id {
-			u.IsDemo = true
+			u.IsDemo = demo
 			f.byUID[k] = u
 		}
 	}

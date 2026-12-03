@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
@@ -15,10 +16,17 @@ import (
 var demoSeedJSON []byte
 
 type seedData struct {
-	SellerEmail string       `json:"seller_email"`
-	BuyerEmail  string       `json:"buyer_email"`
-	Items       []seedItem   `json:"items"`
-	Intents     []seedIntent `json:"intents"`
+	Seller  seedUser     `json:"seller"`
+	Buyer   seedUser     `json:"buyer"`
+	Items   []seedItem   `json:"items"`
+	Intents []seedIntent `json:"intents"`
+}
+
+// seedUser は相手役のアカウント。Firebase には作らないので、誰もこのアカウントでログインできない。
+type seedUser struct {
+	Email       string `json:"email"`
+	DisplayName string `json:"display_name"`
+	Bio         string `json:"bio"`
 }
 
 type seedItem struct {
@@ -42,9 +50,12 @@ type seedIntent struct {
 	Preferred []domain.Criterion `json:"preferred"`
 }
 
-// SeedUsers は、メールアドレスで利用者を探す（テスト用アカウントを見つけるため）。
+// SeedUsers は、相手役のアカウントを探し・作る。
 type SeedUsers interface {
 	FindByEmail(ctx context.Context, email string) (domain.User, error)
+	Create(ctx context.Context, u domain.User) (domain.User, error)
+	SetDemo(ctx context.Context, id uint64, demo bool) error
+	UpdateProfile(ctx context.Context, id uint64, displayName, bio, avatarName *string) error
 }
 
 // SeedUsecase は、テスト用アカウントの出品・探しものを入れ直す。
@@ -73,15 +84,15 @@ type SeedResult struct {
 	Intents        int `json:"intents"`
 }
 
-// Reset は、テスト用の売り手・買い手の、売れていない出品と探しものを取り下げ（進行中の交渉は取り消す）、
-// 用意したデータを入れ直す。テスト用アカウントでなければ何もしない。
+// Reset は、相手役の売り手・買い手（テスト用アカウント。なければ作る）の、売れていない出品と探しものを
+// 取り下げ（進行中の交渉は取り消す）、用意したデータを入れ直す。
 func (u *SeedUsecase) Reset(ctx context.Context) (SeedResult, error) {
 	var res SeedResult
-	seller, err := u.demoUser(ctx, u.data.SellerEmail)
+	seller, err := u.partner(ctx, u.data.Seller)
 	if err != nil {
 		return res, err
 	}
-	buyer, err := u.demoUser(ctx, u.data.BuyerEmail)
+	buyer, err := u.partner(ctx, u.data.Buyer)
 	if err != nil {
 		return res, err
 	}
@@ -173,18 +184,25 @@ func (u *SeedUsecase) Reset(ctx context.Context) (SeedResult, error) {
 	return res, nil
 }
 
-var errSeedUserMissing = domain.NewError(domain.KindConflict, "demo_user_missing", "テスト用アカウントで一度ログインしてください")
-
-func (u *SeedUsecase) demoUser(ctx context.Context, email string) (domain.User, error) {
-	usr, err := u.users.FindByEmail(ctx, email)
+// partner は相手役のアカウントを返す。なければ作り、テスト用の印と表示名・ひとことをそろえる。
+func (u *SeedUsecase) partner(ctx context.Context, p seedUser) (domain.User, error) {
+	usr, err := u.users.FindByEmail(ctx, p.Email)
+	if errors.Is(err, domain.ErrNotFound) {
+		usr, err = u.users.Create(ctx, domain.User{
+			FirebaseUID: "seed:" + p.Email, Email: p.Email, DisplayName: p.DisplayName, Role: domain.RoleUser, IsDemo: true,
+		})
+	}
 	if err != nil {
-		if err == domain.ErrNotFound {
-			return domain.User{}, errSeedUserMissing
-		}
 		return domain.User{}, err
 	}
 	if !usr.IsDemo {
-		return domain.User{}, errSeedUserMissing
+		if err := u.users.SetDemo(ctx, usr.ID, true); err != nil {
+			return domain.User{}, err
+		}
+	}
+	name, bio := p.DisplayName, p.Bio
+	if err := u.users.UpdateProfile(ctx, usr.ID, &name, &bio, nil); err != nil {
+		return domain.User{}, err
 	}
 	return usr, nil
 }

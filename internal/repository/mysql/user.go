@@ -75,9 +75,9 @@ func (r *UserRepository) FindByEmail(ctx context.Context, email string) (domain.
 	return u, nil
 }
 
-// MarkDemo はテスト用アカウントの印を付ける。
-func (r *UserRepository) MarkDemo(ctx context.Context, id uint64) error {
-	if _, err := r.db.ExecContext(ctx, `UPDATE users SET is_demo = TRUE WHERE id = ?`, id); err != nil {
+// SetDemo はテスト用アカウントの印を付ける・外す。
+func (r *UserRepository) SetDemo(ctx context.Context, id uint64, demo bool) error {
+	if _, err := r.db.ExecContext(ctx, `UPDATE users SET is_demo = ? WHERE id = ?`, demo, id); err != nil {
 		return fmt.Errorf("mark demo: %w", err)
 	}
 	return nil
