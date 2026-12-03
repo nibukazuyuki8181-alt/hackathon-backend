@@ -612,3 +612,52 @@ func TestConversationClosesAndJudgementsAreForgotten(t *testing.T) {
 	}
 	_ = itemID
 }
+
+func TestDraftsAndTodos(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	negID, _, _, sellerID, buyerID := agreedNegotiation(t, db, "9")
+	r := NewDraftRepository(db)
+	d, err := r.Create(ctx, sellerID, []byte(`{"name":"充電器","photos":[{"image_id":5,"kind":"main"}]}`))
+	if err != nil || d.Fields().Name != "充電器" || len(d.ImageIDs()) != 1 {
+		t.Fatalf("create = %+v %v", d, err)
+	}
+	if _, err := r.Find(ctx, d.ID, buyerID); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("other user's draft: %v", err)
+	}
+	if _, err := r.Update(ctx, d.ID, buyerID, []byte(`{}`)); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("other user's update: %v", err)
+	}
+	if d2, err := r.Update(ctx, d.ID, sellerID, []byte(`{"name":"65W 充電器"}`)); err != nil || d2.Fields().Name != "65W 充電器" {
+		t.Errorf("update = %+v %v", d2, err)
+	}
+
+	// 売り手: 承認待ち（交渉）と下書き。買い手: 承認待ちだけ
+	todos, err := r.Todos(ctx, sellerID)
+	kinds := map[domain.TodoKind]uint64{}
+	for _, x := range todos {
+		kinds[x.Kind] = x.RefID
+	}
+	if err != nil || len(todos) != 2 || kinds[domain.TodoApprove] != negID || kinds[domain.TodoDraft] != d.ID {
+		t.Fatalf("seller todos = %+v %v", todos, err)
+	}
+	if bt, _ := r.Todos(ctx, buyerID); len(bt) != 1 || bt[0].Kind != domain.TodoApprove || bt[0].Deadline == nil {
+		t.Errorf("buyer todos = %+v", bt)
+	}
+	// 両方が承認すると、売り手のやることは「発送」になる
+	rv := NewReviewRepository(db)
+	_, _ = rv.Approve(ctx, negID, domain.SideBuyer)
+	if bt, _ := r.Todos(ctx, buyerID); len(bt) != 0 {
+		t.Errorf("buyer after approve = %+v", bt)
+	}
+	_, _ = rv.Approve(ctx, negID, domain.SideSeller)
+	if st, _ := r.Todos(ctx, sellerID); len(st) != 2 || st[0].Kind != domain.TodoShip && st[1].Kind != domain.TodoShip {
+		t.Errorf("seller after order = %+v", st)
+	}
+	if err := r.Delete(ctx, d.ID, sellerID); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Delete(ctx, d.ID, sellerID); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("second delete: %v", err)
+	}
+}
