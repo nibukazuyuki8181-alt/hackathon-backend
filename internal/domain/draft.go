@@ -3,6 +3,7 @@ package domain
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"time"
 )
 
@@ -26,7 +27,7 @@ type Draft struct {
 type DraftFields struct {
 	Name   string `json:"name"`
 	Photos []struct {
-		ImageID uint64 `json:"image_id"`
+		ImageID string `json:"image_id"` // API の写真の ID は文字列（POST /items/images の image_id）
 	} `json:"photos"`
 }
 
@@ -41,8 +42,8 @@ func (d Draft) Fields() DraftFields {
 func (d Draft) ImageIDs() []uint64 {
 	var ids []uint64
 	for _, p := range d.Fields().Photos {
-		if p.ImageID != 0 {
-			ids = append(ids, p.ImageID)
+		if id, err := strconv.ParseUint(p.ImageID, 10, 64); err == nil && id != 0 {
+			ids = append(ids, id)
 		}
 	}
 	return ids
