@@ -40,7 +40,7 @@ func (f *memUsers) Create(_ context.Context, u domain.User) (domain.User, error)
 	return u, nil
 }
 
-func (f *memUsers) MarkDemo(context.Context, uint64) error { return nil }
+func (f *memUsers) SetDemo(context.Context, uint64, bool) error { return nil }
 func (f *memUsers) FindByID(context.Context, uint64) (domain.User, error) {
 	return domain.User{}, domain.ErrNotFound
 }

@@ -1,6 +1,6 @@
 {
-  "seller_email": "demo-seller@wanted.example",
-  "buyer_email": "demo-buyer@wanted.example",
+  "seller": {"email": "partner-seller@wanted.example", "display_name": "テスト用の売り手", "bio": "デモ用の相手役です。取引内容の確認は自動で行います。"},
+  "buyer": {"email": "partner-buyer@wanted.example", "display_name": "テスト用の買い手", "bio": "デモ用の相手役です。取引内容の確認は自動で行います。"},
   "items": [
     {"category": "充電器・モバイルバッテリー", "name": "Anker Nano II 65W", "condition": "good", "description": "半年ほど使いました。ケーブルは付きません。", "min_price": 3500, "style": "balanced",
      "attributes": {"brand": "Anker", "model": "Nano II 65W", "max_output_w": "65", "ports": "USB-C×1", "damage": "目立った傷なし", "accessories": "なし"}},

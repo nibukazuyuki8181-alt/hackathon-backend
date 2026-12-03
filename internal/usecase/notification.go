@@ -66,7 +66,8 @@ func (u *NotificationUsecase) SendEmail(ctx context.Context, notificationID uint
 	if err != nil {
 		return err
 	}
-	if user.IsDemo || user.Email == "" {
+	// テスト用アカウントと、実在しない例示用のアドレス（〜.example）には送らない
+	if user.IsDemo || user.Email == "" || strings.HasSuffix(strings.ToLower(user.Email), ".example") {
 		return nil
 	}
 	if err := u.mailer.Send(ctx, user.Email, domain.MailFor(n.Type, u.baseURL+LinkFor(n))); err != nil {
