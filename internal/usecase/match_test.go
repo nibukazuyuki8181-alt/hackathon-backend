@@ -16,10 +16,10 @@ type memMatches struct {
 	running int
 }
 
-func (m *memMatches) CandidateIntents(context.Context, domain.Item, int) ([]domain.Intent, error) {
+func (m *memMatches) CandidateIntents(context.Context, domain.Item, []uint32, int) ([]domain.Intent, error) {
 	return m.intents, nil
 }
-func (m *memMatches) CandidateItems(context.Context, domain.Intent, int) ([]domain.ItemDetail, error) {
+func (m *memMatches) CandidateItems(context.Context, domain.Intent, []uint32, int) ([]domain.ItemDetail, error) {
 	return nil, nil
 }
 func (m *memMatches) SaveMatch(_ context.Context, _, intentID uint64, j domain.MatchJudgement) (uint64, error) {

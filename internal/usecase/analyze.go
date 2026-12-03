@@ -59,6 +59,7 @@ func (u *AnalyzeUsecase) Analyze(ctx context.Context, user domain.User, imageIDs
 		return domain.AnalyzeResult{}, err
 	}
 
+	cats = domain.Leaves(cats) // 出品で選べるのは子のない分類だけ
 	in := domain.AnalyzeInput{Description: description, Categories: cats}
 	for _, img := range pickForAnalyze(imgs, MaxAnalyzeImages) {
 		data, err := u.storage.Get(ctx, img.ObjectName)
