@@ -204,7 +204,7 @@ INDEX (item_id, status)、INDEX (buyer_id, status)、INDEX (seller_id, status)�
 
 | テーブル | 列 | 備考 |
 | --- | --- | --- |
-| conversations | id, order_id（UNIQUE, FK orders）, buyer_id, seller_id, created_at | 取引が成立した2人の会話 |
+| conversations | id, negotiation_id（UNIQUE, FK negotiations）, order_id（NULL可, FK orders）, buyer_id, seller_id, created_at | 金額がまとまった2人の会話（交渉ごとに1つ。000008 で変更）。金額がまとまった時点で作り、取引が成立したら order_id を入れる。まとまらずに終わった交渉（見送り・期限切れ・取消・不成立）の会話は読むだけ |
 | messages | id, conversation_id（FK）, sender_id（FK users）, body VARCHAR(1000), created_at | INDEX (conversation_id, created_at) |
 
 ### notifications

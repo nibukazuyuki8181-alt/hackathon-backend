@@ -404,7 +404,7 @@ paths:
   /conversations:
     get:
       tags: [M4 DM]
-      summary: メッセージ一覧
+      summary: メッセージ一覧（金額がまとまった取引ごと）
       responses:
         "200":
           description: OK
@@ -788,12 +788,12 @@ components:
       type: object
       properties:
         id: { type: integer }
-        order_id: { type: integer }
-        counterpart_name: { type: string }
-        item_name: { type: string }
-        image_url: { type: string }
-        last_message: { type: [string, "null"] }
-        updated_at: { type: string, format: date-time }
+        negotiation_id: { type: integer }
+        stage: { type: string, enum: [reviewing, ordered, closed], description: "reviewing: 金額がまとまり確認待ち（交渉し直し中も含む）/ ordered: 取引が成立 / closed: まとまらずに終わった（読むだけ。送ると 409）" }
+        role: { type: string, enum: [buyer, seller] }
+        partner_name: { type: string }
+        item: { type: object, properties: { name: { type: string }, image_url: { type: string } } }
+        last: { oneOf: [{ $ref: "#/components/schemas/Message" }, { type: "null" }] }
 
     Message:
       type: object

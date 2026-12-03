@@ -162,6 +162,11 @@ func (r *IntentRepository) Update(ctx context.Context, id uint64, ch domain.Inte
 				return fmt.Errorf("pause intent: %w", err)
 			}
 		}
+		if ch.Conditions != nil || ch.MaxPrice != nil {
+			if err := forgetJudgements(ctx, tx, "purchase_intent_id", id); err != nil {
+				return err
+			}
+		}
 		if rematch {
 			return enqueueJob(ctx, tx, "match_intent", id)
 		}

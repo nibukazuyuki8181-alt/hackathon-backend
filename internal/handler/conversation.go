@@ -22,7 +22,10 @@ type messageResponse struct {
 }
 
 type conversationResponse struct {
-	ID          uint64           `json:"id"`
+	ID            uint64 `json:"id"`
+	NegotiationID uint64 `json:"negotiation_id"`
+	// Stage は reviewing（確認待ち・交渉し直し中）、ordered（取引が成立）、closed（まとまらずに終わった。読むだけ）
+	Stage       string           `json:"stage"`
 	Role        string           `json:"role"`
 	PartnerName string           `json:"partner_name"`
 	Item        negItem          `json:"item"`
@@ -35,7 +38,14 @@ func toMessage(m domain.Message, me uint64) messageResponse {
 
 func (h *conversationHandler) toResponse(r *http.Request, v usecase.ConversationView, me uint64) conversationResponse {
 	c := v.Conversation
-	out := conversationResponse{ID: c.ID, Role: string(v.Role), PartnerName: v.PartnerName,
+	stage := "reviewing"
+	switch {
+	case c.OrderID != 0:
+		stage = "ordered"
+	case !c.Open():
+		stage = "closed"
+	}
+	out := conversationResponse{ID: c.ID, NegotiationID: c.NegotiationID, Stage: stage, Role: string(v.Role), PartnerName: v.PartnerName,
 		Item: negItem{Name: c.ItemName, ImageURL: signedURL(r, h.storage, c.ItemImage)}}
 	if c.Last != nil {
 		m := toMessage(*c.Last, me)

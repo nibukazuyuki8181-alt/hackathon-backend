@@ -118,6 +118,10 @@ func (r *NegotiationRepository) Record(ctx context.Context, id uint64, side doma
 			if err := notifyBoth(ctx, tx, id, string(domain.NotifyAgreed)); err != nil {
 				return err
 			}
+			// 金額がまとまった時点から、2人でメッセージをやりとりできる
+			if err := openConversation(ctx, tx, id); err != nil {
+				return err
+			}
 			if expiresAt != nil {
 				return enqueueJobAfter(ctx, tx, string(domain.JobExpireNegotiation), id, time.Until(*expiresAt).Microseconds())
 			}
