@@ -162,9 +162,22 @@ func TestItemRepository(t *testing.T) {
 		t.Errorf("images = %+v", d.Images)
 	}
 	var jobs int
-	_ = db.QueryRow(`SELECT COUNT(*) FROM jobs WHERE type = 'match_item' AND ref_id = ?`, it.ID).Scan(&jobs)
-	if jobs != 1 {
-		t.Errorf("match jobs = %d, want 1", jobs)
+	_ = db.QueryRow(`SELECT COUNT(*) FROM jobs WHERE type = 'research_item' AND ref_id = ?`, it.ID).Scan(&jobs)
+	if jobs != 1 { // 出品すると、まず下調べ（終わったらマッチング）
+		t.Errorf("research jobs = %d, want 1", jobs)
+	}
+	// 下調べの保存と、同じカテゴリ・同じ名前での使い回し
+	if err := r.SetKnowledge(ctx, it.ID, "・調べたこと"); err != nil {
+		t.Fatal(err)
+	}
+	if k, ok, _ := r.CachedKnowledge(ctx, it.CategoryID, it.Name, time.Now().Add(-time.Hour)); !ok || k != "・調べたこと" {
+		t.Errorf("cached = %q %v", k, ok)
+	}
+	if _, ok, _ := r.CachedKnowledge(ctx, it.CategoryID, "別の名前", time.Now().Add(-time.Hour)); ok {
+		t.Error("other name should not hit the cache")
+	}
+	if d2, _ := r.FindDetail(ctx, it.ID); d2.Knowledge != "・調べたこと" {
+		t.Errorf("knowledge = %q", d2.Knowledge)
 	}
 
 	list, err := r.ListByOwner(ctx, owner.ID)
@@ -256,11 +269,11 @@ func TestJobsAndStartNegotiation(t *testing.T) {
 
 	// jobs: 出品と探しもので2件積まれている。種類を絞って取り出せる。二重には取り出さない
 	jobs := NewJobRepository(db)
-	j1, ok, err := jobs.Claim(ctx, []domain.JobType{domain.JobMatchItem}, time.Minute)
-	if err != nil || !ok || j1.Type != domain.JobMatchItem || j1.RefID != it.ID {
+	j1, ok, err := jobs.Claim(ctx, []domain.JobType{domain.JobResearchItem}, time.Minute)
+	if err != nil || !ok || j1.Type != domain.JobResearchItem || j1.RefID != it.ID {
 		t.Fatalf("claim = %+v %v %v", j1, ok, err)
 	}
-	if _, ok, _ := jobs.Claim(ctx, []domain.JobType{domain.JobMatchItem}, time.Minute); ok {
+	if _, ok, _ := jobs.Claim(ctx, []domain.JobType{domain.JobResearchItem}, time.Minute); ok {
 		t.Error("claimed the same job twice")
 	}
 	if err := jobs.Postpone(ctx, j1.ID, time.Hour); err != nil {

@@ -14,6 +14,10 @@ const (
 	JobNegotiateTurn     JobType = "negotiate_turn"     // 交渉の1手を進める
 	JobExpireNegotiation JobType = "expire_negotiation" // 確認の期限切れ（3日ルール）
 	JobSendEmail         JobType = "send_email"
+	JobResearchItem      JobType = "research_item" // 出品の下調べ（終わったら match_item を積む）
+	// JobResearchSeed は、相手役（テスト用アカウント）の出品の下調べ。ほかの job がないときだけ進める
+	// （デモ用データの入れ直しで大量に積まれても、来場者のマッチングや交渉を待たせない）
+	JobResearchSeed JobType = "research_seed"
 )
 
 // Job は jobs の1行。

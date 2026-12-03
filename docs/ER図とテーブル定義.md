@@ -220,6 +220,15 @@ INDEX (item_id, status)、INDEX (buyer_id, status)、INDEX (seller_id, status)�
 
 プロフィールには、受けた評価の平均（小数第1位）と数、成立した取引の数を出す。
 
+### items に足した列（000011）
+
+| 列 | 型 | NULL | 備考 |
+| --- | --- | --- | --- |
+| knowledge | TEXT | ○ | 下調べ。その商品の公開情報の要約（Gemini ＋ Google 検索）。特定できなければ NULL |
+| knowledge_at | DATETIME(3) | ○ | 下調べした日時。INDEX (category_id, name, knowledge_at) で使い回しを探す |
+
+jobs.type に research_item（出品の下調べ）と research_seed（相手役の出品の下調べ。後回し）を足した。
+
 ### item_drafts（出品の下書き。000009）
 
 | 列 | 型 | NULL | 備考 |
