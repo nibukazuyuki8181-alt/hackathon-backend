@@ -55,7 +55,7 @@ paths:
   /me/profile:
     patch:
       tags: [M1 認証]
-      summary: "（実体は PATCH /me）ニックネーム、ひとこと（160文字まで）、メール通知（email_notify）を変える。送った項目だけ変わる"
+      summary: "（実体は PATCH /me）ニックネーム、ひとこと（160文字まで）、メール通知（email_notify）、本人の情報（personal: family_name, given_name, family_kana, given_kana, birth_date をまとめて）を変える。送った項目だけ変わる"
       responses:
         "200": { description: OK }
 

@@ -69,14 +69,16 @@ type Config struct {
 	// メール通知（FEATURE_EMAIL）。SMTP_HOST が空なら送らずにログに出す。
 	EmailEnabled bool
 	// ResearchEnabled なら出品の下調べをする（FEATURE_RESEARCH）。ResearchSearch なら Google 検索を使う（RESEARCH_SEARCH）
-	ResearchEnabled bool
-	ResearchSearch  bool
-	SMTPHost        string
-	SMTPPort        string
-	SMTPUser        string
-	SMTPPassword    string
-	MailFrom        string
-	AppBaseURL      string // メールに入れるアプリのURL
+	// RequireEmailVerified なら、メールアドレスの確認が済んでいない人はアプリの機能を使えない（REQUIRE_EMAIL_VERIFIED）
+	RequireEmailVerified bool
+	ResearchEnabled      bool
+	ResearchSearch       bool
+	SMTPHost             string
+	SMTPPort             string
+	SMTPUser             string
+	SMTPPassword         string
+	MailFrom             string
+	AppBaseURL           string // メールに入れるアプリのURL
 }
 
 // Load は環境変数から設定値を読み込む。設定されていない値は既定値を使う。
@@ -121,15 +123,16 @@ func Load() Config {
 		TickServiceAcct:           getEnv("TICK_SERVICE_ACCOUNT", ""),
 		DemoAutoApprove:           getEnv("FEATURE_DEMO_AUTO_APPROVE", "true") == "true",
 
-		EmailEnabled:    getEnv("FEATURE_EMAIL", "true") == "true",
-		ResearchEnabled: getEnv("FEATURE_RESEARCH", "true") == "true",
-		ResearchSearch:  getEnv("RESEARCH_SEARCH", "true") == "true",
-		SMTPHost:        getEnv("SMTP_HOST", ""),
-		SMTPPort:        getEnv("SMTP_PORT", "587"),
-		SMTPUser:        getEnv("SMTP_USER", ""),
-		SMTPPassword:    getEnv("SMTP_PASSWORD", ""),
-		MailFrom:        getEnv("MAIL_FROM", ""),
-		AppBaseURL:      getEnv("APP_BASE_URL", "http://localhost:5173"),
+		EmailEnabled:         getEnv("FEATURE_EMAIL", "true") == "true",
+		ResearchEnabled:      getEnv("FEATURE_RESEARCH", "true") == "true",
+		RequireEmailVerified: getEnv("REQUIRE_EMAIL_VERIFIED", "true") == "true",
+		ResearchSearch:       getEnv("RESEARCH_SEARCH", "true") == "true",
+		SMTPHost:             getEnv("SMTP_HOST", ""),
+		SMTPPort:             getEnv("SMTP_PORT", "587"),
+		SMTPUser:             getEnv("SMTP_USER", ""),
+		SMTPPassword:         getEnv("SMTP_PASSWORD", ""),
+		MailFrom:             getEnv("MAIL_FROM", ""),
+		AppBaseURL:           getEnv("APP_BASE_URL", "http://localhost:5173"),
 	}
 }
 

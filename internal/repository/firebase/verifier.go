@@ -36,5 +36,6 @@ func (v *Verifier) VerifyIDToken(ctx context.Context, token string) (domain.Auth
 		return domain.AuthIdentity{}, err
 	}
 	email, _ := t.Claims["email"].(string)
-	return domain.AuthIdentity{FirebaseUID: t.UID, Email: email}, nil
+	verified, _ := t.Claims["email_verified"].(bool)
+	return domain.AuthIdentity{FirebaseUID: t.UID, Email: email, EmailVerified: verified}, nil
 }
