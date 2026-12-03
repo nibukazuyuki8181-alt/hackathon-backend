@@ -45,6 +45,7 @@ type Item struct {
 	Name             string
 	Condition        Condition
 	Description      string
+	Knowledge        string // 下調べ（その商品の公開情報の要約）。特定できなければ空
 	MinPrice         *uint32
 	NegotiationStyle NegotiationStyle
 	Status           ItemStatus

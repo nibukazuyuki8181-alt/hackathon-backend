@@ -61,11 +61,13 @@ type ItemPublicView struct {
 	Condition    Condition
 	Attributes   []Attribute
 	Description  string
+	Knowledge    string // 下調べ（公開情報の要約）
 }
 
 // NewItemPublicView は ItemDetail から作る。
 func NewItemPublicView(d ItemDetail, categoryName string) ItemPublicView {
-	return ItemPublicView{CategoryName: categoryName, Name: d.Name, Condition: d.Condition, Attributes: d.Attributes, Description: MaskMoney(d.Description)}
+	return ItemPublicView{CategoryName: categoryName, Name: d.Name, Condition: d.Condition, Attributes: d.Attributes,
+		Description: MaskMoney(d.Description), Knowledge: MaskMoney(d.Knowledge)}
 }
 
 // IntentPublicView は、相手側（出品の交渉係・一致の判定）に渡してよい探しものの情報。
@@ -132,7 +134,8 @@ type Candidate struct {
 }
 
 // RankCandidates は、交渉相手を選ぶ順に並べる（要件一覧 6章）:
-// 一致の確かさ（一致 > 一致の可能性あり）→ 金額の重なりの幅 → あればうれしい条件の一致数 → 登録の早さ。
+// 一致の確かさ（一致 > 一致の可能性あり）→ あればうれしい条件の一致数 → 金額の重なりの幅 → 登録の早さ。
+// （12/3 変更: 希望により合う相手を、金額の重なりより先にする）
 func RankCandidates(cs []Candidate) []Candidate {
 	out := append([]Candidate{}, cs...)
 	sort.SliceStable(out, func(i, j int) bool {
@@ -140,11 +143,11 @@ func RankCandidates(cs []Candidate) []Candidate {
 		if (a.Status == MatchYes) != (b.Status == MatchYes) {
 			return a.Status == MatchYes
 		}
-		if a.OverlapWidth != b.OverlapWidth {
-			return a.OverlapWidth > b.OverlapWidth
-		}
 		if a.PreferredHits != b.PreferredHits {
 			return a.PreferredHits > b.PreferredHits
+		}
+		if a.OverlapWidth != b.OverlapWidth {
+			return a.OverlapWidth > b.OverlapWidth
 		}
 		return a.RegisteredAt.Before(b.RegisteredAt)
 	})

@@ -30,12 +30,30 @@ func NewRunner(jobs domain.JobRepository, maxAttempts int) *Runner {
 // Handle は、job の種類ごとの処理を登録する。登録していない種類の job は取り出さない。
 func (r *Runner) Handle(t domain.JobType, h Handler) { r.handlers[t] = h }
 
-func (r *Runner) types() []domain.JobType {
+// lowPriority は、ほかの job がないときだけ進める種類。
+var lowPriority = map[domain.JobType]bool{domain.JobResearchSeed: true}
+
+// types は、登録してある種類のうち、low が true なら後回しの種類、false ならそれ以外。
+func (r *Runner) types(low bool) []domain.JobType {
 	out := make([]domain.JobType, 0, len(r.handlers))
 	for t := range r.handlers {
-		out = append(out, t)
+		if lowPriority[t] == low {
+			out = append(out, t)
+		}
 	}
 	return out
+}
+
+// claim は、ふつうの job を先に、なければ後回しの job を取り出す。
+func (r *Runner) claim(ctx context.Context) (domain.Job, bool, error) {
+	job, ok, err := r.jobs.Claim(ctx, r.types(false), r.lease)
+	if err != nil || ok {
+		return job, ok, err
+	}
+	if low := r.types(true); len(low) > 0 {
+		return r.jobs.Claim(ctx, low, r.lease)
+	}
+	return domain.Job{}, false, nil
 }
 
 // RunFor は、budget の間、実行できる job を順に実行する。実行した数を返す。
@@ -43,7 +61,7 @@ func (r *Runner) RunFor(ctx context.Context, budget time.Duration) (int, error) 
 	deadline := time.Now().Add(budget)
 	n := 0
 	for time.Now().Before(deadline) {
-		job, ok, err := r.jobs.Claim(ctx, r.types(), r.lease)
+		job, ok, err := r.claim(ctx)
 		if err != nil {
 			return n, err
 		}

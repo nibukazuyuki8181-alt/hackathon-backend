@@ -19,14 +19,15 @@ type ItemRepository struct {
 // NewItemRepository を作る。
 func NewItemRepository(db *sql.DB) *ItemRepository { return &ItemRepository{db: db} }
 
-const itemColumns = "id, owner_id, category_id, name, `condition`, description, min_price, negotiation_style, status, accept_offers, version, created_at, updated_at"
+const itemColumns = "id, owner_id, category_id, name, `condition`, description, knowledge, min_price, negotiation_style, status, accept_offers, version, created_at, updated_at"
 
 func scanItem(row interface{ Scan(...any) error }) (domain.Item, error) {
 	var it domain.Item
 	var cond, style, status string
-	var desc sql.NullString
+	var desc, knowledge sql.NullString
 	var minPrice sql.NullInt64
-	err := row.Scan(&it.ID, &it.OwnerID, &it.CategoryID, &it.Name, &cond, &desc, &minPrice, &style, &status, &it.AcceptOffers, &it.Version, &it.CreatedAt, &it.UpdatedAt)
+	err := row.Scan(&it.ID, &it.OwnerID, &it.CategoryID, &it.Name, &cond, &desc, &knowledge, &minPrice, &style, &status, &it.AcceptOffers, &it.Version, &it.CreatedAt, &it.UpdatedAt)
+	it.Knowledge = knowledge.String
 	if minPrice.Valid {
 		v := uint32(minPrice.Int64)
 		it.MinPrice = &v
@@ -78,7 +79,16 @@ func (r *ItemRepository) Create(ctx context.Context, it domain.Item, attrs []dom
 				return domain.ErrConflict
 			}
 		}
-		return enqueueJob(ctx, tx, "match_item", it.ID)
+		// 先に下調べをして、終わったらマッチングに進む（下調べの job が match_item を積む）。相手役の出品は後回し
+		var demo bool
+		if err := tx.QueryRowContext(ctx, `SELECT is_demo FROM users WHERE id = ?`, it.OwnerID).Scan(&demo); err != nil {
+			return fmt.Errorf("owner: %w", err)
+		}
+		jt := domain.JobResearchItem
+		if demo {
+			jt = domain.JobResearchSeed
+		}
+		return enqueueJob(ctx, tx, string(jt), it.ID)
 	})
 	return it, err
 }
@@ -252,11 +262,42 @@ func (r *ItemRepository) Update(ctx context.Context, id uint64, version uint32, 
 				return err
 			}
 		}
+		// 商品名・項目・説明が変わったら、下調べからやり直す
+		if ch.Name != nil || ch.Attributes != nil || ch.Description != nil {
+			if _, err := tx.ExecContext(ctx, `UPDATE items SET knowledge = NULL, knowledge_at = NULL WHERE id = ?`, id); err != nil {
+				return fmt.Errorf("reset knowledge: %w", err)
+			}
+			if rematch {
+				return enqueueJob(ctx, tx, string(domain.JobResearchItem), id)
+			}
+		}
 		if rematch {
 			return enqueueJob(ctx, tx, "match_item", id)
 		}
 		return nil
 	})
+}
+
+// SetKnowledge は下調べを保存する（空なら「調べたが特定できなかった」）。
+func (r *ItemRepository) SetKnowledge(ctx context.Context, itemID uint64, text string) error {
+	if _, err := r.db.ExecContext(ctx, `UPDATE items SET knowledge = ?, knowledge_at = UTC_TIMESTAMP(3) WHERE id = ?`, nullString(text), itemID); err != nil {
+		return fmt.Errorf("set knowledge: %w", err)
+	}
+	return nil
+}
+
+// CachedKnowledge は、同じカテゴリ・同じ商品名で since 以降に調べた要約。
+func (r *ItemRepository) CachedKnowledge(ctx context.Context, categoryID uint32, name string, since time.Time) (string, bool, error) {
+	var text sql.NullString
+	err := r.db.QueryRowContext(ctx, `SELECT knowledge FROM items WHERE category_id = ? AND name = ? AND knowledge_at >= ?
+		ORDER BY knowledge_at DESC LIMIT 1`, categoryID, name, since.UTC()).Scan(&text)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, fmt.Errorf("cached knowledge: %w", err)
+	}
+	return text.String, true, nil
 }
 
 // Delete は削除済みにし、進行中の交渉を取り消して、相手の探しものを募集中に戻す。
