@@ -139,6 +139,11 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		db.Close()
 		return handler.Deps{}, nil, err
 	}
+	home, err := usecase.NewHomeUsecase(mysql.NewStreetRepository(db), mysql.NewCategoryRepository(db), time.Now)
+	if err != nil {
+		db.Close()
+		return handler.Deps{}, nil, err
+	}
 	notifier := usecase.NewNotificationUsecase(mysql.NewNotificationRepository(db), mysql.NewUserRepository(db), mailer, cfg.AppBaseURL, cfg.EmailEnabled)
 	runner.Handle(domain.JobSendEmail, notifier.SendEmail)
 	deps := handler.Deps{
@@ -151,6 +156,7 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Storage:        images,
 		Negotiations:   negotiator,
 		Notifications:  notifier,
+		Home:           home,
 		Drafts:         usecase.NewDraftUsecase(mysql.NewDraftRepository(db), imageRepo, mysql.NewDraftRepository(db)),
 		Conversations:  usecase.NewConversationUsecase(mysql.NewConversationRepository(db), mysql.NewUserRepository(db)),
 		Intents:        usecase.NewIntentUsecase(mysql.NewIntentRepository(db), mysql.NewCategoryRepository(db), ai, cfg.DailyPostLimit, time.Now),

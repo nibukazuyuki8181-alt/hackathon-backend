@@ -754,3 +754,40 @@ func TestSellerChangesAgreedPrice(t *testing.T) {
 		t.Errorf("change after order: %v", err)
 	}
 }
+
+func TestStreetEventsAndDemand(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	negID, _, intentID, _, _ := agreedNegotiation(t, db, "11")
+	r := NewStreetRepository(db)
+	evs, err := r.Events(ctx, time.Now().Add(-time.Hour), 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kinds := map[domain.StreetEventKind]int{}
+	for _, e := range evs {
+		kinds[e.Kind]++
+		if e.CategoryID == 0 {
+			t.Errorf("event without category: %+v", e)
+		}
+	}
+	if kinds[domain.StreetItemListed] != 1 || kinds[domain.StreetIntentListed] != 1 || kinds[domain.StreetMet] != 1 || kinds[domain.StreetAgreed] != 1 {
+		t.Errorf("kinds = %v", kinds)
+	}
+	// 相手役（テスト用アカウント）の出品は流さない
+	demo, _ := NewUserRepository(db).Create(ctx, domain.User{FirebaseUID: "d11", Email: "d@x", DisplayName: "d", Role: domain.RoleUser, IsDemo: true})
+	img, _ := NewItemImageRepository(db).Create(ctx, domain.ItemImage{OwnerID: demo.ID, ObjectName: "d11.jpg", Kind: domain.ImageMain})
+	_, _ = NewItemRepository(db).Create(ctx, domain.Item{OwnerID: demo.ID, CategoryID: 106, Name: "相手役の充電器", Condition: domain.ConditionGood,
+		NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true}, nil, []uint64{img.ID})
+	if evs2, _ := r.Events(ctx, time.Now().Add(-time.Hour), 50); len(evs2) != len(evs) {
+		t.Errorf("demo listing should not appear: %d -> %d", len(evs), len(evs2))
+	}
+	// 交渉中の探しものは募集中ではないので数えない。見送ると数える
+	if d, _ := r.DemandByCategory(ctx); d[105] != 0 {
+		t.Errorf("negotiating intent counted: %v", d)
+	}
+	_ = NewReviewRepository(db).Decline(ctx, negID)
+	if d, _ := r.DemandByCategory(ctx); d[105] != 1 {
+		t.Errorf("demand after decline = %v (intent %d)", d, intentID)
+	}
+}
