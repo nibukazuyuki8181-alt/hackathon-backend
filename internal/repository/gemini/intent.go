@@ -36,11 +36,13 @@ func intentSystem(categories []domain.Category) (string, error) {
 
 func intentSchema(categories []domain.Category) map[string]any {
 	base := analyzeSchema(categories)["properties"].(map[string]any)
-	keyEnum := base["missing_important_keys"].(map[string]any)["items"]
+	keys := append([]string{}, base["missing_important_keys"].(map[string]any)["items"].(map[string]any)["enum"].([]string)...)
+	keyEnum := map[string]any{"type": "string", "enum": append(keys, domain.CustomKey)}
 	criterion := map[string]any{"type": "array", "items": map[string]any{
 		"type": "object",
 		"properties": map[string]any{
 			"key":   keyEnum,
+			"label": map[string]any{"type": "string"},
 			"op":    map[string]any{"type": "string", "enum": []string{"eq", "gte", "lte", "contains"}},
 			"value": map[string]any{"type": "string"},
 		},

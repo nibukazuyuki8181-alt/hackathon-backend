@@ -8,6 +8,11 @@
   - 共通項目: {{range $i, $k := .Common}}{{if $i}}、{{end}}{{$k.Key}}（{{$k.Label}}）{{end}}
 - op（比べ方）: eq（等しい）、gte（以上）、lte（以下）、contains（含む）
 - 数値の条件の value は数字だけ（例: 65W以上 → key=max_output_w, op=gte, value=65）
+- カテゴリの項目で表せない条件は、key=custom にして label に短い項目名（20文字以内）を書く
+  - 例: USB-Cで充電できる → key=custom, label=端子, op=contains, value=USB-C
+  - 例: 300g以下 → key=custom, label=重さ(g), op=lte, value=300
+  - 例: 持ち運びやすい → key=custom, label=大きさ, op=eq, value=小型
+  - カテゴリの項目で表せるときは custom を使わない
 - required は「必ず」「〜できる」など、満たさないと困る条件。preferred は「できれば」「〜だとうれしい」など、あればよい条件
 - 文章から読み取れない条件は作らない。一般的な知識で条件を足さない（例:「ノートPCも充電できる」は出力の条件として読み取ってよいが、ブランドを勝手に決めない）
   - 例外として、用途から必要な数値が一般的に明らかな場合だけ数値にしてよい（ノートPCも充電できる → 最大出力 gte 45 など）。迷ったら条件にしない
