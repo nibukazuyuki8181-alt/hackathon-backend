@@ -18,6 +18,7 @@ const (
 	NotifyDeclined      NotificationType = "declined"       // 両方へ: 見送られた
 	NotifyExpired       NotificationType = "expired"        // 両方へ: 確認の期限が切れた
 	NotifyShipped       NotificationType = "shipped"        // 購入者へ: 発送された
+	NotifyPriceChanged  NotificationType = "price_changed"  // 購入者へ: まとまったあと、出品者が金額を変えた
 )
 
 // Notification はお知らせ1件。RefID は交渉（negotiations.id）か取引（orders.id）。
@@ -63,6 +64,7 @@ func MailFor(t NotificationType, url string) Mail {
 		NotifyDeclined:      "今回の取引は見送られました",
 		NotifyExpired:       "確認の期限が過ぎました",
 		NotifyShipped:       "商品が発送されました",
+		NotifyPriceChanged:  "出品者が金額を変えました。内容を確かめてください",
 	}[t]
 	if subject == "" {
 		subject = "お知らせがあります"

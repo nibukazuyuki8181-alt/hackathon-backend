@@ -249,7 +249,7 @@ func (r *NegotiationRepository) LatestInstruction(ctx context.Context, id uint64
 	}
 	var price sql.NullInt64
 	var note sql.NullString
-	err := r.db.QueryRowContext(ctx, `SELECT price, message FROM negotiation_messages WHERE negotiation_id = ? AND role = ? ORDER BY id DESC LIMIT 1`, id, role).Scan(&price, &note)
+	err := r.db.QueryRowContext(ctx, `SELECT price, message FROM negotiation_messages WHERE negotiation_id = ? AND role = ? AND action = 'instruct' ORDER BY id DESC LIMIT 1`, id, role).Scan(&price, &note)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}

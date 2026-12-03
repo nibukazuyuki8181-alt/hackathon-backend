@@ -238,3 +238,34 @@ func (r *ReviewRepository) FindOrderByNegotiation(ctx context.Context, negotiati
 	}
 	return o, err
 }
+
+// ChangePrice は、まとまった金額を出品者が変える。
+func (r *ReviewRepository) ChangePrice(ctx context.Context, negID uint64, price uint32) error {
+	return inTx(ctx, r.db, func(tx *sql.Tx) error {
+		var status string
+		var buyer uint64
+		if err := tx.QueryRowContext(ctx, `SELECT status, buyer_id FROM negotiations WHERE id = ? FOR UPDATE`, negID).Scan(&status, &buyer); err != nil {
+			return fmt.Errorf("lock negotiation: %w", err)
+		}
+		if status != string(domain.NegAgreed) {
+			return domain.ErrConflict
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE negotiations SET agreed_price = ?, seller_approved_at = UTC_TIMESTAMP(3), buyer_approved_at = NULL,
+			last_activity_at = UTC_TIMESTAMP(3) WHERE id = ?`, price, negID); err != nil {
+			return fmt.Errorf("change price: %w", err)
+		}
+		// 記録だけ残す（交渉係の経過には入れない）
+		if _, err := tx.ExecContext(ctx, `INSERT INTO negotiation_messages (negotiation_id, role, action, price) VALUES (?, 'seller_user', 'counteroffer', ?)`, negID, price); err != nil {
+			return fmt.Errorf("record price change: %w", err)
+		}
+		return notify(ctx, tx, buyer, string(domain.NotifyPriceChanged), negID)
+	})
+}
+
+// PriceChanged は、まとまったあとに出品者が金額を変えたか。
+func (r *ReviewRepository) PriceChanged(ctx context.Context, negID uint64) (bool, error) {
+	var n int
+	err := r.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM negotiation_messages WHERE negotiation_id = ? AND role = 'seller_user' AND action = 'counteroffer'
+		AND id > (SELECT COALESCE(MAX(id), 0) FROM negotiation_messages WHERE negotiation_id = ? AND role IN ('buyer_agent','seller_agent'))`, negID, negID).Scan(&n)
+	return n > 0, err
+}
