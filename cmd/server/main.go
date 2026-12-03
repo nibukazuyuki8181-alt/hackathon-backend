@@ -143,6 +143,9 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Tick: handler.TickConfig{
 			Runner: runner, Budget: cfg.TickTimeBudget, UserBudget: cfg.UserRunBudget,
 			Audience: cfg.TickAudience, ServiceAccount: cfg.TickServiceAcct, AllowUnverified: cfg.Env == "local",
+			MailTest: func(ctx context.Context) error {
+				return mailer.Send(ctx, mail.Address(cfg.MailFrom), domain.Mail{Subject: "【wanted】メール送信の確認", Body: "wanted からのメール送信の確認です。このメールが届いていれば、通知メールを送れます。"})
+			},
 		},
 		LocalImagesDir: localDir,
 	}
