@@ -175,6 +175,7 @@ func NormalizeIntent(raw RawIntentConditions, categories []Category) ParsedInten
 
 // IntentChanges は探しものの変更。nil の項目は変えない。
 type IntentChanges struct {
+	OriginalText     *string // 探しものの文章（本人とその探しものの交渉係にしか渡さない）
 	Conditions       *IntentConditions
 	MaxPrice         *uint32
 	NegotiationStyle *NegotiationStyle

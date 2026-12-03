@@ -32,6 +32,12 @@ func (m *memIntents) Update(_ context.Context, id uint64, ch domain.IntentChange
 	if ch.MaxPrice != nil {
 		in.MaxPrice = *ch.MaxPrice
 	}
+	if ch.OriginalText != nil {
+		in.OriginalText = *ch.OriginalText
+	}
+	if ch.Conditions != nil {
+		in.Conditions = *ch.Conditions
+	}
 	if ch.Paused != nil {
 		if *ch.Paused && in.Status == domain.IntentActive {
 			in.Status = domain.IntentPaused
@@ -97,6 +103,19 @@ func TestIntent_ParseAndCreate(t *testing.T) {
 	resume := false
 	if _, err := uc.Update(context.Background(), u, got.ID, UpdateIntentInput{Paused: &resume}); err != nil || repo.rematch != 1 {
 		t.Errorf("resume should rematch: %v, %d", err, repo.rematch)
+	}
+
+	// 募集中なら、文章と条件を変えられ、もう一度探す
+	text := "  ノートPCも充電できる充電器  "
+	cond := domain.IntentConditions{CategoryID: 1, DesiredCondition: domain.ConditionGood,
+		Required: []domain.Criterion{{Key: "brand", Op: domain.OpEq, Value: "Anker"}, {Key: "unknown_key", Op: domain.OpEq, Value: "x"}}}
+	it, err := uc.Update(context.Background(), u, got.ID, UpdateIntentInput{Text: &text, Conditions: &cond})
+	if err != nil || it.OriginalText != "ノートPCも充電できる充電器" || len(it.Conditions.Required) != 1 || repo.rematch != 2 {
+		t.Errorf("edit = %+v, %v, rematch=%d", it, err, repo.rematch)
+	}
+	empty := " "
+	if _, err := uc.Update(context.Background(), u, got.ID, UpdateIntentInput{Text: &empty}); kindOf(err) != domain.KindBadRequest {
+		t.Errorf("empty text: %v", err)
 	}
 
 	row := repo.rows[got.ID]

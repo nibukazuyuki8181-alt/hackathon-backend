@@ -123,6 +123,7 @@ func (u *IntentUsecase) List(ctx context.Context, user domain.User) ([]domain.In
 
 // UpdateIntentInput は探しものの変更。nil の項目は変えない。
 type UpdateIntentInput struct {
+	Text             *string
 	Conditions       *domain.IntentConditions
 	MaxPrice         *int64
 	NegotiationStyle *domain.NegotiationStyle
@@ -136,6 +137,13 @@ func (u *IntentUsecase) Update(ctx context.Context, user domain.User, id uint64,
 		return domain.Intent{}, err
 	}
 	var ch domain.IntentChanges
+	if in.Text != nil {
+		text := strings.TrimSpace(*in.Text)
+		if !domain.ValidIntentText(text) {
+			return domain.Intent{}, errIntentText
+		}
+		ch.OriginalText = &text
+	}
 	if in.Conditions != nil {
 		cat, err := u.category(ctx, in.Conditions.CategoryID)
 		if err != nil {
@@ -159,7 +167,7 @@ func (u *IntentUsecase) Update(ctx context.Context, user domain.User, id uint64,
 	}
 	ch.Paused = in.Paused
 
-	touches := ch.Conditions != nil || ch.MaxPrice != nil || ch.NegotiationStyle != nil
+	touches := ch.OriginalText != nil || ch.Conditions != nil || ch.MaxPrice != nil || ch.NegotiationStyle != nil
 	switch it.Status {
 	case domain.IntentActive, domain.IntentPaused:
 	case domain.IntentNegotiating:

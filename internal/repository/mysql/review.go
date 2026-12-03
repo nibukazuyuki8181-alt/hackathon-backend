@@ -66,8 +66,10 @@ func (r *ReviewRepository) Approve(ctx context.Context, negID uint64, side domai
 		if err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO conversations (order_id, buyer_id, seller_id) VALUES (?, ?, ?)`, orderID, buyerID, sellerID); err != nil {
-			return fmt.Errorf("insert conversation: %w", err)
+		// 会話は金額がまとまった時点で作ってある。取引に結び付ける（なければ作る）
+		if _, err := tx.ExecContext(ctx, `INSERT INTO conversations (negotiation_id, order_id, buyer_id, seller_id) VALUES (?, ?, ?, ?)
+			ON DUPLICATE KEY UPDATE order_id = VALUES(order_id)`, negID, orderID, buyerID, sellerID); err != nil {
+			return fmt.Errorf("link conversation: %w", err)
 		}
 		for _, q := range []string{
 			`UPDATE negotiations SET status = 'completed', expires_at = NULL WHERE id = ?`,

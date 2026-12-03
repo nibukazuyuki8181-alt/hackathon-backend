@@ -132,6 +132,9 @@ func (r *IntentRepository) ListByUser(ctx context.Context, userID uint64) ([]dom
 func (r *IntentRepository) Update(ctx context.Context, id uint64, ch domain.IntentChanges, rematch bool) error {
 	var sets []string
 	var args []any
+	if ch.OriginalText != nil {
+		sets, args = append(sets, "original_text = ?"), append(args, *ch.OriginalText)
+	}
 	if ch.Conditions != nil {
 		req, pref, err := encodeConditions(*ch.Conditions)
 		if err != nil {
@@ -160,6 +163,11 @@ func (r *IntentRepository) Update(ctx context.Context, id uint64, ch domain.Inte
 			}
 			if _, err := tx.ExecContext(ctx, `UPDATE purchase_intents SET status = ? WHERE id = ? AND status = ?`, to, id, from); err != nil {
 				return fmt.Errorf("pause intent: %w", err)
+			}
+		}
+		if ch.Conditions != nil || ch.MaxPrice != nil {
+			if err := forgetJudgements(ctx, tx, "purchase_intent_id", id); err != nil {
+				return err
 			}
 		}
 		if rematch {

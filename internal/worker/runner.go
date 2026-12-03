@@ -56,6 +56,9 @@ func (r *Runner) RunFor(ctx context.Context, budget time.Duration) (int, error) 
 	return n, nil
 }
 
+// AIBusyWait は、AI が混んでいたときに job をやり直すまでの待ち時間。
+const AIBusyWait = 15 * time.Second
+
 func (r *Runner) run(ctx context.Context, job domain.Job) {
 	start := time.Now()
 	err := r.handlers[job.Type](ctx, job.RefID)
@@ -68,6 +71,10 @@ func (r *Runner) run(ctx context.Context, job domain.Job) {
 	case errors.Is(err, usecase.ErrBusy):
 		// 上限で待たされただけなので、回数に数えずにあとでやり直す
 		_ = r.jobs.Postpone(ctx, job.ID, usecase.RetryLater)
+	case errors.Is(err, domain.ErrAIBusy):
+		// AI が混んでいるだけなので、回数に数えずに少し待ってやり直す
+		log.WarnContext(ctx, "ai busy, will retry soon")
+		_ = r.jobs.Postpone(ctx, job.ID, AIBusyWait)
 	case job.Attempts+1 < r.maxAttempts:
 		log.WarnContext(ctx, "job failed, will retry", "error", err)
 		_ = r.jobs.Retry(ctx, job.ID, time.Duration(job.Attempts+1)*30*time.Second, err.Error())

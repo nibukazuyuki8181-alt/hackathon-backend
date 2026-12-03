@@ -99,6 +99,10 @@ func (u *NegotiationUsecase) Turn(ctx context.Context, negID uint64) error {
 		}
 		if err != nil {
 			slog.WarnContext(ctx, "agent failed", "negotiation_id", negID, "side", side, "attempt", attempt, "error", err)
+			if errors.Is(err, domain.ErrAIBusy) {
+				// AI が混んでいるだけなので、不成立にせず、少し待ってこの発言からやり直す
+				return domain.ErrAIBusy
+			}
 			if attempt >= 1 {
 				return u.negs.Fail(ctx, negID, "交渉係の呼び出しに続けて失敗")
 			}

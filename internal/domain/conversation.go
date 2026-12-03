@@ -8,15 +8,27 @@ import (
 // MaxMessageBody は、メッセージの最大の文字数。
 const MaxMessageBody = 1000
 
-// Conversation は、取引が成立した2人の会話（M4）。
+// Conversation は、金額がまとまった2人の会話（M4）。交渉ごとに1つ。
+// 確認待ち・交渉し直し中・取引の成立後は送れる。まとまらずに終わったら読むだけ。
 type Conversation struct {
-	ID        uint64
-	OrderID   uint64
-	BuyerID   uint64
-	SellerID  uint64
-	ItemName  string
-	ItemImage string // 先頭の写真のオブジェクト名
-	Last      *Message
+	ID                uint64
+	NegotiationID     uint64
+	NegotiationStatus NegotiationStatus
+	OrderID           uint64 // 取引が成立していなければ 0
+	BuyerID           uint64
+	SellerID          uint64
+	ItemName          string
+	ItemImage         string // 先頭の写真のオブジェクト名
+	Last              *Message
+}
+
+// Open は、メッセージを送れるか。
+func (c Conversation) Open() bool {
+	switch c.NegotiationStatus {
+	case NegAgreed, NegRunning, NegCompleted:
+		return true
+	}
+	return false
 }
 
 // Message はメッセージ1件。
