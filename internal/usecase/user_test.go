@@ -56,7 +56,7 @@ func (f *fakeUsers) SetDemo(_ context.Context, id uint64, demo bool) error {
 func TestMe_MarksDemoAddedLater(t *testing.T) {
 	repo := newFakeUsers()
 	id := domain.AuthIdentity{FirebaseUID: "u1", Email: "demo@example.com"}
-	if _, err := NewUserUsecase(repo, nil).Register(context.Background(), id, "デモ"); err != nil {
+	if _, err := NewUserUsecase(repo, nil).Register(context.Background(), id, regInput("デモ")); err != nil {
 		t.Fatal(err)
 	}
 	me, err := NewUserUsecase(repo, []string{"demo@example.com"}).Me(context.Background(), id)
@@ -113,14 +113,14 @@ func TestRegister_CreatesOnceAndMarksDemo(t *testing.T) {
 	uc := NewUserUsecase(repo, []string{"Demo-Buyer@example.com"})
 	id := domain.AuthIdentity{FirebaseUID: "u1", Email: "demo-buyer@example.com"}
 
-	u, err := uc.Register(context.Background(), id, "  たろう  ")
+	u, err := uc.Register(context.Background(), id, regInput("  たろう  "))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if u.DisplayName != "たろう" || u.Role != domain.RoleUser || !u.IsDemo {
 		t.Errorf("got %+v", u)
 	}
-	again, err := uc.Register(context.Background(), id, "別の名前")
+	again, err := uc.Register(context.Background(), id, regInput("別の名前"))
 	if err != nil || again.ID != u.ID || again.DisplayName != "たろう" {
 		t.Errorf("second register = %+v, %v", again, err)
 	}
@@ -132,12 +132,12 @@ func TestRegister_CreatesOnceAndMarksDemo(t *testing.T) {
 func TestRegister_InvalidName(t *testing.T) {
 	uc := NewUserUsecase(newFakeUsers(), nil)
 	for _, name := range []string{"", "   ", strings.Repeat("あ", 51)} {
-		_, err := uc.Register(context.Background(), domain.AuthIdentity{FirebaseUID: "u1"}, name)
+		_, err := uc.Register(context.Background(), domain.AuthIdentity{FirebaseUID: "u1"}, regInput(name))
 		if kindOf(err) != domain.KindBadRequest {
 			t.Errorf("name %q: err = %v", name, err)
 		}
 	}
-	if _, err := uc.Register(context.Background(), domain.AuthIdentity{FirebaseUID: "u1"}, strings.Repeat("あ", 50)); err != nil {
+	if _, err := uc.Register(context.Background(), domain.AuthIdentity{FirebaseUID: "u1"}, regInput(strings.Repeat("あ", 50))); err != nil {
 		t.Errorf("50 chars should be ok: %v", err)
 	}
 }
@@ -145,7 +145,7 @@ func TestRegister_InvalidName(t *testing.T) {
 func TestUpdateProfile(t *testing.T) {
 	repo := newFakeUsers()
 	uc := NewUserUsecase(repo, nil)
-	u, _ := uc.Register(context.Background(), domain.AuthIdentity{FirebaseUID: "u1"}, "たろう")
+	u, _ := uc.Register(context.Background(), domain.AuthIdentity{FirebaseUID: "u1"}, regInput("たろう"))
 	bio := "  ガジェットが好きです  "
 	got, err := uc.UpdateProfile(context.Background(), u, nil, &bio)
 	if err != nil || got.Bio != "ガジェットが好きです" || got.DisplayName != "たろう" {
@@ -162,3 +162,19 @@ func TestUpdateProfile(t *testing.T) {
 }
 
 func (f *fakeUsers) RatingSummary(context.Context, uint64) (float64, int, error) { return 4.5, 2, nil }
+
+func (f *fakeUsers) SetPersonal(_ context.Context, id uint64, p domain.Personal) error {
+	for k, u := range f.byUID {
+		if u.ID == id {
+			u.Personal = p
+			f.byUID[k] = u
+		}
+	}
+	return nil
+}
+
+// regInput は、会員登録の入力（本人の情報と同意がそろったもの）。
+func regInput(name string) RegisterInput {
+	return RegisterInput{DisplayName: name, FamilyName: "山田", GivenName: "太郎", FamilyKana: "ヤマダ", GivenKana: "タロウ",
+		BirthDate: "2004-04-01", AgreeTerms: true, EmailNotify: true}
+}

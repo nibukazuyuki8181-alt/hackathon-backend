@@ -35,12 +35,20 @@ func requireAuth(v domain.AuthVerifier) func(http.Handler) http.Handler {
 
 type userKey struct{}
 
+var errEmailNotVerified = domain.NewError(domain.KindForbidden, "email_not_verified", "メールアドレスの確認が済んでいません。届いたメールのリンクを開いてください")
+
 // requireUser は、requireAuth のあとに使い、users の行を context に入れる。
 // 会員登録（POST /me）が済んでいなければ 404 not_registered を返す。
-func requireUser(users *usecase.UserUsecase) func(http.Handler) http.Handler {
+// requireVerified なら、メールアドレスの確認が済んでいない人は 403 email_not_verified にする。
+func requireUser(users *usecase.UserUsecase, requireVerified bool) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			u, err := users.Me(r.Context(), identityFrom(r.Context()))
+			id := identityFrom(r.Context())
+			if requireVerified && !id.EmailVerified {
+				writeError(w, r, errEmailNotVerified)
+				return
+			}
+			u, err := users.Me(r.Context(), id)
 			if err != nil {
 				writeError(w, r, err)
 				return

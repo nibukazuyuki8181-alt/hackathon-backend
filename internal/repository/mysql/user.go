@@ -18,14 +18,26 @@ type UserRepository struct {
 // NewUserRepository を作る。
 func NewUserRepository(db *sql.DB) *UserRepository { return &UserRepository{db: db} }
 
-const userColumns = `id, firebase_uid, email, display_name, bio, avatar_object, email_notify, role, is_demo, created_at`
+const userColumns = `id, firebase_uid, email, display_name, bio, avatar_object, email_notify, role, is_demo, created_at,
+	family_name, given_name, family_kana, given_kana, birth_date, terms_agreed_at`
 
 func scanUser(row interface{ Scan(...any) error }) (domain.User, error) {
 	var u domain.User
 	var role string
-	var bio, avatar sql.NullString
-	err := row.Scan(&u.ID, &u.FirebaseUID, &u.Email, &u.DisplayName, &bio, &avatar, &u.EmailNotify, &role, &u.IsDemo, &u.CreatedAt)
+	var bio, avatar, fn, gn, fk, gk sql.NullString
+	var birth, agreed sql.NullTime
+	err := row.Scan(&u.ID, &u.FirebaseUID, &u.Email, &u.DisplayName, &bio, &avatar, &u.EmailNotify, &role, &u.IsDemo, &u.CreatedAt,
+		&fn, &gn, &fk, &gk, &birth, &agreed)
 	u.Role, u.Bio, u.AvatarName = domain.Role(role), bio.String, avatar.String
+	u.Personal = domain.Personal{FamilyName: fn.String, GivenName: gn.String, FamilyKana: fk.String, GivenKana: gk.String}
+	if birth.Valid {
+		d := birth.Time
+		u.Personal.BirthDate = &d
+	}
+	if agreed.Valid {
+		a := agreed.Time
+		u.TermsAgreed = &a
+	}
 	return u, err
 }
 
@@ -44,8 +56,12 @@ func (r *UserRepository) FindByFirebaseUID(ctx context.Context, uid string) (dom
 // Create は users に1行足す。
 func (r *UserRepository) Create(ctx context.Context, u domain.User) (domain.User, error) {
 	res, err := r.db.ExecContext(ctx,
-		`INSERT INTO users (firebase_uid, email, display_name, role, is_demo) VALUES (?, ?, ?, ?, ?)`,
-		u.FirebaseUID, u.Email, u.DisplayName, string(u.Role), u.IsDemo)
+		`INSERT INTO users (firebase_uid, email, display_name, role, is_demo,
+			family_name, given_name, family_kana, given_kana, birth_date, terms_agreed_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		u.FirebaseUID, u.Email, u.DisplayName, string(u.Role), u.IsDemo,
+		nullString(u.Personal.FamilyName), nullString(u.Personal.GivenName), nullString(u.Personal.FamilyKana), nullString(u.Personal.GivenKana),
+		u.Personal.BirthDate, u.TermsAgreed)
 	if isDuplicate(err) {
 		return domain.User{}, domain.ErrDuplicate
 	}
@@ -113,6 +129,15 @@ func (r *UserRepository) UpdateProfile(ctx context.Context, id uint64, displayNa
 	}
 	_, err := r.db.ExecContext(ctx, "UPDATE users SET "+strings.Join(sets, ", ")+" WHERE id = ?", append(args, id)...)
 	return err
+}
+
+// SetPersonal は、本人の情報を変える。
+func (r *UserRepository) SetPersonal(ctx context.Context, id uint64, p domain.Personal) error {
+	if _, err := r.db.ExecContext(ctx, `UPDATE users SET family_name = ?, given_name = ?, family_kana = ?, given_kana = ?, birth_date = ? WHERE id = ?`,
+		p.FamilyName, p.GivenName, p.FamilyKana, p.GivenKana, p.BirthDate, id); err != nil {
+		return fmt.Errorf("set personal: %w", err)
+	}
+	return nil
 }
 
 // SetEmailNotify は、お知らせをメールでも送るかを変える。
