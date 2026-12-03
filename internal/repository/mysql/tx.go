@@ -37,3 +37,36 @@ func enqueueJobAfter(ctx context.Context, tx *sql.Tx, jobType string, refID uint
 	}
 	return nil
 }
+
+// notify は、お知らせを作り、メールを送る job を積む（状態の変更と同じトランザクションの中で呼ぶ）。
+// テスト用アカウントにはメールを送らない。
+func notify(ctx context.Context, tx *sql.Tx, userID uint64, typ string, refID uint64) error {
+	res, err := tx.ExecContext(ctx, `INSERT INTO notifications (user_id, type, ref_id) VALUES (?, ?, ?)`, userID, typ, refID)
+	if err != nil {
+		return fmt.Errorf("notify: %w", err)
+	}
+	id, err := res.LastInsertId()
+	if err != nil {
+		return err
+	}
+	var demo bool
+	if err := tx.QueryRowContext(ctx, `SELECT is_demo FROM users WHERE id = ?`, userID).Scan(&demo); err != nil {
+		return fmt.Errorf("notify user: %w", err)
+	}
+	if demo {
+		return nil
+	}
+	return enqueueJob(ctx, tx, "send_email", uint64(id))
+}
+
+// notifyBoth は、交渉の両方の当事者にお知らせを作る。
+func notifyBoth(ctx context.Context, tx *sql.Tx, negID uint64, typ string) error {
+	var buyer, seller uint64
+	if err := tx.QueryRowContext(ctx, `SELECT buyer_id, seller_id FROM negotiations WHERE id = ?`, negID).Scan(&buyer, &seller); err != nil {
+		return fmt.Errorf("notify both: %w", err)
+	}
+	if err := notify(ctx, tx, buyer, typ, negID); err != nil {
+		return err
+	}
+	return notify(ctx, tx, seller, typ, negID)
+}

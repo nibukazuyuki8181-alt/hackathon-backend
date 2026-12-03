@@ -17,6 +17,7 @@ import (
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/handler"
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/repository/firebase"
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/repository/gemini"
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/repository/mail"
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/repository/mysql"
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/repository/storage"
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/usecase"
@@ -121,6 +122,12 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		WithReview(mysql.NewReviewRepository(db), mysql.NewUserRepository(db), cfg.DemoAutoApprove)
 	runner.Handle(domain.JobNegotiateTurn, negotiator.Turn)
 	runner.Handle(domain.JobExpireNegotiation, negotiator.Expire)
+	var mailer domain.Mailer = mail.Log{}
+	if cfg.SMTPHost != "" {
+		mailer = &mail.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser, Password: cfg.SMTPPassword, From: cfg.MailFrom}
+	}
+	notifier := usecase.NewNotificationUsecase(mysql.NewNotificationRepository(db), mysql.NewUserRepository(db), mailer, cfg.AppBaseURL, cfg.EmailEnabled)
+	runner.Handle(domain.JobSendEmail, notifier.SendEmail)
 	deps := handler.Deps{
 		AllowedOrigins: cfg.AllowedOrigins,
 		Auth:           verifier,
@@ -130,6 +137,7 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Items:          usecase.NewItemUsecase(mysql.NewItemRepository(db), imageRepo, mysql.NewCategoryRepository(db), cfg.DailyPostLimit, time.Now),
 		Storage:        images,
 		Negotiations:   negotiator,
+		Notifications:  notifier,
 		Conversations:  usecase.NewConversationUsecase(mysql.NewConversationRepository(db), mysql.NewUserRepository(db)),
 		Intents:        usecase.NewIntentUsecase(mysql.NewIntentRepository(db), mysql.NewCategoryRepository(db), ai, cfg.DailyPostLimit, time.Now),
 		Tick: handler.TickConfig{

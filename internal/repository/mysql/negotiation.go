@@ -115,10 +115,16 @@ func (r *NegotiationRepository) Record(ctx context.Context, id uint64, side doma
 		case domain.NegRunning:
 			return enqueueJob(ctx, tx, string(domain.JobNegotiateTurn), id)
 		case domain.NegAgreed:
+			if err := notifyBoth(ctx, tx, id, string(domain.NotifyAgreed)); err != nil {
+				return err
+			}
 			if expiresAt != nil {
 				return enqueueJobAfter(ctx, tx, string(domain.JobExpireNegotiation), id, time.Until(*expiresAt).Microseconds())
 			}
 		case domain.NegFailed:
+			if err := notifyBoth(ctx, tx, id, string(domain.NotifyFailed)); err != nil {
+				return err
+			}
 			return release(ctx, tx, id)
 		}
 		return nil
@@ -158,6 +164,9 @@ func (r *NegotiationRepository) Fail(ctx context.Context, id uint64, reason stri
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE negotiations SET status = 'failed', next_turn = NULL, agreement_reason = ?, last_activity_at = UTC_TIMESTAMP(3) WHERE id = ?`,
 			truncateStr(reason, 500), id); err != nil {
+			return err
+		}
+		if err := notifyBoth(ctx, tx, id, string(domain.NotifyFailed)); err != nil {
 			return err
 		}
 		return release(ctx, tx, id)
@@ -211,6 +220,18 @@ func (r *NegotiationRepository) Redo(ctx context.Context, id uint64, side domain
 		if _, err := tx.ExecContext(ctx, `INSERT INTO negotiation_messages (negotiation_id, role, action, price, message) VALUES (?, ?, 'instruct', ?, ?)`,
 			id, role, price, nullString(in.Note)); err != nil {
 			return fmt.Errorf("insert instruction: %w", err)
+		}
+		// 相手にだけ「交渉し直しになった」と知らせる（指示の中身は知らせない）
+		var partner uint64
+		col := "seller_id"
+		if side == domain.SideSeller {
+			col = "buyer_id"
+		}
+		if err := tx.QueryRowContext(ctx, `SELECT `+col+` FROM negotiations WHERE id = ?`, id).Scan(&partner); err != nil {
+			return err
+		}
+		if err := notify(ctx, tx, partner, string(domain.NotifyRedoRequested), id); err != nil {
+			return err
 		}
 		return enqueueJob(ctx, tx, string(domain.JobNegotiateTurn), id)
 	})
