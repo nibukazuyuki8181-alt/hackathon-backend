@@ -58,7 +58,34 @@ type Mailer interface {
 }
 
 // MailFor は、お知らせの種類からメールの件名と本文を作る。金額などの非公開の情報は入れない。
-func MailFor(t NotificationType, url string) Mail {
+// lang が en なら英語で、それ以外は日本語で書く。
+func MailFor(t NotificationType, url string, lang Lang) Mail {
+	if lang == LangEn {
+		subject := map[NotificationType]string{
+			NotifyBuyerFound:    "A buyer was found",
+			NotifyItemFound:     "An item matching your want was found",
+			NotifyAgreed:        "A price was agreed. Please review it",
+			NotifyRedoRequested: "The other side restarted the negotiation",
+			NotifyCompleted:     "The deal is done",
+			NotifyFailed:        "No agreement this time",
+			NotifyDeclined:      "This deal was passed on",
+			NotifyExpired:       "The review deadline has passed",
+			NotifyShipped:       "Your item has been shipped",
+			NotifyPriceChanged:  "The seller changed the price. Please review it",
+			NotifyDelivered:     "The buyer received the item. Please leave a rating",
+			NotifyCancelAsked:   "A cancellation request arrived",
+			NotifyCancelled:     "The deal was cancelled",
+			NotifyCancelDenied:  "Your cancellation request was declined",
+			NotifyMessage:       "You have a new message from your trading partner",
+		}[t]
+		if subject == "" {
+			subject = "You have a new notification"
+		}
+		body := subject + "\n\n" +
+			"See the details in the app.\n" + url + "\n\n" +
+			"This email was sent automatically by wanted."
+		return Mail{Subject: "[wanted] " + subject, Body: body}
+	}
 	subject := map[NotificationType]string{
 		NotifyBuyerFound:    "買い手が見つかりました",
 		NotifyItemFound:     "探しものに合う商品が見つかりました",

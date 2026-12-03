@@ -43,6 +43,7 @@ func (f *memUsers) Create(_ context.Context, u domain.User) (domain.User, error)
 
 func (f *memUsers) SetDemo(context.Context, uint64, bool) error        { return nil }
 func (f *memUsers) SetEmailNotify(context.Context, uint64, bool) error { return nil }
+func (f *memUsers) SetNotifyLang(context.Context, uint64, domain.Lang) error { return nil }
 func (f *memUsers) SetPersonal(context.Context, uint64, domain.Personal) error {
 	return nil
 }

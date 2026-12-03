@@ -55,7 +55,7 @@ paths:
   /me/profile:
     patch:
       tags: [M1 認証]
-      summary: "（実体は PATCH /me）ニックネーム、ひとこと（160文字まで）、メール通知（email_notify）、本人の情報（personal: family_name, given_name, family_kana, given_kana, birth_date をまとめて）を変える。送った項目だけ変わる"
+      summary: "（実体は PATCH /me）ニックネーム、ひとこと（160文字まで）、メール通知（email_notify）、お知らせのメールの言語（notify_lang: ja / en）、本人の情報（personal: family_name, given_name, family_kana, given_kana, birth_date をまとめて）を変える。送った項目だけ変わる"
       responses:
         "200": { description: OK }
 
@@ -723,6 +723,7 @@ components:
         role: { type: string, enum: [user, admin] }
         is_demo: { type: boolean }
         email_notify: { type: boolean, description: お知らせをメールでも送るか（アプリ内のお知らせは常に届く） }
+        notify_lang: { type: string, enum: [ja, en], description: お知らせのメールの言語 }
         bio: { type: string }
         avatar_url: { type: string, description: 期限付きのURL。なければ空 }
 

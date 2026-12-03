@@ -18,17 +18,17 @@ type UserRepository struct {
 // NewUserRepository を作る。
 func NewUserRepository(db *sql.DB) *UserRepository { return &UserRepository{db: db} }
 
-const userColumns = `id, firebase_uid, email, display_name, bio, avatar_object, email_notify, role, is_demo, created_at,
+const userColumns = `id, firebase_uid, email, display_name, bio, avatar_object, email_notify, notify_lang, role, is_demo, created_at,
 	family_name, given_name, family_kana, given_kana, birth_date, terms_agreed_at`
 
 func scanUser(row interface{ Scan(...any) error }) (domain.User, error) {
 	var u domain.User
-	var role string
+	var role, lang string
 	var bio, avatar, fn, gn, fk, gk sql.NullString
 	var birth, agreed sql.NullTime
-	err := row.Scan(&u.ID, &u.FirebaseUID, &u.Email, &u.DisplayName, &bio, &avatar, &u.EmailNotify, &role, &u.IsDemo, &u.CreatedAt,
+	err := row.Scan(&u.ID, &u.FirebaseUID, &u.Email, &u.DisplayName, &bio, &avatar, &u.EmailNotify, &lang, &role, &u.IsDemo, &u.CreatedAt,
 		&fn, &gn, &fk, &gk, &birth, &agreed)
-	u.Role, u.Bio, u.AvatarName = domain.Role(role), bio.String, avatar.String
+	u.Role, u.Bio, u.AvatarName, u.NotifyLang = domain.Role(role), bio.String, avatar.String, domain.Lang(lang)
 	u.Personal = domain.Personal{FamilyName: fn.String, GivenName: gn.String, FamilyKana: fk.String, GivenKana: gk.String}
 	if birth.Valid {
 		d := birth.Time
@@ -144,6 +144,14 @@ func (r *UserRepository) SetPersonal(ctx context.Context, id uint64, p domain.Pe
 func (r *UserRepository) SetEmailNotify(ctx context.Context, id uint64, on bool) error {
 	if _, err := r.db.ExecContext(ctx, `UPDATE users SET email_notify = ? WHERE id = ?`, on, id); err != nil {
 		return fmt.Errorf("set email notify: %w", err)
+	}
+	return nil
+}
+
+// SetNotifyLang は、お知らせのメールの言語を変える。
+func (r *UserRepository) SetNotifyLang(ctx context.Context, id uint64, lang domain.Lang) error {
+	if _, err := r.db.ExecContext(ctx, `UPDATE users SET notify_lang = ? WHERE id = ?`, string(lang), id); err != nil {
+		return fmt.Errorf("set notify lang: %w", err)
 	}
 	return nil
 }
