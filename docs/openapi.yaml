@@ -209,8 +209,17 @@ paths:
               properties:
                 text: { type: string, maxLength: 1000 }
       responses:
-        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/IntentConditions" } } } }
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conditions: { $ref: "#/components/schemas/IntentConditions" }
+                  budget_hint: { type: [integer, "null"], description: 文章に書かれていた金額（「これ以下なら買う」の下書き） }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "503": { description: 条件にできなかった（code=parse_failed） }
 
   /intents:
     post:
@@ -240,7 +249,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     patch:
       tags: [X1 探しもの]
-      summary: 条件・金額・交渉の進め方・停止/再開を変える
+      summary: 条件・金額・交渉の進め方・停止/再開（paused）を変える。交渉中は停止/再開だけ
       requestBody:
         content:
           application/json:
@@ -595,25 +604,32 @@ components:
         desired_condition: { $ref: "#/components/schemas/Condition" }
         summary_text: { type: string, description: 条件を1行にまとめた表示用の文 }
 
-    IntentCreate:
-      allOf:
-        - $ref: "#/components/schemas/IntentConditions"
-        - type: object
-          required: [text, category_id, max_price]
-          properties:
-            text: { type: string, maxLength: 1000 }
-            max_price: { type: integer, minimum: 300 }
-            negotiation_style: { $ref: "#/components/schemas/NegotiationStyle" }
-
-    IntentUpdate:
+    Criterion:
       type: object
+      required: [key, op, value]
       properties:
-        required_attributes: { type: object, additionalProperties: true }
-        preferred_attributes: { type: object, additionalProperties: true }
+        key: { type: string, description: カテゴリの項目か共通項目のキー }
+        op: { type: string, enum: [eq, gte, lte, contains] }
+        value: { type: string }
+
+    IntentConditions:
+      type: object
+      description: 探しものの条件（12/2 に「項目・比べ方・値」の並びに決定）
+      properties:
+        category_id: { type: integer }
+        required: { type: array, items: { $ref: "#/components/schemas/Criterion" }, description: 必ず満たしてほしい条件 }
+        preferred: { type: array, items: { $ref: "#/components/schemas/Criterion" }, description: あればうれしい条件 }
         desired_condition: { $ref: "#/components/schemas/Condition" }
-        max_price: { type: integer }
+        summary: { type: string, description: 条件を1行にまとめた表示用の文 }
+
+    IntentCreate:
+      type: object
+      required: [text, conditions, max_price]
+      properties:
+        text: { type: string, maxLength: 1000 }
+        conditions: { $ref: "#/components/schemas/IntentConditions" }
+        max_price: { type: integer, minimum: 300 }
         negotiation_style: { $ref: "#/components/schemas/NegotiationStyle" }
-        paused: { type: boolean }
 
     OwnIntent:
       type: object
@@ -624,8 +640,7 @@ components:
         conditions: { $ref: "#/components/schemas/IntentConditions" }
         max_price: { type: integer, description: 🔒 本人のみ }
         negotiation_style: { $ref: "#/components/schemas/NegotiationStyle" }
-        status: { type: string, enum: [active, negotiating, paused, fulfilled] }
-        status_text: { type: string }
+        status: { type: string, enum: [active, negotiating, paused, fulfilled], description: 画面の文は FE の文言ファイルで作る }
         negotiation_id: { type: [integer, "null"] }
 
     NegotiationProgress:

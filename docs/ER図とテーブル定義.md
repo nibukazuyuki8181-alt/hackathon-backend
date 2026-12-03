@@ -121,8 +121,8 @@ UNIQUE (item_id, key)
 | user_id | BIGINT UNSIGNED | × | FK users |
 | original_text | TEXT | × | 🔒 購入者が書いた文章 |
 | category_id | INT UNSIGNED | × | FK categories |
-| required_attributes | JSON | × | 例 `{"max_output_w":{"gte":65},"ports":{"includes":"USB-C"}}` |
-| preferred_attributes | JSON | × | |
+| required_attributes | JSON | × | `{"criteria":[{"key":"max_output_w","op":"gte","value":"65"}],"summary":"…"}`（12/2 に形を決定。op は eq/gte/lte/contains） |
+| preferred_attributes | JSON | × | `[{"key":…,"op":…,"value":…}]` |
 | desired_condition | ENUM(items.condition と同じ) | × | これ以上の状態 |
 | max_price | INT UNSIGNED | × | 🔒 これ以下なら買う |
 | negotiation_style | ENUM('quick','balanced','firm') | × | 🔒 |
