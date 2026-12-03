@@ -104,3 +104,19 @@ func randomHex(n int) string {
 	_, _ = rand.Read(b)
 	return hex.EncodeToString(b)
 }
+
+// UploadAvatar はアイコン写真を保存する（メタデータは残さない）。保存先の名前を返す。
+func (u *ImageUsecase) UploadAvatar(ctx context.Context, user domain.User, data []byte) (string, error) {
+	if len(data) == 0 || len(data) > MaxUploadBytes {
+		return "", domain.NewError(domain.KindBadRequest, "image_too_large", "写真は10MBまでです")
+	}
+	clean, err := reencode(data)
+	if err != nil {
+		return "", errBadImage
+	}
+	name := fmt.Sprintf("avatars/%d/%s.jpg", user.ID, randomHex(16))
+	if err := u.storage.Put(ctx, name, clean, "image/jpeg"); err != nil {
+		return "", err
+	}
+	return name, nil
+}

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 )
@@ -17,13 +18,14 @@ type UserRepository struct {
 // NewUserRepository を作る。
 func NewUserRepository(db *sql.DB) *UserRepository { return &UserRepository{db: db} }
 
-const userColumns = `id, firebase_uid, email, display_name, role, is_demo, created_at`
+const userColumns = `id, firebase_uid, email, display_name, bio, avatar_object, role, is_demo, created_at`
 
 func scanUser(row interface{ Scan(...any) error }) (domain.User, error) {
 	var u domain.User
 	var role string
-	err := row.Scan(&u.ID, &u.FirebaseUID, &u.Email, &u.DisplayName, &role, &u.IsDemo, &u.CreatedAt)
-	u.Role = domain.Role(role)
+	var bio, avatar sql.NullString
+	err := row.Scan(&u.ID, &u.FirebaseUID, &u.Email, &u.DisplayName, &bio, &avatar, &role, &u.IsDemo, &u.CreatedAt)
+	u.Role, u.Bio, u.AvatarName = domain.Role(role), bio.String, avatar.String
 	return u, err
 }
 
@@ -67,4 +69,43 @@ func (r *UserRepository) MarkDemo(ctx context.Context, id uint64) error {
 		return fmt.Errorf("mark demo: %w", err)
 	}
 	return nil
+}
+
+// FindByID は id で探す。
+func (r *UserRepository) FindByID(ctx context.Context, id uint64) (domain.User, error) {
+	u, err := scanUser(r.db.QueryRowContext(ctx, `SELECT `+userColumns+` FROM users WHERE id = ?`, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return domain.User{}, domain.ErrNotFound
+	}
+	if err != nil {
+		return domain.User{}, fmt.Errorf("find user: %w", err)
+	}
+	return u, nil
+}
+
+// UpdateProfile はニックネーム・ひとこと・アイコンを変える。
+func (r *UserRepository) UpdateProfile(ctx context.Context, id uint64, displayName, bio, avatarName *string) error {
+	var sets []string
+	var args []any
+	if displayName != nil {
+		sets, args = append(sets, "display_name = ?"), append(args, *displayName)
+	}
+	if bio != nil {
+		sets, args = append(sets, "bio = ?"), append(args, nullString(*bio))
+	}
+	if avatarName != nil {
+		sets, args = append(sets, "avatar_object = ?"), append(args, nullString(*avatarName))
+	}
+	if len(sets) == 0 {
+		return nil
+	}
+	_, err := r.db.ExecContext(ctx, "UPDATE users SET "+strings.Join(sets, ", ")+" WHERE id = ?", append(args, id)...)
+	return err
+}
+
+// CompletedTrades は、成立した取引の数。
+func (r *UserRepository) CompletedTrades(ctx context.Context, id uint64) (int, error) {
+	var n int
+	err := r.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM orders WHERE buyer_id = ? OR seller_id = ?`, id, id).Scan(&n)
+	return n, err
 }

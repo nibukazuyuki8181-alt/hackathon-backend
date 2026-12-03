@@ -117,8 +117,10 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 	runner.Handle(domain.JobMatchItem, matcher.MatchItem)
 	runner.Handle(domain.JobMatchIntent, matcher.MatchIntent)
 	negotiator := usecase.NewNegotiationUsecase(mysql.NewNegotiationRepository(db), mysql.NewItemRepository(db), mysql.NewIntentRepository(db),
-		mysql.NewCategoryRepository(db), ai, cfg.ApprovalExpiry, time.Now)
+		mysql.NewCategoryRepository(db), ai, cfg.ApprovalExpiry, time.Now).
+		WithReview(mysql.NewReviewRepository(db), mysql.NewUserRepository(db), cfg.DemoAutoApprove)
 	runner.Handle(domain.JobNegotiateTurn, negotiator.Turn)
+	runner.Handle(domain.JobExpireNegotiation, negotiator.Expire)
 	deps := handler.Deps{
 		AllowedOrigins: cfg.AllowedOrigins,
 		Auth:           verifier,

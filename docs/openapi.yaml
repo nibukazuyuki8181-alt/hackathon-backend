@@ -52,6 +52,20 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
+  /me/profile:
+    patch:
+      tags: [M1 認証]
+      summary: "（実体は PATCH /me）ニックネームとひとこと（160文字まで）を変える"
+      responses:
+        "200": { description: OK }
+
+  /me/avatar:
+    post:
+      tags: [M1 認証]
+      summary: アイコン写真を変える（multipart の file。JPEG に書き直して保存）
+      responses:
+        "200": { description: OK }
+
   /categories:
     get:
       tags: [M2 出品]
@@ -543,6 +557,8 @@ components:
         email: { type: string }
         role: { type: string, enum: [user, admin] }
         is_demo: { type: boolean }
+        bio: { type: string }
+        avatar_url: { type: string, description: 期限付きのURL。なければ空 }
 
     Category:
       type: object

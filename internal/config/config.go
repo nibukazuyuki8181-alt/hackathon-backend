@@ -63,6 +63,8 @@ type Config struct {
 	UserRunBudget   time.Duration // 画面を開いている人の定期更新で jobs を進める時間の上限
 	TickAudience    string        // /internal/tick の OIDC トークンの audience（Cloud Run の URL）
 	TickServiceAcct string        // /internal/tick を呼ぶサービスアカウント（Cloud Scheduler）
+	// DemoAutoApprove が true なら、テスト用アカウント側の承認を自動で行う（FEATURE_DEMO_AUTO_APPROVE）。
+	DemoAutoApprove bool
 }
 
 // Load は環境変数から設定値を読み込む。設定されていない値は既定値を使う。
@@ -105,6 +107,7 @@ func Load() Config {
 		UserRunBudget:             getDuration("USER_RUN_BUDGET", 8*time.Second),
 		TickAudience:              getEnv("TICK_AUDIENCE", ""),
 		TickServiceAcct:           getEnv("TICK_SERVICE_ACCOUNT", ""),
+		DemoAutoApprove:           getEnv("FEATURE_DEMO_AUTO_APPROVE", "true") == "true",
 	}
 }
 
