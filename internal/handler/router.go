@@ -23,6 +23,7 @@ type Deps struct {
 	Notifications  *usecase.NotificationUsecase
 	Drafts         *usecase.DraftUsecase
 	Home           *usecase.HomeUsecase
+	Trades         *usecase.TradeUsecase
 	// RequireEmailVerified なら、メールアドレスの確認が済んでいない人はアプリの機能を使えない（GET/POST /me は使える）
 	RequireEmailVerified bool
 	// Tick は jobs を進める設定。Runner が nil なら呼び出し口を作らない。
@@ -77,6 +78,18 @@ func NewRouter(d Deps) http.Handler {
 			mux.Handle("GET /me/orders", user(nh.orders))
 			mux.Handle("POST /orders/{id}/ship", user(nh.ship))
 			mux.Handle("POST /orders/{id}/rating", user(nh.rate))
+			if d.Trades != nil {
+				th := &tradeHandler{trades: d.Trades, storage: d.Storage, nh: nh}
+				nh.trades = d.Trades
+				mux.Handle("GET /orders/{id}", user(th.trade))
+				mux.Handle("POST /orders/{id}/receive", user(th.receive))
+				mux.Handle("POST /orders/{id}/cancel-request", user(th.requestCancel))
+				mux.Handle("POST /orders/{id}/cancel-respond", user(th.respondCancel))
+				mux.Handle("GET /me/address", user(th.address))
+				mux.Handle("PUT /me/address", user(th.setAddress))
+				mux.Handle("GET /me/payment", user(th.payment))
+				mux.Handle("PUT /me/payment", user(th.setPayment))
+			}
 		}
 		if d.Notifications != nil {
 			nt := &notificationHandler{notes: d.Notifications}

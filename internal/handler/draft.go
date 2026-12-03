@@ -131,8 +131,8 @@ func todoLink(t domain.Todo) string {
 	switch t.Kind {
 	case domain.TodoApprove:
 		return fmt.Sprintf("/negotiations/%d/review", t.RefID)
-	case domain.TodoShip, domain.TodoRate:
-		return "/orders"
+	case domain.TodoShip, domain.TodoRate, domain.TodoCancel:
+		return fmt.Sprintf("/orders/%d", t.RefID)
 	default:
 		return fmt.Sprintf("/items/new?draft=%d", t.RefID)
 	}

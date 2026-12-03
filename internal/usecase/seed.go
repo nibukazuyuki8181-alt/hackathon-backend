@@ -56,7 +56,12 @@ type SeedUsers interface {
 	Create(ctx context.Context, u domain.User) (domain.User, error)
 	SetDemo(ctx context.Context, id uint64, demo bool) error
 	UpdateProfile(ctx context.Context, id uint64, displayName, bio, avatarName *string) error
+	SetAddress(ctx context.Context, userID uint64, a domain.Address) error
 }
+
+// demoAddress は、相手役の発送先（架空の住所）。来場者が相手役に売ったとき、取引の画面の発送先に出る。
+var demoAddress = domain.Address{RecipientName: "テスト用の買い手", PostalCode: "100-0000", Prefecture: "東京都", City: "テスト市",
+	Street: "見本町1-2-3", Building: "wanted テスト用", Phone: "03-0000-0000"}
 
 // SeedUsecase は、テスト用アカウントの出品・探しものを入れ直す。
 type SeedUsecase struct {
@@ -202,6 +207,9 @@ func (u *SeedUsecase) partner(ctx context.Context, p seedUser) (domain.User, err
 	}
 	name, bio := p.DisplayName, p.Bio
 	if err := u.users.UpdateProfile(ctx, usr.ID, &name, &bio, nil); err != nil {
+		return domain.User{}, err
+	}
+	if err := u.users.SetAddress(ctx, usr.ID, demoAddress); err != nil {
 		return domain.User{}, err
 	}
 	return usr, nil

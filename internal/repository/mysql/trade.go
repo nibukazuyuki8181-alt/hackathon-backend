@@ -1,0 +1,215 @@
+package mysql
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
+)
+
+// TradeRepository は domain.TradeRepository の MySQL 実装。
+type TradeRepository struct {
+	db *sql.DB
+}
+
+// NewTradeRepository を作る。
+func NewTradeRepository(db *sql.DB) *TradeRepository { return &TradeRepository{db: db} }
+
+type queryRower interface {
+	QueryRowContext(ctx context.Context, q string, args ...any) *sql.Row
+}
+
+func addressOf(ctx context.Context, q queryRower, userID uint64) (*domain.Address, error) {
+	var a domain.Address
+	var building sql.NullString
+	err := q.QueryRowContext(ctx, `SELECT recipient_name, postal_code, prefecture, city, street, building, phone FROM user_addresses WHERE user_id = ?`, userID).
+		Scan(&a.RecipientName, &a.PostalCode, &a.Prefecture, &a.City, &a.Street, &building, &a.Phone)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("address: %w", err)
+	}
+	a.Building = building.String
+	return &a, nil
+}
+
+func addressTx(ctx context.Context, tx *sql.Tx, userID uint64) (*domain.Address, error) {
+	return addressOf(ctx, tx, userID)
+}
+
+// Address は住所（なければ nil）。
+func (r *TradeRepository) Address(ctx context.Context, userID uint64) (*domain.Address, error) {
+	return addressOf(ctx, r.db, userID)
+}
+
+// SetAddress は住所を登録する（あれば書き換える）。
+func (r *TradeRepository) SetAddress(ctx context.Context, userID uint64, a domain.Address) error {
+	_, err := r.db.ExecContext(ctx, `INSERT INTO user_addresses (user_id, recipient_name, postal_code, prefecture, city, street, building, phone)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+		ON DUPLICATE KEY UPDATE recipient_name = VALUES(recipient_name), postal_code = VALUES(postal_code), prefecture = VALUES(prefecture),
+			city = VALUES(city), street = VALUES(street), building = VALUES(building), phone = VALUES(phone)`,
+		userID, a.RecipientName, a.PostalCode, a.Prefecture, a.City, a.Street, nullString(a.Building), a.Phone)
+	if err != nil {
+		return fmt.Errorf("set address: %w", err)
+	}
+	return nil
+}
+
+// Payment は支払い方法（なければ空）。
+func (r *TradeRepository) Payment(ctx context.Context, userID uint64) (domain.PaymentMethod, string, error) {
+	var m, l sql.NullString
+	if err := r.db.QueryRowContext(ctx, `SELECT payment_method, payment_label FROM users WHERE id = ?`, userID).Scan(&m, &l); err != nil {
+		return "", "", fmt.Errorf("payment: %w", err)
+	}
+	return domain.PaymentMethod(m.String), l.String, nil
+}
+
+// SetPayment は支払い方法を登録する。
+func (r *TradeRepository) SetPayment(ctx context.Context, userID uint64, m domain.PaymentMethod, label string) error {
+	if _, err := r.db.ExecContext(ctx, `UPDATE users SET payment_method = ?, payment_label = ? WHERE id = ?`, string(m), label, userID); err != nil {
+		return fmt.Errorf("set payment: %w", err)
+	}
+	return nil
+}
+
+// FindOrder は取引1件（商品名・先頭の写真・会話も）。
+func (r *TradeRepository) FindOrder(ctx context.Context, id uint64) (domain.Order, error) {
+	var o domain.Order
+	var status, method, payer string
+	var payLabel, reason sql.NullString
+	var shipTo []byte
+	var shipped, delivered, reqAt, cancelled sql.NullTime
+	var reqBy sql.NullString
+	var conv sql.NullInt64
+	err := r.db.QueryRowContext(ctx, `
+		SELECT o.id, o.item_id, o.buyer_id, o.seller_id, o.price, o.fee, o.profit, o.shipping_method, o.shipping_payer, o.payment_label, o.ship_to,
+		       o.negotiation_id, o.status, o.created_at, o.shipped_at, o.delivered_at, o.cancel_requested_by, o.cancel_reason, o.cancel_requested_at, o.cancelled_at,
+		       (SELECT c.id FROM conversations c WHERE c.order_id = o.id), i.name,
+		       COALESCE((SELECT object_name FROM item_images im WHERE im.item_id = i.id ORDER BY sort_order LIMIT 1), '')
+		FROM orders o JOIN items i ON i.id = o.item_id WHERE o.id = ?`, id).
+		Scan(&o.ID, &o.ItemID, &o.BuyerID, &o.SellerID, &o.Price, &o.Fee, &o.Profit, &method, &payer, &payLabel, &shipTo,
+			&o.NegotiationID, &status, &o.CreatedAt, &shipped, &delivered, &reqBy, &reason, &reqAt, &cancelled, &conv, &o.ItemName, &o.ItemImage)
+	if errors.Is(err, sql.ErrNoRows) {
+		return o, domain.ErrNotFound
+	}
+	if err != nil {
+		return o, fmt.Errorf("find order: %w", err)
+	}
+	o.Status, o.ShippingMethod, o.ShippingPayer, o.PaymentLabel, o.CancelReason = domain.OrderStatus(status), domain.ShippingMethod(method), domain.ShippingPayer(payer), payLabel.String, reason.String
+	o.ConversationID = uint64(conv.Int64)
+	if len(shipTo) > 0 {
+		var a domain.Address
+		if json.Unmarshal(shipTo, &a) == nil {
+			o.ShipTo = &a
+		}
+	}
+	tp := func(t sql.NullTime) *time.Time {
+		if !t.Valid {
+			return nil
+		}
+		v := t.Time
+		return &v
+	}
+	o.ShippedAt, o.DeliveredAt, o.CancelRequestedAt, o.CancelledAt = tp(shipped), tp(delivered), tp(reqAt), tp(cancelled)
+	if reqBy.Valid {
+		s := domain.Side(reqBy.String)
+		o.CancelRequestedBy = &s
+	}
+	return o, nil
+}
+
+// Receive は、購入者が受け取った。
+func (r *TradeRepository) Receive(ctx context.Context, orderID, buyerID uint64) error {
+	return inTx(ctx, r.db, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `UPDATE orders SET status = 'delivered', delivered_at = UTC_TIMESTAMP(3),
+			cancel_requested_by = NULL, cancel_reason = NULL, cancel_requested_at = NULL
+			WHERE id = ? AND buyer_id = ? AND status = 'shipped'`, orderID, buyerID)
+		if err != nil {
+			return fmt.Errorf("receive: %w", err)
+		}
+		if n, _ := res.RowsAffected(); n != 1 {
+			return domain.ErrConflict
+		}
+		var seller uint64
+		if err := tx.QueryRowContext(ctx, `SELECT seller_id FROM orders WHERE id = ?`, orderID).Scan(&seller); err != nil {
+			return err
+		}
+		return notify(ctx, tx, seller, string(domain.NotifyDelivered), orderID)
+	})
+}
+
+// RequestCancel は、取引のキャンセルを申請する。
+func (r *TradeRepository) RequestCancel(ctx context.Context, orderID uint64, by domain.Side, reason string) error {
+	return inTx(ctx, r.db, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `UPDATE orders SET cancel_requested_by = ?, cancel_reason = ?, cancel_requested_at = UTC_TIMESTAMP(3)
+			WHERE id = ? AND status IN ('awaiting_shipment','shipped') AND cancel_requested_by IS NULL`, string(by), reason, orderID)
+		if err != nil {
+			return fmt.Errorf("request cancel: %w", err)
+		}
+		if n, _ := res.RowsAffected(); n != 1 {
+			return domain.ErrConflict
+		}
+		var buyer, seller uint64
+		if err := tx.QueryRowContext(ctx, `SELECT buyer_id, seller_id FROM orders WHERE id = ?`, orderID).Scan(&buyer, &seller); err != nil {
+			return err
+		}
+		other := seller
+		if by == domain.SideSeller {
+			other = buyer
+		}
+		return notify(ctx, tx, other, string(domain.NotifyCancelAsked), orderID)
+	})
+}
+
+// RespondCancel は、相手の申請に答える。同意なら取引を取り消し、商品と探しものをまた相手を探す状態に戻す。
+func (r *TradeRepository) RespondCancel(ctx context.Context, orderID uint64, by domain.Side, approve bool) error {
+	return inTx(ctx, r.db, func(tx *sql.Tx) error {
+		var status string
+		var reqBy sql.NullString
+		var buyer, seller, itemID, negID uint64
+		if err := tx.QueryRowContext(ctx, `SELECT status, cancel_requested_by, buyer_id, seller_id, item_id, negotiation_id FROM orders WHERE id = ? FOR UPDATE`, orderID).
+			Scan(&status, &reqBy, &buyer, &seller, &itemID, &negID); err != nil {
+			return fmt.Errorf("lock order: %w", err)
+		}
+		// 答えられるのは、申請していない側だけ
+		if !reqBy.Valid || reqBy.String == string(by) || (status != "awaiting_shipment" && status != "shipped") {
+			return domain.ErrConflict
+		}
+		requester := buyer
+		if reqBy.String == string(domain.SideSeller) {
+			requester = seller
+		}
+		if !approve {
+			if _, err := tx.ExecContext(ctx, `UPDATE orders SET cancel_requested_by = NULL, cancel_reason = NULL, cancel_requested_at = NULL WHERE id = ?`, orderID); err != nil {
+				return err
+			}
+			return notify(ctx, tx, requester, string(domain.NotifyCancelDenied), orderID)
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE orders SET status = 'cancelled', cancelled_at = UTC_TIMESTAMP(3) WHERE id = ?`, orderID); err != nil {
+			return fmt.Errorf("cancel order: %w", err)
+		}
+		// 商品と探しものを、また相手を探す状態に戻して、探し直す
+		if _, err := tx.ExecContext(ctx, `UPDATE items SET status = 'active', accept_offers = TRUE, version = version + 1 WHERE id = ? AND status = 'sold'`, itemID); err != nil {
+			return err
+		}
+		var intentID uint64
+		if err := tx.QueryRowContext(ctx, `SELECT m.purchase_intent_id FROM negotiations n JOIN matches m ON m.id = n.match_id WHERE n.id = ?`, negID).Scan(&intentID); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE purchase_intents SET status = 'active' WHERE id = ? AND status = 'fulfilled'`, intentID); err != nil {
+			return err
+		}
+		if err := enqueueJob(ctx, tx, string(domain.JobMatchItem), itemID); err != nil {
+			return err
+		}
+		if err := enqueueJob(ctx, tx, string(domain.JobMatchIntent), intentID); err != nil {
+			return err
+		}
+		return notify(ctx, tx, requester, string(domain.NotifyCancelled), orderID)
+	})
+}

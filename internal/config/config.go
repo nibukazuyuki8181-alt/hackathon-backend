@@ -72,13 +72,15 @@ type Config struct {
 	// RequireEmailVerified なら、メールアドレスの確認が済んでいない人はアプリの機能を使えない（REQUIRE_EMAIL_VERIFIED）
 	RequireEmailVerified bool
 	ResearchEnabled      bool
-	ResearchSearch       bool
-	SMTPHost             string
-	SMTPPort             string
-	SMTPUser             string
-	SMTPPassword         string
-	MailFrom             string
-	AppBaseURL           string // メールに入れるアプリのURL
+	// ShippingStep は、発送してから配送の状況が「発送中」「配達中」へ進む間隔（SHIPPING_STEP。配送会社とはつながないので時間で進める）
+	ShippingStep   time.Duration
+	ResearchSearch bool
+	SMTPHost       string
+	SMTPPort       string
+	SMTPUser       string
+	SMTPPassword   string
+	MailFrom       string
+	AppBaseURL     string // メールに入れるアプリのURL
 }
 
 // Load は環境変数から設定値を読み込む。設定されていない値は既定値を使う。
@@ -125,6 +127,7 @@ func Load() Config {
 
 		EmailEnabled:         getEnv("FEATURE_EMAIL", "true") == "true",
 		ResearchEnabled:      getEnv("FEATURE_RESEARCH", "true") == "true",
+		ShippingStep:         getDuration("SHIPPING_STEP", 3*time.Minute),
 		RequireEmailVerified: getEnv("REQUIRE_EMAIL_VERIFIED", "true") == "true",
 		ResearchSearch:       getEnv("RESEARCH_SEARCH", "true") == "true",
 		SMTPHost:             getEnv("SMTP_HOST", ""),

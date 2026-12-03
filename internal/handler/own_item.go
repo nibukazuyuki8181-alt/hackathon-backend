@@ -58,6 +58,8 @@ type ownItemResponse struct {
 	Attributes       []attributeResponse `json:"attributes"`
 	MinPrice         *uint32             `json:"min_price"`
 	NegotiationStyle string              `json:"negotiation_style"`
+	ShippingMethod   string              `json:"shipping_method"`
+	ShippingPayer    string              `json:"shipping_payer"`
 	NegotiationID    *uint64             `json:"negotiation_id"`
 	// Knowledge は下調べ（その商品の公開情報の要約）。空なら、まだ調べていないか特定できなかった
 	Knowledge string `json:"knowledge"`
@@ -88,6 +90,7 @@ func (h *ownItemHandler) toResponse(ctx context.Context, d domain.ItemDetail) ow
 		CategoryID:     d.CategoryID, Condition: string(d.Condition), Description: d.Description,
 		Images: imgs, Attributes: toAttributes(d.Attributes),
 		MinPrice: d.MinPrice, NegotiationStyle: string(d.NegotiationStyle), NegotiationID: d.NegotiationID,
+		ShippingMethod: string(d.ShippingMethod), ShippingPayer: string(d.ShippingPayer),
 		Knowledge: d.Knowledge,
 	}
 }
@@ -110,6 +113,8 @@ func (h *ownItemHandler) create(w http.ResponseWriter, r *http.Request) {
 		Attributes       []attributeRequest `json:"attributes"`
 		MinPrice         *int64             `json:"min_price"`
 		NegotiationStyle string             `json:"negotiation_style"`
+		ShippingMethod   string             `json:"shipping_method"`
+		ShippingPayer    string             `json:"shipping_payer"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, r, err)
@@ -128,6 +133,7 @@ func (h *ownItemHandler) create(w http.ResponseWriter, r *http.Request) {
 		ImageIDs: ids, CategoryID: req.CategoryID, Name: req.Name, Condition: domain.Condition(req.Condition),
 		Description: req.Description, Attributes: fromAttributeRequests(req.Attributes), MinPrice: req.MinPrice,
 		NegotiationStyle: domain.NegotiationStyle(req.NegotiationStyle),
+		ShippingMethod:   domain.ShippingMethod(req.ShippingMethod), ShippingPayer: domain.ShippingPayer(req.ShippingPayer),
 	})
 	if err != nil {
 		writeError(w, r, err)
@@ -176,6 +182,8 @@ func (h *ownItemHandler) update(w http.ResponseWriter, r *http.Request) {
 		Attributes       *[]attributeRequest `json:"attributes"`
 		MinPrice         *int64              `json:"min_price"`
 		NegotiationStyle *string             `json:"negotiation_style"`
+		ShippingMethod   *string             `json:"shipping_method"`
+		ShippingPayer    *string             `json:"shipping_payer"`
 		AcceptOffers     *bool               `json:"accept_offers"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
@@ -190,6 +198,14 @@ func (h *ownItemHandler) update(w http.ResponseWriter, r *http.Request) {
 	if req.NegotiationStyle != nil {
 		s := domain.NegotiationStyle(*req.NegotiationStyle)
 		in.NegotiationStyle = &s
+	}
+	if req.ShippingMethod != nil {
+		m := domain.ShippingMethod(*req.ShippingMethod)
+		in.ShippingMethod = &m
+	}
+	if req.ShippingPayer != nil {
+		p := domain.ShippingPayer(*req.ShippingPayer)
+		in.ShippingPayer = &p
 	}
 	if req.Attributes != nil {
 		a := fromAttributeRequests(*req.Attributes)

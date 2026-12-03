@@ -90,16 +90,37 @@ func (r *ConversationRepository) Messages(ctx context.Context, convID, afterID u
 	return out, rows.Err()
 }
 
-// Send はメッセージを保存する。
+// Send はメッセージを保存し、相手のお知らせに出す（同じ会話で読んでいないお知らせがあれば、1件にまとめる）。
 func (r *ConversationRepository) Send(ctx context.Context, m domain.Message) (domain.Message, error) {
-	res, err := r.db.ExecContext(ctx, `INSERT INTO messages (conversation_id, sender_id, body) VALUES (?, ?, ?)`, m.ConversationID, m.SenderID, m.Body)
-	if err != nil {
-		return m, fmt.Errorf("send message: %w", err)
-	}
-	id, err := res.LastInsertId()
-	if err != nil {
-		return m, err
-	}
-	err = r.db.QueryRowContext(ctx, `SELECT id, created_at FROM messages WHERE id = ?`, id).Scan(&m.ID, &m.CreatedAt)
+	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `INSERT INTO messages (conversation_id, sender_id, body) VALUES (?, ?, ?)`, m.ConversationID, m.SenderID, m.Body)
+		if err != nil {
+			return fmt.Errorf("send message: %w", err)
+		}
+		id, err := res.LastInsertId()
+		if err != nil {
+			return err
+		}
+		if err := tx.QueryRowContext(ctx, `SELECT id, created_at FROM messages WHERE id = ?`, id).Scan(&m.ID, &m.CreatedAt); err != nil {
+			return err
+		}
+		var buyer, seller uint64
+		if err := tx.QueryRowContext(ctx, `SELECT buyer_id, seller_id FROM conversations WHERE id = ?`, m.ConversationID).Scan(&buyer, &seller); err != nil {
+			return err
+		}
+		to := buyer
+		if m.SenderID == buyer {
+			to = seller
+		}
+		var unread int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM notifications WHERE user_id = ? AND type = 'message' AND ref_id = ? AND read_at IS NULL`,
+			to, m.ConversationID).Scan(&unread); err != nil {
+			return err
+		}
+		if unread > 0 {
+			return nil
+		}
+		return notify(ctx, tx, to, string(domain.NotifyMessage), m.ConversationID)
+	})
 	return m, err
 }

@@ -47,15 +47,29 @@ func (r *ReviewRepository) Approve(ctx context.Context, negID uint64, side domai
 			return nil
 		}
 		// 二重購入の防止: 出品の行をロックして、まだ売れていないことを確かめる（orders.item_id は UNIQUE）
-		var itemStatus string
-		if err := tx.QueryRowContext(ctx, `SELECT status FROM items WHERE id = ? FOR UPDATE`, itemID).Scan(&itemStatus); err != nil {
+		var itemStatus, shipMethod, shipPayer string
+		if err := tx.QueryRowContext(ctx, `SELECT status, shipping_method, shipping_payer FROM items WHERE id = ? FOR UPDATE`, itemID).Scan(&itemStatus, &shipMethod, &shipPayer); err != nil {
 			return fmt.Errorf("lock item: %w", err)
 		}
 		if itemStatus == string(domain.ItemSold) || itemStatus == string(domain.ItemDeleted) {
 			return domain.ErrConflict
 		}
-		o, err := tx.ExecContext(ctx, `INSERT INTO orders (item_id, buyer_id, seller_id, price, negotiation_id) VALUES (?, ?, ?, ?, ?)`,
-			itemID, buyerID, sellerID, price.Int64, negID)
+		// 購入が確定したときの手数料・配送の条件・購入者の支払い方法と住所を、取引に写し取る
+		fee, profit := domain.SalesFee(uint32(price.Int64))
+		var payMethod, payLabel sql.NullString
+		if err := tx.QueryRowContext(ctx, `SELECT payment_method, payment_label FROM users WHERE id = ?`, buyerID).Scan(&payMethod, &payLabel); err != nil {
+			return fmt.Errorf("buyer payment: %w", err)
+		}
+		var shipTo any
+		if a, err := addressTx(ctx, tx, buyerID); err != nil {
+			return err
+		} else if a != nil {
+			b, _ := json.Marshal(a)
+			shipTo = b
+		}
+		o, err := tx.ExecContext(ctx, `INSERT INTO orders (item_id, buyer_id, seller_id, price, fee, profit, shipping_method, shipping_payer,
+			payment_method, payment_label, ship_to, negotiation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			itemID, buyerID, sellerID, price.Int64, fee, profit, shipMethod, shipPayer, payMethod, payLabel, shipTo, negID)
 		if isDuplicate(err) {
 			return domain.ErrConflict
 		}
@@ -207,12 +221,17 @@ func (r *ReviewRepository) Ship(ctx context.Context, orderID, sellerID uint64) e
 // Rate は、取引の当事者が相手を評価する。
 func (r *ReviewRepository) Rate(ctx context.Context, orderID, raterID uint64, stars uint8, comment string) error {
 	var buyer, seller uint64
-	err := r.db.QueryRowContext(ctx, `SELECT buyer_id, seller_id FROM orders WHERE id = ?`, orderID).Scan(&buyer, &seller)
+	var status string
+	err := r.db.QueryRowContext(ctx, `SELECT buyer_id, seller_id, status FROM orders WHERE id = ?`, orderID).Scan(&buyer, &seller, &status)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && raterID != buyer && raterID != seller) {
 		return domain.ErrNotFound
 	}
 	if err != nil {
 		return fmt.Errorf("find order: %w", err)
+	}
+	// 評価は、購入者が受け取ったあと
+	if status != string(domain.OrderDelivered) {
+		return domain.ErrConflict
 	}
 	ratee := seller
 	if raterID == seller {

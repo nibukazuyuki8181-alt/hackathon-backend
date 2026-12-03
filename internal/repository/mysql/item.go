@@ -19,14 +19,15 @@ type ItemRepository struct {
 // NewItemRepository を作る。
 func NewItemRepository(db *sql.DB) *ItemRepository { return &ItemRepository{db: db} }
 
-const itemColumns = "id, owner_id, category_id, name, `condition`, description, knowledge, min_price, negotiation_style, status, accept_offers, version, created_at, updated_at"
+const itemColumns = "id, owner_id, category_id, name, `condition`, description, knowledge, min_price, negotiation_style, shipping_method, shipping_payer, status, accept_offers, version, created_at, updated_at"
 
 func scanItem(row interface{ Scan(...any) error }) (domain.Item, error) {
 	var it domain.Item
-	var cond, style, status string
+	var cond, style, status, ship, payer string
 	var desc, knowledge sql.NullString
 	var minPrice sql.NullInt64
-	err := row.Scan(&it.ID, &it.OwnerID, &it.CategoryID, &it.Name, &cond, &desc, &knowledge, &minPrice, &style, &status, &it.AcceptOffers, &it.Version, &it.CreatedAt, &it.UpdatedAt)
+	err := row.Scan(&it.ID, &it.OwnerID, &it.CategoryID, &it.Name, &cond, &desc, &knowledge, &minPrice, &style, &ship, &payer, &status, &it.AcceptOffers, &it.Version, &it.CreatedAt, &it.UpdatedAt)
+	it.ShippingMethod, it.ShippingPayer = domain.ShippingMethod(ship), domain.ShippingPayer(payer)
 	it.Knowledge = knowledge.String
 	if minPrice.Valid {
 		v := uint32(minPrice.Int64)
@@ -55,8 +56,9 @@ func insertAttributes(ctx context.Context, tx *sql.Tx, itemID uint64, attrs []do
 func (r *ItemRepository) Create(ctx context.Context, it domain.Item, attrs []domain.Attribute, imageIDs []uint64) (domain.Item, error) {
 	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx,
-			"INSERT INTO items (owner_id, category_id, name, `condition`, description, min_price, negotiation_style, status, accept_offers) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-			it.OwnerID, it.CategoryID, it.Name, string(it.Condition), nullString(it.Description), it.MinPrice, string(it.NegotiationStyle), string(it.Status), it.AcceptOffers)
+			"INSERT INTO items (owner_id, category_id, name, `condition`, description, min_price, negotiation_style, shipping_method, shipping_payer, status, accept_offers) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+			it.OwnerID, it.CategoryID, it.Name, string(it.Condition), nullString(it.Description), it.MinPrice, string(it.NegotiationStyle),
+			string(orDefault(it.ShippingMethod, "undecided")), string(orDefault(it.ShippingPayer, domain.PayerSeller)), string(it.Status), it.AcceptOffers)
 		if err != nil {
 			return fmt.Errorf("insert item: %w", err)
 		}
@@ -237,6 +239,12 @@ func (r *ItemRepository) Update(ctx context.Context, id uint64, version uint32, 
 	if ch.NegotiationStyle != nil {
 		add("negotiation_style", string(*ch.NegotiationStyle))
 	}
+	if ch.ShippingMethod != nil {
+		add("shipping_method", string(*ch.ShippingMethod))
+	}
+	if ch.ShippingPayer != nil {
+		add("shipping_payer", string(*ch.ShippingPayer))
+	}
 	if ch.AcceptOffers != nil {
 		add("accept_offers", *ch.AcceptOffers)
 	}
@@ -347,4 +355,12 @@ func nullString(s string) any {
 		return nil
 	}
 	return s
+}
+
+// orDefault は、空なら def を返す。
+func orDefault[T ~string](v, def T) T {
+	if v == "" {
+		return def
+	}
+	return v
 }
