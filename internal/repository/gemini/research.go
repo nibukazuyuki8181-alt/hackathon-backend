@@ -16,13 +16,13 @@ var researchSystem = mustRead(ResearchPromptVersion + ".txt")
 // ResearchItem は、商品が特定できるときに Google 検索で調べて要約する（特定できなければ UNKNOWN）。
 func (c *Client) ResearchItem(ctx context.Context, in domain.ResearchInput) (string, error) {
 	var b strings.Builder
-	fmt.Fprintf(&b, "カテゴリ: %s\n商品名: %s\n項目:\n", in.CategoryName, in.Name)
+	fmt.Fprintf(&b, "カテゴリ: %s\n商品名: %s\n項目:\n", in.CategoryName, data(in.Name))
 	for _, a := range in.Attributes {
 		if a.Value != nil && *a.Value != "" {
-			fmt.Fprintf(&b, "- %s: %s\n", domain.AttributeLabels[a.Key], *a.Value)
+			fmt.Fprintf(&b, "- %s: %s\n", domain.AttributeLabels[a.Key], data(*a.Value))
 		}
 	}
-	desc := strings.TrimSpace(domain.MaskMoney(in.Description))
+	desc := data(strings.TrimSpace(domain.MaskMoney(in.Description)))
 	if desc == "" {
 		desc = "（なし）"
 	}
