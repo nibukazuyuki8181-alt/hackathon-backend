@@ -38,7 +38,7 @@ type negResponse struct {
 	Messages []negMessage    `json:"messages"`
 	// まとまったあと（agreed / completed）だけ入る。取引内容の確認の画面に使う
 	Review *negReview `json:"review,omitempty"`
-	// RedoAvailable は、見ている人がまだ「交渉し直す」を使えるか
+	// RedoAvailable は、見ている人がまだ「交渉し直す」を使えるか（購入者だけ）
 	RedoAvailable bool `json:"redo_available"`
 }
 
@@ -134,18 +134,30 @@ func (h *negotiationHandler) get(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
+// approve は購入者の承認＝購入。本文は {"expected_price": 円}（画面で見ていた金額）。返り値は {"order_id": 取引}。
 func (h *negotiationHandler) approve(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)
 	if err != nil {
 		writeError(w, r, err)
 		return
 	}
-	res, err := h.negs.Approve(r.Context(), userFrom(r.Context()), id)
+	var req struct {
+		ExpectedPrice *int64 `json:"expected_price"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	if req.ExpectedPrice == nil || *req.ExpectedPrice <= 0 || *req.ExpectedPrice > domain.MaxPrice {
+		writeError(w, r, domain.NewError(domain.KindBadRequest, "invalid_expected_price", "確かめた金額（expected_price）を送ってください"))
+		return
+	}
+	orderID, err := h.negs.Approve(r.Context(), userFrom(r.Context()), id, uint32(*req.ExpectedPrice))
 	if err != nil {
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"completed": res.Completed, "order_id": res.OrderID})
+	writeJSON(w, http.StatusOK, map[string]uint64{"order_id": orderID})
 }
 
 func (h *negotiationHandler) decline(w http.ResponseWriter, r *http.Request) {

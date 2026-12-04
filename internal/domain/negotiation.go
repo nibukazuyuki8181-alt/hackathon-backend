@@ -268,7 +268,7 @@ func Advance(n Negotiation, side Side, mv Move) Outcome {
 	return Outcome{Status: NegRunning, Round: round, NextTurn: side.Other()}
 }
 
-// Instruction は、持ち主から自分の側の交渉係への指示（交渉し直すとき）。相手には見せない。
+// Instruction は、購入者から探しものの交渉係への指示（交渉し直すとき）。相手には見せない。
 type Instruction struct {
 	TargetPrice *uint32 // 希望金額（任意）
 	Note        string  // 伝えたいこと（任意。データとして渡す）
@@ -280,8 +280,8 @@ const MaxInstructionNote = 200
 // RedoExtraRounds は、交渉し直すときに増やす往復の数。
 const RedoExtraRounds = 2
 
-// CheckInstruction は、希望金額が本人の範囲内かを確かめる（購入者は上限以下、出品者は下限以上）。
-func CheckInstruction(side Side, in Instruction, maxPrice uint32, minPrice *uint32) string {
+// CheckInstruction は、希望金額が購入者の範囲内（「これ以下なら買う」以下）かを確かめる。
+func CheckInstruction(in Instruction, maxPrice uint32) string {
 	if utf8.RuneCountInString(in.Note) > MaxInstructionNote {
 		return "伝えたいことは200文字以内で入力してください"
 	}
@@ -292,11 +292,8 @@ func CheckInstruction(side Side, in Instruction, maxPrice uint32, minPrice *uint
 	if p < MinPrice || p > MaxPrice {
 		return "希望金額は300円から9,999,999円の間で入力してください"
 	}
-	if side == SideBuyer && p > maxPrice {
+	if p > maxPrice {
 		return "希望金額は「これ以下なら買う」以下にしてください"
-	}
-	if side == SideSeller && minPrice != nil && p < *minPrice {
-		return "希望金額は「これ以上なら売る」以上にしてください"
 	}
 	return ""
 }
@@ -343,11 +340,11 @@ type NegotiationRepository interface {
 	Fail(ctx context.Context, id uint64, reason string) error
 	// ListByUser は、その人が当事者の交渉（終わったものを含む）を新しい順に返す。
 	ListByUser(ctx context.Context, userID uint64, limit int) ([]Negotiation, error)
-	// Redo は、agreed の交渉を side の指示で running に戻す（各側1回）。往復の上限を増やし、承認を取り消す。
+	// Redo は、agreed の交渉を購入者の指示で running に戻す（1回だけ）。往復の上限を増やし、承認を取り消す。
 	// 状態が違う・もう使った ときは ErrConflict。
-	Redo(ctx context.Context, id uint64, side Side, in Instruction) error
-	// LatestInstruction は、side の最新の指示（なければ nil）。
+	Redo(ctx context.Context, id uint64, in Instruction) error
+	// LatestInstruction は、side の最新の指示（なければ nil）。交渉し直せるのは購入者だけなので、出品者側は古い記録にしかない。
 	LatestInstruction(ctx context.Context, id uint64, side Side) (*Instruction, error)
-	// RedoUsed は、各側が交渉し直すを使ったか。
-	RedoUsed(ctx context.Context, id uint64) (buyer, seller bool, err error)
+	// RedoUsed は、購入者が交渉し直すを使ったか。
+	RedoUsed(ctx context.Context, id uint64) (bool, error)
 }

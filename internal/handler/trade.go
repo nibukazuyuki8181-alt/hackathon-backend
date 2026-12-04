@@ -66,16 +66,20 @@ func (h *tradeHandler) setPayment(w http.ResponseWriter, r *http.Request) {
 }
 
 type tradeResponse struct {
-	ID             uint64                `json:"id"`
-	Role           string                `json:"role"`
-	Stage          string                `json:"stage"`
-	Price          uint32                `json:"price"`
-	Fee            *uint32               `json:"fee"`    // 出品者だけ
-	Profit         *uint32               `json:"profit"` // 出品者だけ
-	FeePercent     int                   `json:"fee_percent"`
-	ShippingMethod string                `json:"shipping_method"`
-	ShippingPayer  string                `json:"shipping_payer"`
-	PaymentLabel   string                `json:"payment_label"` // 購入者だけ
+	ID             uint64  `json:"id"`
+	Role           string  `json:"role"`
+	Stage          string  `json:"stage"`
+	Price          uint32  `json:"price"`
+	Fee            *uint32 `json:"fee"`    // 出品者だけ
+	Profit         *uint32 `json:"profit"` // 出品者だけ
+	FeePercent     int     `json:"fee_percent"`
+	ShippingMethod string  `json:"shipping_method"`
+	ShippingPayer  string  `json:"shipping_payer"`
+	PaymentLabel   string  `json:"payment_label"` // 購入者だけ
+	// 支払いの状態（paid / refunded。決済はモック）。取り消しが成立すると refunded になる
+	PaymentStatus  string                `json:"payment_status"`
+	PaidAt         *time.Time            `json:"paid_at"`
+	RefundedAt     *time.Time            `json:"refunded_at"`
 	ShipTo         *domain.Address       `json:"ship_to"`
 	OrderedAt      time.Time             `json:"ordered_at"`
 	ItemID         uint64                `json:"item_id"`
@@ -113,8 +117,8 @@ func (h *tradeHandler) trade(w http.ResponseWriter, r *http.Request) {
 		ShippingMethod: string(o.ShippingMethod), ShippingPayer: string(o.ShippingPayer), ShipTo: o.ShipTo, OrderedAt: o.CreatedAt,
 		ItemID: o.ItemID, NegotiationID: o.NegotiationID, ConversationID: o.ConversationID,
 		Item: negItem{ID: o.ItemID, Name: o.ItemName, ImageURL: signedURL(r, h.storage, o.ItemImage)}, Partner: h.nh.toProfile(r, v.Partner),
-		PartnerIsDemo: v.PartnerIsDemo,
-		Timeline:      map[string]*time.Time{"ordered": &o.CreatedAt, "shipped": v.ShippedAt, "in_transit": v.InTransitAt, "out_for_delivery": v.OutForDeliveryAt, "delivered": v.DeliveredAt}}
+		PartnerIsDemo: v.PartnerIsDemo, PaymentStatus: string(o.PaymentStatus), PaidAt: o.PaidAt, RefundedAt: o.RefundedAt,
+		Timeline: map[string]*time.Time{"ordered": &o.CreatedAt, "shipped": v.ShippedAt, "in_transit": v.InTransitAt, "out_for_delivery": v.OutForDeliveryAt, "delivered": v.DeliveredAt}}
 	if v.Role == domain.SideSeller {
 		out.Fee, out.Profit = &o.Fee, &o.Profit
 	} else {

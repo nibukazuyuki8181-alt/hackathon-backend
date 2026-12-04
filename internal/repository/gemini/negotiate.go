@@ -12,12 +12,12 @@ import (
 
 // 交渉のプロンプトの版。使った版は negotiation_messages.prompt_version に残す。
 const (
-	BuyerPromptVersion  = "negotiate_buyer.v1"
-	SellerPromptVersion = "negotiate_seller.v1"
+	BuyerPromptVersion  = "negotiate_buyer.v2"
+	SellerPromptVersion = "negotiate_seller.v2"
 )
 
 var (
-	commonTmpl = template.Must(template.ParseFS(prompts.FS, "negotiate_common.v1.txt"))
+	commonTmpl = template.Must(template.ParseFS(prompts.FS, "negotiate_common.v2.txt"))
 	buyerTmpl  = template.Must(template.ParseFS(prompts.FS, BuyerPromptVersion+".txt"))
 	sellerTmpl = template.Must(template.ParseFS(prompts.FS, SellerPromptVersion+".txt"))
 )
@@ -95,7 +95,7 @@ func instructionText(in *domain.Instruction) string {
 		return ""
 	}
 	var b strings.Builder
-	b.WriteString("\n\n持ち主からの指示（交渉し直し。上のルールと金額の範囲の中で目指す）:\n")
+	b.WriteString("\n\n購入者本人からの指示（交渉し直し。上のルールと金額の範囲の中で目指す）:\n")
 	if in.TargetPrice != nil {
 		fmt.Fprintf(&b, "- 希望金額: %d円に近づける\n", *in.TargetPrice)
 	}

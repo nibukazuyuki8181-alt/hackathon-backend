@@ -19,78 +19,77 @@ type ReviewRepository struct {
 // NewReviewRepository を作る。
 func NewReviewRepository(db *sql.DB) *ReviewRepository { return &ReviewRepository{db: db} }
 
-// Approve は承認を記録し、そろったら取引を成立させる。
-func (r *ReviewRepository) Approve(ctx context.Context, negID uint64, side domain.Side) (domain.ApproveResult, error) {
-	var res domain.ApproveResult
+// Approve は購入者の承認＝購入。見ていた金額といまの合意金額を、行をロックした中で比べてから取引を作る。
+func (r *ReviewRepository) Approve(ctx context.Context, negID uint64, expectedPrice uint32, requireProfile bool) (uint64, error) {
+	var orderID uint64
 	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
 		var status string
 		var itemID, intentID, buyerID, sellerID uint64
 		var price sql.NullInt64
-		var bAt, sAt sql.NullTime
-		if err := tx.QueryRowContext(ctx, `SELECT n.status, n.item_id, m.purchase_intent_id, n.buyer_id, n.seller_id, n.agreed_price, n.buyer_approved_at, n.seller_approved_at
+		if err := tx.QueryRowContext(ctx, `SELECT n.status, n.item_id, m.purchase_intent_id, n.buyer_id, n.seller_id, n.agreed_price
 			FROM negotiations n JOIN matches m ON m.id = n.match_id WHERE n.id = ? FOR UPDATE`, negID).
-			Scan(&status, &itemID, &intentID, &buyerID, &sellerID, &price, &bAt, &sAt); err != nil {
+			Scan(&status, &itemID, &intentID, &buyerID, &sellerID, &price); err != nil {
 			return fmt.Errorf("lock negotiation: %w", err)
 		}
-		if status != string(domain.NegAgreed) || !price.Valid {
-			return domain.ErrConflict
-		}
-		col := "buyer_approved_at"
-		if side == domain.SideSeller {
-			col = "seller_approved_at"
-		}
-		if _, err := tx.ExecContext(ctx, "UPDATE negotiations SET "+col+" = COALESCE("+col+", UTC_TIMESTAMP(3)), last_activity_at = UTC_TIMESTAMP(3) WHERE id = ?", negID); err != nil {
-			return err
-		}
-		both := (bAt.Valid || side == domain.SideBuyer) && (sAt.Valid || side == domain.SideSeller)
-		if !both {
-			return nil
-		}
-		// 二重購入の防止: 出品の行をロックして、まだ売れていないことを確かめる（orders.item_id は UNIQUE）
+		// 二重購入の防止: 出品の行をロックして、まだ売れていないことを確かめる（orders.live_item_id は UNIQUE）
 		var itemStatus, shipMethod, shipPayer string
-		if err := tx.QueryRowContext(ctx, `SELECT status, shipping_method, shipping_payer FROM items WHERE id = ? FOR UPDATE`, itemID).Scan(&itemStatus, &shipMethod, &shipPayer); err != nil {
+		var minPrice sql.NullInt64
+		if err := tx.QueryRowContext(ctx, `SELECT status, shipping_method, shipping_payer, min_price FROM items WHERE id = ? FOR UPDATE`, itemID).
+			Scan(&itemStatus, &shipMethod, &shipPayer, &minPrice); err != nil {
 			return fmt.Errorf("lock item: %w", err)
 		}
-		if itemStatus == string(domain.ItemSold) || itemStatus == string(domain.ItemDeleted) {
-			return domain.ErrConflict
-		}
-		// 購入が確定したときの手数料・配送の条件・購入者の支払い方法と住所を、取引に写し取る
-		fee, profit := domain.SalesFee(uint32(price.Int64))
+		// 購入が確定したときの購入者の支払い方法と住所を、取引に写し取る
 		var payMethod, payLabel sql.NullString
 		if err := tx.QueryRowContext(ctx, `SELECT payment_method, payment_label FROM users WHERE id = ?`, buyerID).Scan(&payMethod, &payLabel); err != nil {
 			return fmt.Errorf("buyer payment: %w", err)
 		}
-		var shipTo any
-		if a, err := addressTx(ctx, tx, buyerID); err != nil {
+		addr, err := addressTx(ctx, tx, buyerID)
+		if err != nil {
 			return err
-		} else if a != nil {
-			b, _ := json.Marshal(a)
+		}
+		check := domain.PurchaseCheck{Status: domain.NegotiationStatus(status), ExpectedPrice: expectedPrice, RequireProfile: requireProfile,
+			HasAddress: addr != nil, HasPayment: payMethod.Valid && payMethod.String != "", ItemStatus: domain.ItemStatus(itemStatus)}
+		if price.Valid {
+			p := uint32(price.Int64)
+			check.AgreedPrice = &p
+		}
+		if minPrice.Valid {
+			p := uint32(minPrice.Int64)
+			check.MinPrice = &p
+		}
+		if err := check.Err(); err != nil {
+			return err
+		}
+		var shipTo any
+		if addr != nil {
+			b, _ := json.Marshal(addr)
 			shipTo = b
 		}
+		// 手数料・配送の条件も、購入が確定したときのものを写し取る。支払いはモック（実際の請求はしない）
+		fee, profit := domain.SalesFee(uint32(price.Int64))
 		o, err := tx.ExecContext(ctx, `INSERT INTO orders (item_id, buyer_id, seller_id, price, fee, profit, shipping_method, shipping_payer,
-			payment_method, payment_label, ship_to, negotiation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			payment_method, payment_label, payment_status, paid_at, ship_to, negotiation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'paid', UTC_TIMESTAMP(3), ?, ?)`,
 			itemID, buyerID, sellerID, price.Int64, fee, profit, shipMethod, shipPayer, payMethod, payLabel, shipTo, negID)
 		if isDuplicate(err) {
-			return domain.ErrConflict
+			return domain.ErrAlreadySold
 		}
 		if err != nil {
 			return fmt.Errorf("insert order: %w", err)
 		}
-		orderID, err := o.LastInsertId()
+		id, err := o.LastInsertId()
 		if err != nil {
 			return err
 		}
+		orderID = uint64(id)
 		// 会話は金額がまとまった時点で作ってある。取引に結び付ける（なければ作る）
 		if _, err := tx.ExecContext(ctx, `INSERT INTO conversations (negotiation_id, order_id, buyer_id, seller_id) VALUES (?, ?, ?, ?)
 			ON DUPLICATE KEY UPDATE order_id = VALUES(order_id)`, negID, orderID, buyerID, sellerID); err != nil {
 			return fmt.Errorf("link conversation: %w", err)
 		}
-		for _, q := range []string{
-			`UPDATE negotiations SET status = 'completed', expires_at = NULL WHERE id = ?`,
-		} {
-			if _, err := tx.ExecContext(ctx, q, negID); err != nil {
-				return err
-			}
+		if _, err := tx.ExecContext(ctx, `UPDATE negotiations SET status = 'completed', expires_at = NULL,
+			buyer_approved_at = UTC_TIMESTAMP(3), seller_approved_at = COALESCE(seller_approved_at, UTC_TIMESTAMP(3)),
+			last_activity_at = UTC_TIMESTAMP(3) WHERE id = ?`, negID); err != nil {
+			return err
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE items SET status = 'sold', accept_offers = FALSE, version = version + 1 WHERE id = ?`, itemID); err != nil {
 			return err
@@ -98,10 +97,13 @@ func (r *ReviewRepository) Approve(ctx context.Context, negID uint64, side domai
 		if _, err := tx.ExecContext(ctx, `UPDATE purchase_intents SET status = 'fulfilled' WHERE id = ?`, intentID); err != nil {
 			return err
 		}
-		res = domain.ApproveResult{Completed: true, OrderID: uint64(orderID)}
-		return notifyBoth(ctx, tx, negID, string(domain.NotifyCompleted))
+		// 出品者に「売れました。発送してください」、購入者に「購入しました」
+		if err := notify(ctx, tx, sellerID, string(domain.NotifySold), orderID); err != nil {
+			return err
+		}
+		return notify(ctx, tx, buyerID, string(domain.NotifyPurchased), orderID)
 	})
-	return res, err
+	return orderID, err
 }
 
 // endAgreed は、agreed の交渉を status にして両方を募集中に戻す。

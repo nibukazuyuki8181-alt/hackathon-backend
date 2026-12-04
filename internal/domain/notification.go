@@ -11,12 +11,13 @@ type NotificationType string
 const (
 	NotifyBuyerFound    NotificationType = "buyer_found"      // 出品者へ: 買い手が見つかり、金額の相談を始めた
 	NotifyItemFound     NotificationType = "item_found"       // 購入者へ: 探しものに合う商品が見つかり、相談を始めた
-	NotifyAgreed        NotificationType = "agreed"           // 両方へ: 金額がまとまった。確認してください
-	NotifyRedoRequested NotificationType = "redo_requested"   // 相手へ: 交渉し直しになった
-	NotifyCompleted     NotificationType = "completed"        // 両方へ: 取引が成立した
+	NotifyAgreed        NotificationType = "agreed"           // 購入者へ: 金額がまとまった。購入手続きをしてください
+	NotifyRedoRequested NotificationType = "redo_requested"   // 出品者へ: 購入者が交渉し直しを始めた
+	NotifySold          NotificationType = "sold"             // 出品者へ: 売れた。発送してください（RefID は取引）
+	NotifyPurchased     NotificationType = "purchased"        // 購入者へ: 購入した（RefID は取引）
 	NotifyFailed        NotificationType = "failed"           // 両方へ: まとまらなかった（また探しに出かける）
-	NotifyDeclined      NotificationType = "declined"         // 両方へ: 見送られた
-	NotifyExpired       NotificationType = "expired"          // 両方へ: 確認の期限が切れた
+	NotifyDeclined      NotificationType = "declined"         // 両方へ: 購入者が見送った
+	NotifyExpired       NotificationType = "expired"          // 両方へ: 購入手続きの期限（3日）が切れた
 	NotifyShipped       NotificationType = "shipped"          // 購入者へ: 発送された
 	NotifyDelivered     NotificationType = "delivered"        // 出品者へ: 購入者が受け取った
 	NotifyCancelAsked   NotificationType = "cancel_requested" // 相手へ: キャンセルの申請が届いた
@@ -25,7 +26,7 @@ const (
 	NotifyMessage       NotificationType = "message"          // 相手へ: メッセージが届いた（RefID は会話。読むまでは1件にまとめる）
 )
 
-// Notification はお知らせ1件。RefID は交渉（negotiations.id）か取引（orders.id）。
+// Notification はお知らせ1件。RefID は種類ごとに、交渉（negotiations.id）・取引（orders.id）・会話（conversations.id）。
 type Notification struct {
 	ID        uint64
 	UserID    uint64
@@ -63,18 +64,19 @@ func MailFor(t NotificationType, url string, lang Lang) Mail {
 		subject := map[NotificationType]string{
 			NotifyBuyerFound:    "A buyer was found",
 			NotifyItemFound:     "An item matching your want was found",
-			NotifyAgreed:        "A price was agreed. Please review it",
-			NotifyRedoRequested: "The other side restarted the negotiation",
-			NotifyCompleted:     "The deal is done",
-			NotifyFailed:        "No agreement this time",
-			NotifyDeclined:      "This deal was passed on",
-			NotifyExpired:       "The review deadline has passed",
+			NotifyAgreed:        "A price was agreed. Please complete your purchase",
+			NotifyRedoRequested: "The buyer restarted the negotiation",
+			NotifySold:          "Your item sold. Please ship it",
+			NotifyPurchased:     "Your purchase is complete",
+			NotifyFailed:        "No agreement this time. We are still looking for a match",
+			NotifyDeclined:      "No agreement this time. We are still looking for a match",
+			NotifyExpired:       "The purchase deadline passed without an agreement. We are still looking for a match",
 			NotifyShipped:       "Your item has been shipped",
 			NotifyDelivered:     "The buyer received the item",
 			NotifyCancelAsked:   "A cancellation request arrived",
-			NotifyCancelled:     "The deal was cancelled",
+			NotifyCancelled:     "The deal was cancelled and refunded",
 			NotifyCancelDenied:  "Your cancellation request was declined",
-			NotifyMessage:       "You have a new message from your trading partner",
+			NotifyMessage:       "You have a new message",
 		}[t]
 		if subject == "" {
 			subject = "You have a new notification"
@@ -87,18 +89,19 @@ func MailFor(t NotificationType, url string, lang Lang) Mail {
 	subject := map[NotificationType]string{
 		NotifyBuyerFound:    "買い手が見つかりました",
 		NotifyItemFound:     "探しものに合う商品が見つかりました",
-		NotifyAgreed:        "金額がまとまりました。内容を確かめてください",
-		NotifyRedoRequested: "相手が交渉し直しを始めました",
-		NotifyCompleted:     "取引が成立しました",
-		NotifyFailed:        "今回はまとまりませんでした",
-		NotifyDeclined:      "今回の取引は見送られました",
-		NotifyExpired:       "確認の期限が過ぎました",
+		NotifyAgreed:        "金額がまとまりました。購入手続きをしてください",
+		NotifyRedoRequested: "購入者が交渉し直しを始めました",
+		NotifySold:          "売れました。発送してください",
+		NotifyPurchased:     "購入しました",
+		NotifyFailed:        "まとまりませんでした。引き続き相手を探しています",
+		NotifyDeclined:      "まとまりませんでした。引き続き相手を探しています",
+		NotifyExpired:       "購入手続きの期限が過ぎ、まとまりませんでした。引き続き相手を探しています",
 		NotifyShipped:       "商品が発送されました",
 		NotifyDelivered:     "購入者が商品を受け取りました",
 		NotifyCancelAsked:   "取引のキャンセルの申請が届きました",
-		NotifyCancelled:     "取引がキャンセルされました",
+		NotifyCancelled:     "取引が取り消されました（返金済み）",
 		NotifyCancelDenied:  "キャンセルの申請が断られました",
-		NotifyMessage:       "取引の相手からメッセージが届きました",
+		NotifyMessage:       "新着メッセージがあります",
 	}[t]
 	if subject == "" {
 		subject = "お知らせがあります"
