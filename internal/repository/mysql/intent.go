@@ -177,7 +177,7 @@ func (r *IntentRepository) Update(ctx context.Context, id uint64, ch domain.Inte
 	})
 }
 
-// Delete は削除済みにし、進行中の交渉を取り消して、相手の商品を募集中に戻す。
+// Delete は削除済みにし、進行中の交渉を取り消して、相手の商品を募集中に戻す（相手に知らせ、探し直しの job を積む）。
 func (r *IntentRepository) Delete(ctx context.Context, id uint64) error {
 	return inTx(ctx, r.db, func(tx *sql.Tx) error {
 		var status string
@@ -190,21 +190,8 @@ func (r *IntentRepository) Delete(ctx context.Context, id uint64) error {
 		if _, err := tx.ExecContext(ctx, `UPDATE purchase_intents SET status = 'deleted' WHERE id = ?`, id); err != nil {
 			return fmt.Errorf("delete intent: %w", err)
 		}
-		if _, err := tx.ExecContext(ctx, `
-			UPDATE items i
-			JOIN negotiations n ON n.item_id = i.id
-			JOIN matches m ON m.id = n.match_id
-			SET i.status = 'active', i.version = i.version + 1
-			WHERE m.purchase_intent_id = ? AND n.status IN ('running','agreed') AND i.status = 'negotiating'`, id); err != nil {
-			return fmt.Errorf("release items: %w", err)
-		}
-		if _, err := tx.ExecContext(ctx, `
-			UPDATE negotiations n JOIN matches m ON m.id = n.match_id
-			SET n.status = 'cancelled', m.status = 'closed'
-			WHERE m.purchase_intent_id = ? AND n.status IN ('running','agreed')`, id); err != nil {
-			return fmt.Errorf("cancel negotiations: %w", err)
-		}
-		return nil
+		// 進行中の交渉を取り消し、相手（出品）に知らせて、募集中に戻して探し直させる
+		return cancelOpenNegotiations(ctx, tx, "m.purchase_intent_id = ?", id, "n.seller_id")
 	})
 }
 

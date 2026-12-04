@@ -885,3 +885,94 @@ func TestMessageNotificationKeepsGoing(t *testing.T) {
 		t.Errorf("after read, a new message should notify again: %d", count(sellerID, false))
 	}
 }
+
+// 交渉中に出品・探しものを消しても、相手は置き去りにならない: 募集中に戻り、探し直しの job とお知らせが出る。
+func TestDeleteDuringNegotiationReleasesPartner(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	jobs := func(typ string, ref uint64) (n int) {
+		_ = db.QueryRow(`SELECT COUNT(*) FROM jobs WHERE type = ? AND ref_id = ?`, typ, ref).Scan(&n)
+		return
+	}
+	notes := func(uid, negID uint64) (n int) {
+		_ = db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE user_id = ? AND type = 'failed' AND ref_id = ?`, uid, negID).Scan(&n)
+		return
+	}
+	negStatus := func(id uint64) (s string) {
+		_ = db.QueryRow(`SELECT status FROM negotiations WHERE id = ?`, id).Scan(&s)
+		return
+	}
+	matchStatus := func(negID uint64) (s string) {
+		_ = db.QueryRow(`SELECT m.status FROM matches m JOIN negotiations n ON n.match_id = m.id WHERE n.id = ?`, negID).Scan(&s)
+		return
+	}
+
+	// 出品者が、まとまった（購入者の承認待ちの）出品を消す → 購入者の探しものは募集中に戻り、探し直す
+	negID, itemID, intentID, sellerID, buyerID := agreedNegotiation(t, db, "d1")
+	beforeIntent, beforeItem := jobs("match_intent", intentID), jobs("match_item", itemID)
+	if err := NewItemRepository(db).Delete(ctx, itemID); err != nil {
+		t.Fatal(err)
+	}
+	if in, _ := NewIntentRepository(db).Find(ctx, intentID); in.Status != domain.IntentActive || in.NegotiationID != nil {
+		t.Errorf("intent after item delete = %s %v", in.Status, in.NegotiationID)
+	}
+	if negStatus(negID) != "cancelled" || matchStatus(negID) != "closed" {
+		t.Errorf("negotiation = %s match = %s", negStatus(negID), matchStatus(negID))
+	}
+	if jobs("match_intent", intentID) != beforeIntent+1 {
+		t.Errorf("the buyer's intent must search again: jobs %d -> %d", beforeIntent, jobs("match_intent", intentID))
+	}
+	if jobs("match_item", itemID) != beforeItem {
+		t.Error("a deleted item must not search again")
+	}
+	if notes(buyerID, negID) != 1 || notes(sellerID, negID) != 0 {
+		t.Errorf("only the partner is told: buyer=%d seller=%d", notes(buyerID, negID), notes(sellerID, negID))
+	}
+	// 消したあとは購入できない
+	if _, err := NewReviewRepository(db).Approve(ctx, negID, 5700, false); !errors.Is(err, domain.ErrNotAgreed) {
+		t.Errorf("approve after delete: %v", err)
+	}
+
+	// 購入者が、交渉中の探しものを消す → 出品は募集中に戻り、探し直す
+	neg2, item2, intent2, seller2, buyer2 := agreedNegotiation(t, db, "d2")
+	beforeItem, beforeIntent = jobs("match_item", item2), jobs("match_intent", intent2)
+	if err := NewIntentRepository(db).Delete(ctx, intent2); err != nil {
+		t.Fatal(err)
+	}
+	if d, _ := NewItemRepository(db).FindDetail(ctx, item2); d.Status != domain.ItemActive || d.NegotiationID != nil {
+		t.Errorf("item after intent delete = %s %v", d.Status, d.NegotiationID)
+	}
+	if negStatus(neg2) != "cancelled" || matchStatus(neg2) != "closed" {
+		t.Errorf("negotiation = %s match = %s", negStatus(neg2), matchStatus(neg2))
+	}
+	if jobs("match_item", item2) != beforeItem+1 || jobs("match_intent", intent2) != beforeIntent {
+		t.Errorf("only the seller's item must search again: item %d intent %d", jobs("match_item", item2)-beforeItem, jobs("match_intent", intent2)-beforeIntent)
+	}
+	if notes(seller2, neg2) != 1 || notes(buyer2, neg2) != 0 {
+		t.Errorf("only the partner is told: seller=%d buyer=%d", notes(seller2, neg2), notes(buyer2, neg2))
+	}
+
+	// 不成立（release）と、取り消しの成立（RespondCancel）でも、両方に探し直しの job が積まれる
+	neg3, item3, intent3, seller3, buyer3 := agreedNegotiation(t, db, "d3")
+	beforeItem, beforeIntent = jobs("match_item", item3), jobs("match_intent", intent3)
+	orderID, err := NewReviewRepository(db).Approve(ctx, neg3, 5700, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := NewTradeRepository(db)
+	if err := tr.RequestCancel(ctx, orderID, domain.SideSeller, "見つからなくなりました"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tr.RespondCancel(ctx, orderID, domain.SideBuyer, true); err != nil {
+		t.Fatal(err)
+	}
+	if jobs("match_item", item3) != beforeItem+1 || jobs("match_intent", intent3) != beforeIntent+1 {
+		t.Errorf("after cancel both must search again: item %d intent %d", jobs("match_item", item3)-beforeItem, jobs("match_intent", intent3)-beforeIntent)
+	}
+	var cancelled int
+	_ = db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE user_id = ? AND type = 'cancelled' AND ref_id = ?`, seller3, orderID).Scan(&cancelled)
+	if cancelled != 1 {
+		t.Errorf("the requester must be told: %d", cancelled)
+	}
+	_ = buyer3
+}
