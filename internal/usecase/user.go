@@ -26,6 +26,8 @@ func NewUserUsecase(users domain.UserRepository, demoEmails []string) *UserUseca
 	return &UserUsecase{users: users, demoEmail: m, now: func() time.Time { return time.Now().UTC() }}
 }
 
+var errDemoEmailNotVerified = domain.NewError(domain.KindForbidden, "email_not_verified", "メールアドレスの確認が済んでいません。届いたメールのリンクを開いてください")
+
 var errNotRegistered = domain.NewError(domain.KindNotFound, "not_registered", "会員登録が済んでいません")
 
 // Me は、ログインしている人の情報を返す。まだ users にいなければ not_registered。
@@ -37,13 +39,14 @@ func (u *UserUsecase) Me(ctx context.Context, id domain.AuthIdentity) (domain.Us
 	if err != nil {
 		return domain.User{}, err
 	}
-	return u.syncDemo(ctx, user)
+	return u.syncDemo(ctx, user, id.EmailVerified)
 }
 
 // syncDemo は、テスト用の印を DEMO_EMAILS に合わせる（あとから加えた・外したアカウントにも効く）。
-func (u *UserUsecase) syncDemo(ctx context.Context, user domain.User) (domain.User, error) {
+// メールアドレスの確認が済んでいない人には、印を付けない（確認していないアドレスは、本人のものとは限らない）。
+func (u *UserUsecase) syncDemo(ctx context.Context, user domain.User, verified bool) (domain.User, error) {
 	want := u.demoEmail[strings.ToLower(user.Email)]
-	if user.IsDemo == want {
+	if user.IsDemo == want || (want && !verified) {
 		return user, nil
 	}
 	if err := u.users.SetDemo(ctx, user.ID, want); err != nil {
@@ -56,9 +59,14 @@ func (u *UserUsecase) syncDemo(ctx context.Context, user domain.User) (domain.Us
 // Register は、初回ログインのときに users を作る。すでにいれば何もせずに返す。
 func (u *UserUsecase) Register(ctx context.Context, id domain.AuthIdentity, in RegisterInput) (domain.User, error) {
 	if user, err := u.users.FindByFirebaseUID(ctx, id.FirebaseUID); err == nil {
-		return u.syncDemo(ctx, user)
+		return u.syncDemo(ctx, user, id.EmailVerified)
 	} else if !errors.Is(err, domain.ErrNotFound) {
 		return domain.User{}, err
+	}
+	// テスト用アカウントのアドレス（DEMO_EMAILS）は、メールアドレスの確認が済むまで登録できない。
+	// テスト用アカウントは自動で購入し、住所・支払い方法も求められないので、確認していないアドレスで名乗らせない
+	if u.demoEmail[strings.ToLower(id.Email)] && !id.EmailVerified {
+		return domain.User{}, errDemoEmailNotVerified
 	}
 	if !in.AgreeTerms {
 		return domain.User{}, domain.NewError(domain.KindBadRequest, "terms_not_agreed", "利用規約とプライバシーポリシーに同意してください")
