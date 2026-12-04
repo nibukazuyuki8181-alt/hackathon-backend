@@ -148,3 +148,36 @@ func TestBuildAgentView(t *testing.T) {
 		t.Errorf("empty view must have empty slices: %+v", empty)
 	}
 }
+
+// 自分の番でない取引（発送を待つ購入者・受け取りを待つ出品者・取り消しの回答を待つ人）は「取引中」に出る。
+func TestBuildAgentViewTrading(t *testing.T) {
+	const me, other = uint64(1), uint64(2)
+	seller := SideSeller
+	deal := func(id uint64, iBuy bool, status OrderStatus, cancelBy *Side) Deal {
+		d := Deal{NegotiationID: id, ItemID: id + 100, IntentID: id + 200, BuyerID: other, SellerID: me, Status: NegCompleted,
+			ItemName: "スニーカー", ItemImage: "items/x.jpg", IntentSummary: "ダウンジャケット", OrderID: id * 10, OrderStatus: status, OrderPrice: 5000, CancelRequestedBy: cancelBy}
+		if iBuy {
+			d.BuyerID, d.SellerID = me, other
+		}
+		return d
+	}
+	v := BuildAgentView(me, []Deal{
+		deal(1, true, OrderAwaitingShipment, nil),      // 購入者: 発送を待っている
+		deal(2, false, OrderShipped, nil),              // 出品者: 受け取りを待っている
+		deal(3, false, OrderAwaitingShipment, &seller), // 出品者が取り消しを申請した: 回答を待っている
+		deal(4, false, OrderAwaitingShipment, nil),     // 出品者: 発送（あなたの番。取引中には出さない）
+	}, nil, nil, nil)
+	if len(v.Trading) != 3 || len(v.YourTurn) != 1 {
+		t.Fatalf("trading = %+v, your_turn = %+v", v.Trading, v.YourTurn)
+	}
+	if x := v.Trading[0]; x.State != TradingAwaitingShipment || x.Side != AgentBuy || x.Title != "ダウンジャケット" || x.Image != "items/x.jpg" ||
+		x.Price != 5000 || x.Ref.OrderID != 10 || x.Ref.IntentID != 201 || x.Ref.ItemID != 0 {
+		t.Errorf("awaiting_shipment = %+v", x)
+	}
+	if x := v.Trading[1]; x.State != TradingAwaitingReceipt || x.Side != AgentSell || x.Ref.OrderID != 20 || x.Ref.ItemID != 102 {
+		t.Errorf("awaiting_receipt = %+v", x)
+	}
+	if x := v.Trading[2]; x.State != TradingAwaitingCancelReply || x.Ref.OrderID != 30 {
+		t.Errorf("awaiting_cancel_reply = %+v", x)
+	}
+}
