@@ -23,6 +23,7 @@ type Deps struct {
 	Notifications  *usecase.NotificationUsecase
 	Home           *usecase.HomeUsecase
 	Trades         *usecase.TradeUsecase
+	Agent          *usecase.AgentUsecase
 	// RequireEmailVerified なら、メールアドレスの確認が済んでいない人はアプリの機能を使えない（GET/POST /me は使える）
 	RequireEmailVerified bool
 	// Tick は jobs を進める設定。Runner が nil なら呼び出し口を作らない。
@@ -87,6 +88,10 @@ func NewRouter(d Deps) http.Handler {
 				mux.Handle("GET /me/payment", user(th.payment))
 				mux.Handle("PUT /me/payment", user(th.setPayment))
 			}
+		}
+		if d.Agent != nil {
+			ah := &agentHandler{agent: d.Agent, storage: d.Storage}
+			mux.Handle("GET /me/agent", user(ah.get))
 		}
 		if d.Notifications != nil {
 			nt := &notificationHandler{notes: d.Notifications}
