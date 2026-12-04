@@ -168,7 +168,6 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Trades: usecase.NewTradeUsecase(mysql.NewTradeRepository(db), mysql.NewReviewRepository(db), mysql.NewUserRepository(db),
 			negotiator.Profile, cfg.ShippingStep, time.Now),
 		RequireEmailVerified: cfg.RequireEmailVerified,
-		Drafts:               usecase.NewDraftUsecase(mysql.NewDraftRepository(db), imageRepo, mysql.NewDraftRepository(db)),
 		Conversations:        usecase.NewConversationUsecase(mysql.NewConversationRepository(db), mysql.NewUserRepository(db)),
 		Intents:              intentsUC,
 		Tick: handler.TickConfig{

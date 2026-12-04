@@ -21,7 +21,6 @@ type Deps struct {
 	Negotiations   *usecase.NegotiationUsecase
 	Conversations  *usecase.ConversationUsecase
 	Notifications  *usecase.NotificationUsecase
-	Drafts         *usecase.DraftUsecase
 	Home           *usecase.HomeUsecase
 	Trades         *usecase.TradeUsecase
 	// RequireEmailVerified なら、メールアドレスの確認が済んでいない人はアプリの機能を使えない（GET/POST /me は使える）
@@ -101,15 +100,6 @@ func NewRouter(d Deps) http.Handler {
 			hh := &homeHandler{home: d.Home}
 			mux.Handle("GET /street", user(hh.street))
 			mux.Handle("GET /features", user(hh.features))
-		}
-		if d.Drafts != nil {
-			dh := &draftHandler{drafts: d.Drafts, storage: d.Storage}
-			mux.Handle("GET /me/drafts", user(dh.list))
-			mux.Handle("POST /drafts", user(dh.save))
-			mux.Handle("GET /drafts/{id}", user(dh.get))
-			mux.Handle("PUT /drafts/{id}", user(dh.save))
-			mux.Handle("DELETE /drafts/{id}", user(dh.delete))
-			mux.Handle("GET /me/todos", user(dh.todos))
 		}
 		if d.Conversations != nil {
 			ch := &conversationHandler{convs: d.Conversations, storage: d.Storage}
