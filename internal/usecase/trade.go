@@ -68,6 +68,9 @@ type TradeView struct {
 	// 配送の状況の時刻（その段階に進んだとき）。まだなら nil
 	ShippedAt, InTransitAt, OutForDeliveryAt, DeliveredAt *time.Time
 	PartnerIsDemo                                         bool
+	// MyRating は自分が相手に付けた評価（まだなら nil）。CanRate は、終わっていて、まだ自分が評価していないか
+	MyRating *domain.Rating
+	CanRate  bool
 }
 
 func (u *TradeUsecase) find(ctx context.Context, user domain.User, id uint64) (domain.Order, domain.Side, error) {
@@ -113,6 +116,11 @@ func (u *TradeUsecase) Trade(ctx context.Context, user domain.User, id uint64) (
 		return TradeView{}, err
 	}
 	v := TradeView{Order: o, Role: role, Stage: domain.StageOf(o.Status, o.ShippedAt, now, u.step), Partner: p, PartnerIsDemo: u.isDemo(ctx, partnerID)}
+	// 自分が付けた評価だけを返す（相手が自分に付けた星・コメントは返さない）
+	if v.MyRating, err = u.trades.MyRating(ctx, o.ID, user.ID); err != nil {
+		return TradeView{}, err
+	}
+	v.CanRate = domain.CanRate(o.Status, v.MyRating)
 	if o.ShippedAt != nil {
 		s := *o.ShippedAt
 		v.ShippedAt = &s
@@ -147,6 +155,54 @@ func (u *TradeUsecase) Receive(ctx context.Context, user domain.User, id uint64)
 		return errOrderState
 	} else if err != nil {
 		return err
+	}
+	return nil
+}
+
+var (
+	errInvalidRating = domain.NewError(domain.KindBadRequest, "invalid_rating", "評価は星1〜5で選んでください（ひとことは200文字まで）")
+	errNotDelivered  = domain.NewError(domain.KindConflict, "not_delivered", "評価は、取引が終わってからできます")
+	errAlreadyRated  = domain.NewError(domain.KindConflict, "already_rated", "この取引は評価済みです")
+)
+
+// demoRatingComment は、相手役（テスト用アカウント）が付ける評価のひとこと。
+const demoRatingComment = "ありがとうございました。"
+
+// Rate は、取引の相手を評価する（星1〜5、ひとことは任意で200文字まで）。
+// 取引が終わったあと（受け取り済み。自動完了を含む）に、当事者がそれぞれ1回だけ。
+// ひとことにも、メッセージと同じ検出（連絡先の交換・アプリの外での支払い）をかける。
+// 相手が相手役なら、相手役からも星5を付ける（来場者が、評価される側も試せるように）。
+func (u *TradeUsecase) Rate(ctx context.Context, user domain.User, id uint64, stars int, comment string) error {
+	o, role, err := u.find(ctx, user, id)
+	if err != nil {
+		return err
+	}
+	rating, ok := domain.NormalizeRating(stars, comment)
+	if !ok {
+		return errInvalidRating
+	}
+	if reason, blocked := domain.CheckMessage(rating.Comment); blocked {
+		return domain.MessageBlockedError(reason)
+	}
+	switch err := u.trades.Rate(ctx, o.ID, user.ID, rating); {
+	case errors.Is(err, domain.ErrNotFound):
+		return errOrderNotFound
+	case errors.Is(err, domain.ErrNotDelivered):
+		return errNotDelivered
+	case errors.Is(err, domain.ErrAlreadyRated):
+		return errAlreadyRated
+	case err != nil:
+		return err
+	}
+	partnerID := o.SellerID
+	if role == domain.SideSeller {
+		partnerID = o.BuyerID
+	}
+	if u.isDemo(ctx, partnerID) {
+		err := u.trades.Rate(ctx, o.ID, partnerID, domain.Rating{Stars: 5, Comment: demoRatingComment})
+		if err != nil && !errors.Is(err, domain.ErrAlreadyRated) {
+			slog.WarnContext(ctx, "auto rate failed", "order_id", o.ID, "error", err)
+		}
 	}
 	return nil
 }

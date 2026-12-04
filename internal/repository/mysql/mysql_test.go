@@ -1391,3 +1391,56 @@ func TestReportsAndBlocks(t *testing.T) {
 		t.Errorf("third user's candidates = %d", len(c))
 	}
 }
+
+// 評価: 取引が終わったあと（自動完了を含む）に、当事者がそれぞれ1回だけ。自分が付けた評価だけを読める。
+func TestRatings(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	rv, tr := NewReviewRepository(db), NewTradeRepository(db)
+	negID, _, _, sellerID, buyerID := agreedNegotiation(t, db, "rt1")
+	orderID, err := rv.Approve(ctx, negID, 5700, false, shipBy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	five := domain.Rating{Stars: 5, Comment: "丁寧でした"}
+	// 終わる前（発送待ち・発送済み）は評価できない
+	if err := tr.Rate(ctx, orderID, buyerID, five); !errors.Is(err, domain.ErrNotDelivered) {
+		t.Errorf("before shipping: %v", err)
+	}
+	_ = rv.Ship(ctx, orderID, sellerID, autoAt())
+	if err := tr.Rate(ctx, orderID, buyerID, five); !errors.Is(err, domain.ErrNotDelivered) {
+		t.Errorf("before delivery: %v", err)
+	}
+	// 自動完了で終わった取引も評価できる
+	if ok, err := tr.AutoComplete(ctx, orderID); err != nil || !ok {
+		t.Fatal(err)
+	}
+	if err := tr.Rate(ctx, orderID, 999999, five); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("outsider: %v", err)
+	}
+	if err := tr.Rate(ctx, 999999, buyerID, five); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("missing order: %v", err)
+	}
+	if mine, err := tr.MyRating(ctx, orderID, buyerID); err != nil || mine != nil {
+		t.Errorf("not rated yet: %+v %v", mine, err)
+	}
+	if err := tr.Rate(ctx, orderID, buyerID, five); err != nil {
+		t.Fatal(err)
+	}
+	if err := tr.Rate(ctx, orderID, buyerID, domain.Rating{Stars: 1}); !errors.Is(err, domain.ErrAlreadyRated) {
+		t.Errorf("second rating: %v", err)
+	}
+	// 自分が付けた評価だけ読める。相手はまだ評価していない
+	if mine, _ := tr.MyRating(ctx, orderID, buyerID); mine == nil || mine.Stars != 5 || mine.Comment != "丁寧でした" {
+		t.Errorf("my rating = %+v", mine)
+	}
+	if theirs, _ := tr.MyRating(ctx, orderID, sellerID); theirs != nil {
+		t.Errorf("the seller has not rated: %+v", theirs)
+	}
+	if err := tr.Rate(ctx, orderID, sellerID, domain.Rating{Stars: 4}); err != nil {
+		t.Fatal(err)
+	}
+	if mine, _ := tr.MyRating(ctx, orderID, sellerID); mine == nil || mine.Stars != 4 || mine.Comment != "" {
+		t.Errorf("seller's rating = %+v", mine)
+	}
+}
