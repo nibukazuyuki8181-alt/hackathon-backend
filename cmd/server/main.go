@@ -129,9 +129,11 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 	runner.Handle(domain.JobResearchItem, research.Research)
 	runner.Handle(domain.JobResearchSeed, research.Research)
 	runner.Handle(domain.JobMatchIntent, matcher.MatchIntent)
+	terms := domain.TradeTerms{ShipWithin: cfg.ShipDeadline, AutoCompleteAfter: cfg.AutoCompleteAfter}.OrDefault()
 	negotiator := usecase.NewNegotiationUsecase(mysql.NewNegotiationRepository(db), mysql.NewItemRepository(db), mysql.NewIntentRepository(db),
 		mysql.NewCategoryRepository(db), ai, cfg.ApprovalExpiry, time.Now).
-		WithReview(mysql.NewReviewRepository(db), mysql.NewUserRepository(db), cfg.DemoAutoApprove)
+		WithReview(mysql.NewReviewRepository(db), mysql.NewUserRepository(db), cfg.DemoAutoApprove).
+		WithTerms(terms)
 	runner.Handle(domain.JobNegotiateTurn, negotiator.Turn)
 	runner.Handle(domain.JobExpireNegotiation, negotiator.Expire)
 	var mailer domain.Mailer = mail.Log{}
@@ -158,6 +160,9 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		db.Close()
 		return handler.Deps{}, nil, err
 	}
+	trades := usecase.NewTradeUsecase(mysql.NewTradeRepository(db), mysql.NewReviewRepository(db), mysql.NewUserRepository(db),
+		negotiator.Profile, cfg.ShippingStep, time.Now)
+	runner.Handle(domain.JobAutoCompleteOrder, trades.AutoComplete)
 	notifier := usecase.NewNotificationUsecase(mysql.NewNotificationRepository(db), mysql.NewUserRepository(db), mailer, cfg.AppBaseURL, cfg.EmailEnabled)
 	runner.Handle(domain.JobSendEmail, notifier.SendEmail)
 	deps := handler.Deps{
@@ -173,8 +178,10 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Notifications: notifier,
 		Agent:         usecase.NewAgentUsecase(mysql.NewAgentRepository(db), mysql.NewItemRepository(db), mysql.NewIntentRepository(db)),
 		Home:          home,
-		Trades: usecase.NewTradeUsecase(mysql.NewTradeRepository(db), mysql.NewReviewRepository(db), mysql.NewUserRepository(db),
-			negotiator.Profile, cfg.ShippingStep, time.Now),
+		Trades:        trades,
+		Reports:       usecase.NewReportUsecase(mysql.NewReportRepository(db)),
+		Public: handler.PublicConfig{FeePercent: domain.FeePercent, ShipDeadlineDays: domain.Days(terms.ShipWithin), AutoCompleteDays: domain.Days(terms.AutoCompleteAfter),
+			ConfirmDeadlineDays: domain.Days(cfg.ApprovalExpiry), MinPrice: domain.MinPrice, MaxPrice: domain.MaxPrice},
 		RequireEmailVerified: cfg.RequireEmailVerified,
 		Conversations:        usecase.NewConversationUsecase(mysql.NewConversationRepository(db), mysql.NewUserRepository(db)),
 		Intents:              intentsUC,

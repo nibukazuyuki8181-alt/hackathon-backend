@@ -20,7 +20,7 @@ type ReviewRepository struct {
 func NewReviewRepository(db *sql.DB) *ReviewRepository { return &ReviewRepository{db: db} }
 
 // Approve は購入者の承認＝購入。見ていた金額といまの合意金額を、行をロックした中で比べてから取引を作る。
-func (r *ReviewRepository) Approve(ctx context.Context, negID uint64, expectedPrice uint32, requireProfile bool) (uint64, error) {
+func (r *ReviewRepository) Approve(ctx context.Context, negID uint64, expectedPrice uint32, requireProfile bool, shipDeadline time.Time) (uint64, error) {
 	var orderID uint64
 	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
 		var status string
@@ -65,11 +65,13 @@ func (r *ReviewRepository) Approve(ctx context.Context, negID uint64, expectedPr
 			b, _ := json.Marshal(addr)
 			shipTo = b
 		}
-		// 手数料・配送の条件も、購入が確定したときのものを写し取る。支払いはモック（実際の請求はしない）
+		// 手数料・配送の条件も、購入が確定したときのものを写し取る。支払いはモック（実際の請求はしない）。
+		// 代金は運営が預かり（held）、購入者が受け取ると出品者の売上になる
 		fee, profit := domain.SalesFee(uint32(price.Int64))
 		o, err := tx.ExecContext(ctx, `INSERT INTO orders (item_id, buyer_id, seller_id, price, fee, profit, shipping_method, shipping_payer,
-			payment_method, payment_label, payment_status, paid_at, ship_to, negotiation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'paid', UTC_TIMESTAMP(3), ?, ?)`,
-			itemID, buyerID, sellerID, price.Int64, fee, profit, shipMethod, shipPayer, payMethod, payLabel, shipTo, negID)
+			payment_method, payment_label, payment_status, paid_at, payout_status, ship_deadline, ship_to, negotiation_id)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'paid', UTC_TIMESTAMP(3), 'held', ?, ?, ?)`,
+			itemID, buyerID, sellerID, price.Int64, fee, profit, shipMethod, shipPayer, payMethod, payLabel, shipDeadline.UTC(), shipTo, negID)
 		if isDuplicate(err) {
 			return domain.ErrAlreadySold
 		}
@@ -196,7 +198,7 @@ func (r *ReviewRepository) Approvals(ctx context.Context, negID uint64) (bool, b
 // ListOrders は、その人の取引（購入と売却）を新しい順に返す。
 func (r *ReviewRepository) ListOrders(ctx context.Context, userID uint64) ([]domain.Order, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT o.id, o.item_id, o.buyer_id, o.seller_id, o.price, o.negotiation_id, o.status, o.created_at, o.shipped_at, c.id, i.name,
+		SELECT o.id, o.item_id, o.buyer_id, o.seller_id, o.price, o.negotiation_id, o.status, o.created_at, o.shipped_at, o.payout_status, c.id, i.name,
 		       COALESCE((SELECT object_name FROM item_images im WHERE im.item_id = i.id ORDER BY sort_order LIMIT 1), '')
 		FROM orders o JOIN items i ON i.id = o.item_id JOIN conversations c ON c.order_id = o.id
 		WHERE o.buyer_id = ? OR o.seller_id = ? ORDER BY o.created_at DESC, o.id DESC`, userID, userID)
@@ -207,12 +209,12 @@ func (r *ReviewRepository) ListOrders(ctx context.Context, userID uint64) ([]dom
 	var out []domain.Order
 	for rows.Next() {
 		var o domain.Order
-		var status string
+		var status, payout string
 		var shipped sql.NullTime
-		if err := rows.Scan(&o.ID, &o.ItemID, &o.BuyerID, &o.SellerID, &o.Price, &o.NegotiationID, &status, &o.CreatedAt, &shipped, &o.ConversationID, &o.ItemName, &o.ItemImage); err != nil {
+		if err := rows.Scan(&o.ID, &o.ItemID, &o.BuyerID, &o.SellerID, &o.Price, &o.NegotiationID, &status, &o.CreatedAt, &shipped, &payout, &o.ConversationID, &o.ItemName, &o.ItemImage); err != nil {
 			return nil, err
 		}
-		o.Status = domain.OrderStatus(status)
+		o.Status, o.PayoutStatus = domain.OrderStatus(status), domain.PayoutStatus(payout)
 		if shipped.Valid {
 			o.ShippedAt = &shipped.Time
 		}
@@ -221,10 +223,11 @@ func (r *ReviewRepository) ListOrders(ctx context.Context, userID uint64) ([]dom
 	return out, rows.Err()
 }
 
-// Ship は「発送した」にして、購入者に知らせる。
-func (r *ReviewRepository) Ship(ctx context.Context, orderID, sellerID uint64) error {
+// Ship は「発送した」にして、購入者に知らせる。受け取りの確認がなくても自動で完了する日時を残し、その時刻に動く仕事を積む。
+func (r *ReviewRepository) Ship(ctx context.Context, orderID, sellerID uint64, autoCompleteAt time.Time) error {
 	return inTx(ctx, r.db, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, `UPDATE orders SET status = 'shipped', shipped_at = UTC_TIMESTAMP(3) WHERE id = ? AND seller_id = ? AND status = 'awaiting_shipment'`, orderID, sellerID)
+		res, err := tx.ExecContext(ctx, `UPDATE orders SET status = 'shipped', shipped_at = UTC_TIMESTAMP(3), auto_complete_at = ?
+			WHERE id = ? AND seller_id = ? AND status = 'awaiting_shipment'`, autoCompleteAt.UTC(), orderID, sellerID)
 		if err != nil {
 			return err
 		}
@@ -234,6 +237,10 @@ func (r *ReviewRepository) Ship(ctx context.Context, orderID, sellerID uint64) e
 		var buyer uint64
 		if err := tx.QueryRowContext(ctx, `SELECT buyer_id FROM orders WHERE id = ?`, orderID).Scan(&buyer); err != nil {
 			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO jobs (type, ref_id, run_after) VALUES (?, ?, ?)`,
+			string(domain.JobAutoCompleteOrder), orderID, autoCompleteAt.UTC()); err != nil {
+			return fmt.Errorf("enqueue auto complete: %w", err)
 		}
 		return notify(ctx, tx, buyer, string(domain.NotifyShipped), orderID)
 	})

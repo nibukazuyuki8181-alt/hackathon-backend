@@ -146,6 +146,7 @@ type MatchRepository interface {
 	// CandidateIntents は、出品に合いそうな探しもの（categoryIDs のどれか＝出品の分類かその上・募集中・本人以外）を最大 limit 件。
 	// 外すのは、不一致・金額が重ならない・閉じた組み合わせと、交渉の記録がある組み合わせだけ。
 	// 一致・一致の可能性ありの判定が残っている組み合わせは、候補に残す（StoredJudgement で使い直す）。
+	// どちらかが相手を避ける設定をしている組み合わせ（user_blocks）は、候補にしない。
 	CandidateIntents(ctx context.Context, item Item, categoryIDs []uint32, limit int) ([]Intent, error)
 	// CandidateItems は、探しものに合いそうな出品（categoryIDs のどれか＝探しものの分類かその下・募集中・売却の打診を受付中・金額が空欄でない・
 	// 本人以外）を最大 limit 件。外す組み合わせは CandidateIntents と同じ。

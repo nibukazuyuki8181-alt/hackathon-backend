@@ -24,6 +24,9 @@ type Deps struct {
 	Home           *usecase.HomeUsecase
 	Trades         *usecase.TradeUsecase
 	Agent          *usecase.AgentUsecase
+	Reports        *usecase.ReportUsecase
+	// Public は、ログインなしで読める設定（GET /config）
+	Public PublicConfig
 	// RequireEmailVerified なら、メールアドレスの確認が済んでいない人はアプリの機能を使えない（GET/POST /me は使える）
 	RequireEmailVerified bool
 	// Tick は jobs を進める設定。Runner が nil なら呼び出し口を作らない。
@@ -39,6 +42,7 @@ func NewRouter(d Deps) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", health)
 	mux.HandleFunc("GET /restrictions", restrictions)
+	mux.HandleFunc("GET /config", d.Public.get)
 
 	if d.Auth != nil && d.Users != nil {
 		auth := requireAuth(d.Auth)
@@ -89,6 +93,10 @@ func NewRouter(d Deps) http.Handler {
 				mux.Handle("GET /me/payment", user(th.payment))
 				mux.Handle("PUT /me/payment", user(th.setPayment))
 			}
+		}
+		if d.Reports != nil {
+			rh := &reportHandler{reports: d.Reports}
+			mux.Handle("POST /reports", user(rh.create))
 		}
 		if d.Agent != nil {
 			ah := &agentHandler{agent: d.Agent, storage: d.Storage}

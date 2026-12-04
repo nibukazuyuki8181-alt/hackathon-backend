@@ -184,7 +184,8 @@ type orderResponse struct {
 	ConversationID uint64          `json:"conversation_id"`
 	Item           negItem         `json:"item"`
 	Partner        profileResponse `json:"partner"`
-	Stage          string          `json:"stage"` // 配送の状況
+	Stage          string          `json:"stage"`         // 配送の状況
+	PayoutStatus   string          `json:"payout_status"` // 預かった代金の状態（held / released / refunded）
 }
 
 func (h *negotiationHandler) orders(w http.ResponseWriter, r *http.Request) {
@@ -199,7 +200,7 @@ func (h *negotiationHandler) orders(w http.ResponseWriter, r *http.Request) {
 		out = append(out, orderResponse{ID: o.ID, Role: string(v.Role), Status: string(o.Status), Price: o.Price, CreatedAt: o.CreatedAt, ShippedAt: o.ShippedAt,
 			NegotiationID: o.NegotiationID, ConversationID: o.ConversationID,
 			Item:    negItem{ID: o.ItemID, Name: o.ItemName, ImageURL: signedURL(r, h.storage, o.ItemImage)},
-			Partner: h.toProfile(r, v.Partner), Stage: h.stage(o)})
+			Partner: h.toProfile(r, v.Partner), Stage: h.stage(o), PayoutStatus: string(o.PayoutStatus)})
 	}
 	writeJSON(w, http.StatusOK, out)
 }

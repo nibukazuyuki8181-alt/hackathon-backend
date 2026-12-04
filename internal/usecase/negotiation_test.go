@@ -62,12 +62,15 @@ type memReviews struct {
 	order    domain.Order
 	expires  *time.Time // 確認待ちの期限（nil なら、もう確認待ちではない）
 	expired  []uint64
+	// 購入のときに決めた発送の期限と、発送のときに決めた自動完了の日時
+	shipDeadline, autoCompleteAt time.Time
 }
 
-func (m *memReviews) Approve(_ context.Context, _ uint64, expected uint32, requireProfile bool) (uint64, error) {
+func (m *memReviews) Approve(_ context.Context, _ uint64, expected uint32, requireProfile bool, shipDeadline time.Time) (uint64, error) {
 	if m.err != nil {
 		return 0, m.err
 	}
+	m.shipDeadline = shipDeadline
 	m.approved, m.profile = append(m.approved, expected), append(m.profile, requireProfile)
 	return 12, nil
 }
@@ -93,8 +96,9 @@ func (m *memReviews) Approvals(context.Context, uint64) (bool, bool, []string, e
 	return false, true, nil, nil
 }
 func (m *memReviews) ListOrders(context.Context, uint64) ([]domain.Order, error) { return nil, nil }
-func (m *memReviews) Ship(_ context.Context, orderID, _ uint64) error {
+func (m *memReviews) Ship(_ context.Context, orderID, _ uint64, autoCompleteAt time.Time) error {
 	m.shipped = append(m.shipped, orderID)
+	m.autoCompleteAt = autoCompleteAt
 	return nil
 }
 func (m *memReviews) FindOrderByNegotiation(context.Context, uint64) (domain.Order, error) {
@@ -415,5 +419,34 @@ func TestTurn_AIConfigErrorFailsTheJobNotTheNegotiation(t *testing.T) {
 	}
 	if negs.failed != "" || negs.n.Status != domain.NegRunning || len(negs.recorded) != 0 {
 		t.Errorf("a config error must not close the negotiation: %q %s", negs.failed, negs.n.Status)
+	}
+}
+
+// 購入が確定したときに発送の期限（7日）を、発送したときに自動完了の日時（9日）を決める。期限は設定で変えられる。
+func TestTradeTerms_Deadlines(t *testing.T) {
+	uc, negs, reviews := setupReview(&scriptAgents{}, false, false)
+	agree(negs, 6000)
+	now := time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC)
+	uc.now = func() time.Time { return now }
+	ctx := context.Background()
+	if _, err := uc.Approve(ctx, domain.User{ID: 100}, 9, 6000); err != nil {
+		t.Fatal(err)
+	}
+	if want := now.Add(7 * 24 * time.Hour); !reviews.shipDeadline.Equal(want) {
+		t.Errorf("ship deadline = %v, want %v", reviews.shipDeadline, want)
+	}
+	if err := uc.Ship(ctx, domain.User{ID: 200}, 12); err != nil {
+		t.Fatal(err)
+	}
+	if want := now.Add(9 * 24 * time.Hour); !reviews.autoCompleteAt.Equal(want) {
+		t.Errorf("auto complete = %v, want %v", reviews.autoCompleteAt, want)
+	}
+	// デモ用に短くできる
+	uc.WithTerms(domain.TradeTerms{ShipWithin: 10 * time.Minute, AutoCompleteAfter: 20 * time.Minute})
+	agree(negs, 6000)
+	_, _ = uc.Approve(ctx, domain.User{ID: 100}, 9, 6000)
+	_ = uc.Ship(ctx, domain.User{ID: 200}, 12)
+	if !reviews.shipDeadline.Equal(now.Add(10*time.Minute)) || !reviews.autoCompleteAt.Equal(now.Add(20*time.Minute)) {
+		t.Errorf("overridden terms = %v %v", reviews.shipDeadline, reviews.autoCompleteAt)
 	}
 }

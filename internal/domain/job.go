@@ -18,6 +18,8 @@ const (
 	// JobResearchSeed は、相手役（テスト用アカウント）の出品の下調べ。ほかの job がないときだけ進める
 	// （デモ用データの入れ直しで大量に積まれても、来場者のマッチングや交渉を待たせない）
 	JobResearchSeed JobType = "research_seed"
+	// JobAutoCompleteOrder は、発送から一定の日数がたった取引を、自動で受け取り済みにする（RefID は取引）
+	JobAutoCompleteOrder JobType = "auto_complete_order"
 )
 
 // Job は jobs の1行。

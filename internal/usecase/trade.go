@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 )
@@ -152,20 +151,26 @@ func (u *TradeUsecase) Receive(ctx context.Context, user domain.User, id uint64)
 	return nil
 }
 
-// RequestCancel は、取引のキャンセルを申請する（理由は必須、500文字まで）。相手が相手役なら、すぐに同意する。
-func (u *TradeUsecase) RequestCancel(ctx context.Context, user domain.User, id uint64, reason string) error {
+// RequestCancel は、取引の取り消しを申請する（受け取りの前まで。理由を選ぶ。ひとことは任意で500文字まで）。
+// 購入者の申請で、未発送のまま発送の期限を過ぎていれば、相手の同意なしで成立して全額が戻る。
+// 相手が相手役なら、すぐに同意する。
+func (u *TradeUsecase) RequestCancel(ctx context.Context, user domain.User, id uint64, reasonCode, reason string) error {
 	o, role, err := u.find(ctx, user, id)
 	if err != nil {
 		return err
 	}
-	reason = strings.TrimSpace(reason)
-	if reason == "" || utf8.RuneCountInString(reason) > domain.MaxCancelReason {
-		return domain.NewError(domain.KindBadRequest, "invalid_reason", "キャンセルの理由を500文字以内で入力してください")
+	code, reason, ok := domain.NormalizeCancelReason(reasonCode, reason)
+	if !ok {
+		return domain.NewError(domain.KindBadRequest, "invalid_reason", "取り消しの理由を選んでください（ひとことは500文字まで）")
 	}
-	if err := u.trades.RequestCancel(ctx, o.ID, role, reason); errors.Is(err, domain.ErrConflict) {
+	immediate, err := u.trades.RequestCancel(ctx, o.ID, role, code, reason, u.now())
+	if errors.Is(err, domain.ErrConflict) {
 		return domain.NewError(domain.KindConflict, "cannot_cancel", "この取引は、いまキャンセルを申請できません")
 	} else if err != nil {
 		return err
+	}
+	if immediate {
+		return nil // 発送の期限を過ぎていたので、相手の同意なしで成立した
 	}
 	partnerID, other := o.SellerID, domain.SideSeller
 	if role == domain.SideSeller {
@@ -188,6 +193,29 @@ func (u *TradeUsecase) RespondCancel(ctx context.Context, user domain.User, id u
 	if err := u.trades.RespondCancel(ctx, o.ID, role, approve); errors.Is(err, domain.ErrConflict) {
 		return errOrderState
 	} else if err != nil {
+		return err
+	}
+	return nil
+}
+
+// AutoComplete は、発送から一定の日数（既定 9日）がたった取引を、自動で受け取り済みにする（auto_complete_order の job）。
+// 購入者が押し忘れても、出品者の売上が止まらないようにする。取り消しの申請に答えが出ていなければ、出るまで待つ。
+func (u *TradeUsecase) AutoComplete(ctx context.Context, orderID uint64) error {
+	o, err := u.trades.FindOrder(ctx, orderID)
+	if errors.Is(err, domain.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	switch action, wait := domain.AutoCompleteDecision(o.Status, o.CancelRequestedBy != nil, o.AutoCompleteAt, u.now()); action {
+	case domain.AutoCompleteWait:
+		return NotYetError{Wait: wait}
+	case domain.AutoCompleteNow:
+		ok, err := u.trades.AutoComplete(ctx, o.ID)
+		if err == nil && ok {
+			slog.InfoContext(ctx, "order auto completed", "order_id", o.ID)
+		}
 		return err
 	}
 	return nil

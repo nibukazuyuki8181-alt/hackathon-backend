@@ -37,6 +37,12 @@ func idList(ids []uint32) string {
 // 一致・一致の可能性ありの判定が残っている組み合わせ（相手がほかで交渉中だった など）は、候補に残す。
 const ruledOut = `(m.status IN ('no_match','no_overlap','closed') OR EXISTS (SELECT 1 FROM negotiations n WHERE n.match_id = m.id))`
 
+// avoiding は「2人のどちらかが、相手を避ける設定（user_blocks）をしている」という条件。
+// 通報のときに「この相手とは今後取引しない」を選んだ組み合わせは、どちら向きでも交渉の相手にしない。
+func avoiding(a, b string) string {
+	return "EXISTS (SELECT 1 FROM user_blocks ub WHERE (ub.blocker_id = " + a + " AND ub.blocked_id = " + b + ") OR (ub.blocker_id = " + b + " AND ub.blocked_id = " + a + "))"
+}
+
 // demoUser は「その利用者がテスト用アカウント」という条件。テスト用アカウントどうしは組み合わせない
 // （用意した相手役のデータが、来場者を待たずに互いに売れてしまわないように）。
 func demoUser(id string) string {
@@ -53,6 +59,7 @@ func (r *MatchRepository) CandidateIntents(ctx context.Context, item domain.Item
 		WHERE pi.status = 'active' AND pi.category_id IN (`+idList(categoryIDs)+`) AND pi.user_id <> ?
 		  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.item_id = ? AND m.purchase_intent_id = pi.id AND `+ruledOut+`)
 		  AND NOT (`+demoUser("pi.user_id")+` AND `+demoUser("?")+`)
+		  AND NOT `+avoiding("pi.user_id", strconv.FormatUint(item.OwnerID, 10))+`
 		ORDER BY pi.created_at, pi.id
 		LIMIT ?`, item.OwnerID, item.ID, item.OwnerID, limit)
 	if err != nil {
@@ -80,6 +87,7 @@ func (r *MatchRepository) CandidateItems(ctx context.Context, intent domain.Inte
 		WHERE i.status = 'active' AND i.accept_offers = TRUE AND i.min_price IS NOT NULL AND i.category_id IN (`+idList(categoryIDs)+`) AND i.owner_id <> ?
 		  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.purchase_intent_id = ? AND m.item_id = i.id AND `+ruledOut+`)
 		  AND NOT (`+demoUser("i.owner_id")+` AND `+demoUser("?")+`)
+		  AND NOT `+avoiding("i.owner_id", strconv.FormatUint(intent.UserID, 10))+`
 		ORDER BY i.created_at, i.id
 		LIMIT ?`, intent.UserID, intent.ID, intent.UserID, limit)
 	if err != nil {

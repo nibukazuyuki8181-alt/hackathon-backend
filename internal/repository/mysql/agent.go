@@ -23,7 +23,7 @@ func NewAgentRepository(db *sql.DB) *AgentRepository { return &AgentRepository{d
 const dealSelect = `SELECT n.id, COALESCE(o.id, 0), COALESCE(c.id, 0), n.item_id, m.purchase_intent_id, n.buyer_id, n.seller_id, i.name,
 	COALESCE((SELECT object_name FROM item_images im WHERE im.item_id = i.id ORDER BY sort_order LIMIT 1), ''),
 	pi.required_attributes, pi.original_text, n.status, n.round, n.max_rounds, n.agreed_price, n.expires_at,
-	COALESCE(o.status, ''), COALESCE(o.price, 0), o.cancel_requested_by
+	COALESCE(o.status, ''), COALESCE(o.price, 0), o.cancel_requested_by, o.ship_deadline, o.auto_complete_at
 	FROM negotiations n
 	JOIN matches m ON m.id = n.match_id
 	JOIN items i ON i.id = n.item_id
@@ -36,10 +36,10 @@ func scanDeal(row interface{ Scan(...any) error }) (domain.Deal, error) {
 	var req []byte
 	var status, orderStatus string
 	var agreed sql.NullInt64
-	var expires sql.NullTime
+	var expires, shipBy, autoAt sql.NullTime
 	var cancelBy sql.NullString
 	if err := row.Scan(&d.NegotiationID, &d.OrderID, &d.ConversationID, &d.ItemID, &d.IntentID, &d.BuyerID, &d.SellerID, &d.ItemName, &d.ItemImage,
-		&req, &d.IntentText, &status, &d.Round, &d.MaxRounds, &agreed, &expires, &orderStatus, &d.OrderPrice, &cancelBy); err != nil {
+		&req, &d.IntentText, &status, &d.Round, &d.MaxRounds, &agreed, &expires, &orderStatus, &d.OrderPrice, &cancelBy, &shipBy, &autoAt); err != nil {
 		return d, err
 	}
 	var cond conditionsJSON
@@ -57,6 +57,14 @@ func scanDeal(row interface{ Scan(...any) error }) (domain.Deal, error) {
 	if cancelBy.Valid {
 		s := domain.Side(cancelBy.String)
 		d.CancelRequestedBy = &s
+	}
+	if shipBy.Valid {
+		t := shipBy.Time
+		d.ShipDeadline = &t
+	}
+	if autoAt.Valid {
+		t := autoAt.Time
+		d.AutoCompleteAt = &t
 	}
 	return d, nil
 }
