@@ -83,17 +83,19 @@ func (r *TradeRepository) FindOrder(ctx context.Context, id uint64) (domain.Orde
 	var status, method, payer string
 	var payLabel, reason sql.NullString
 	var shipTo []byte
-	var shipped, delivered, reqAt, cancelled sql.NullTime
+	var shipped, delivered, reqAt, cancelled, paid, refunded sql.NullTime
+	var payStatus string
 	var reqBy sql.NullString
 	var conv sql.NullInt64
 	err := r.db.QueryRowContext(ctx, `
 		SELECT o.id, o.item_id, o.buyer_id, o.seller_id, o.price, o.fee, o.profit, o.shipping_method, o.shipping_payer, o.payment_label, o.ship_to,
 		       o.negotiation_id, o.status, o.created_at, o.shipped_at, o.delivered_at, o.cancel_requested_by, o.cancel_reason, o.cancel_requested_at, o.cancelled_at,
+		       o.payment_status, o.paid_at, o.refunded_at,
 		       (SELECT c.id FROM conversations c WHERE c.order_id = o.id), i.name,
 		       COALESCE((SELECT object_name FROM item_images im WHERE im.item_id = i.id ORDER BY sort_order LIMIT 1), '')
 		FROM orders o JOIN items i ON i.id = o.item_id WHERE o.id = ?`, id).
 		Scan(&o.ID, &o.ItemID, &o.BuyerID, &o.SellerID, &o.Price, &o.Fee, &o.Profit, &method, &payer, &payLabel, &shipTo,
-			&o.NegotiationID, &status, &o.CreatedAt, &shipped, &delivered, &reqBy, &reason, &reqAt, &cancelled, &conv, &o.ItemName, &o.ItemImage)
+			&o.NegotiationID, &status, &o.CreatedAt, &shipped, &delivered, &reqBy, &reason, &reqAt, &cancelled, &payStatus, &paid, &refunded, &conv, &o.ItemName, &o.ItemImage)
 	if errors.Is(err, sql.ErrNoRows) {
 		return o, domain.ErrNotFound
 	}
@@ -116,6 +118,7 @@ func (r *TradeRepository) FindOrder(ctx context.Context, id uint64) (domain.Orde
 		return &v
 	}
 	o.ShippedAt, o.DeliveredAt, o.CancelRequestedAt, o.CancelledAt = tp(shipped), tp(delivered), tp(reqAt), tp(cancelled)
+	o.PaymentStatus, o.PaidAt, o.RefundedAt = domain.PaymentStatus(payStatus), tp(paid), tp(refunded)
 	if reqBy.Valid {
 		s := domain.Side(reqBy.String)
 		o.CancelRequestedBy = &s
@@ -190,7 +193,9 @@ func (r *TradeRepository) RespondCancel(ctx context.Context, orderID uint64, by 
 			}
 			return notify(ctx, tx, requester, string(domain.NotifyCancelDenied), orderID)
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE orders SET status = 'cancelled', cancelled_at = UTC_TIMESTAMP(3) WHERE id = ?`, orderID); err != nil {
+		// 取り消しが成立したら、支払いを返金済みにする（決済はモック）
+		if _, err := tx.ExecContext(ctx, `UPDATE orders SET status = 'cancelled', cancelled_at = UTC_TIMESTAMP(3),
+			payment_status = 'refunded', refunded_at = UTC_TIMESTAMP(3) WHERE id = ?`, orderID); err != nil {
 			return fmt.Errorf("cancel order: %w", err)
 		}
 		// 商品と探しものを、また相手を探す状態に戻して、探し直す

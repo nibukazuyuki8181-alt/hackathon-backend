@@ -15,7 +15,7 @@ const (
 	OrderCancelled        OrderStatus = "cancelled" // キャンセルの申請に相手が同意した
 )
 
-// Order は成立した取引（双方の承認で作られる。決済はしない）。
+// Order は成立した取引（購入者の承認＝購入で作られる。決済はモックで、実際の請求はしない）。
 type Order struct {
 	ID             uint64
 	ItemID         uint64
@@ -40,20 +40,72 @@ type Order struct {
 	CancelReason      string
 	CancelRequestedAt *time.Time
 	CancelledAt       *time.Time
+
+	PaymentStatus PaymentStatus // 支払いの状態（モック）
+	PaidAt        *time.Time
+	RefundedAt    *time.Time // 取り消しが成立して返金した日時
 }
 
-// ApproveResult は承認のあとの状態。
-type ApproveResult struct {
-	Completed bool   // 双方の承認がそろって取引が成立した
-	OrderID   uint64 // 成立したときの取引
+// PaymentStatus は支払いの状態。決済はモックで、実際の請求・返金はしない。
+type PaymentStatus string
+
+const (
+	PaymentPaid     PaymentStatus = "paid"
+	PaymentRefunded PaymentStatus = "refunded"
+)
+
+// 購入（購入者の承認）ができない理由。usecase が画面に出すエラーに直す。
+var (
+	ErrNotAgreed       = errorString("negotiation is not agreed")   // もう確認待ちではない（見送り・期限切れ・購入済み・交渉し直し中）
+	ErrPriceChanged    = errorString("agreed price changed")        // 画面で見ていた金額と、いまの合意金額が違う
+	ErrAddressRequired = errorString("buyer address is required")   // 購入者の住所が未登録
+	ErrPaymentRequired = errorString("buyer payment is required")   // 購入者の支払い方法が未登録
+	ErrAlreadySold     = errorString("item is already sold")        // 同じ商品がすでに売れた
+	ErrItemUnavailable = errorString("item is no longer available") // 出品が取り下げられた・下限の金額を満たさない
+)
+
+// PurchaseCheck は、購入を確定してよいかを確かめる（純粋な関数。行をロックした中で読んだ値を渡す）。
+// 確かめる順は、状態 → 金額 → 住所 → 支払い方法 → 商品。requireProfile が false（相手役）なら住所・支払い方法は見ない。
+type PurchaseCheck struct {
+	Status         NegotiationStatus
+	AgreedPrice    *uint32
+	ExpectedPrice  uint32
+	RequireProfile bool
+	HasAddress     bool
+	HasPayment     bool
+	ItemStatus     ItemStatus
+	MinPrice       *uint32
 }
 
-// ReviewRepository は、まとまった交渉の確認（承認・見送り・期限切れ）と取引の読み書き。
+// Err は、購入できない理由（できるなら nil）。
+func (c PurchaseCheck) Err() error {
+	switch {
+	case c.Status != NegAgreed || c.AgreedPrice == nil:
+		return ErrNotAgreed
+	case *c.AgreedPrice != c.ExpectedPrice:
+		return ErrPriceChanged
+	case c.RequireProfile && !c.HasAddress:
+		return ErrAddressRequired
+	case c.RequireProfile && !c.HasPayment:
+		return ErrPaymentRequired
+	case c.ItemStatus == ItemSold:
+		return ErrAlreadySold
+	case c.ItemStatus == ItemDeleted:
+		return ErrItemUnavailable
+	case c.MinPrice == nil || *c.AgreedPrice < *c.MinPrice:
+		// 出品者が同意したのは「この金額以上なら確認なしで売れる」。下限がない・下回る合意では売らない
+		return ErrItemUnavailable
+	}
+	return nil
+}
+
+// ReviewRepository は、まとまった交渉の確認（購入・見送り・期限切れ）と取引の読み書き。
 type ReviewRepository interface {
-	// Approve は side の承認を記録する。両方そろったら、出品の行をロックして取引と会話を作り、
-	// 出品を売却済み・探しものを見つかった・交渉を completed にする（同じ商品は二重に売れない）。
-	// 交渉が agreed でなければ ErrConflict。
-	Approve(ctx context.Context, negotiationID uint64, side Side) (ApproveResult, error)
+	// Approve は購入者の承認＝購入。交渉の行をロックした中で expectedPrice といまの合意金額を比べ、
+	// 出品の行をロックして取引（支払い済み）と会話を作り、出品を売却済み・探しものを見つかった・交渉を completed にする
+	// （同じ商品は二重に売れない）。できないときは ErrNotAgreed / ErrPriceChanged / ErrAddressRequired /
+	// ErrPaymentRequired / ErrAlreadySold / ErrItemUnavailable。requireProfile が false なら住所・支払い方法がなくても通す（相手役）。
+	Approve(ctx context.Context, negotiationID uint64, expectedPrice uint32, requireProfile bool) (orderID uint64, err error)
 	// Decline は見送り。agreed のときだけ declined にして、両方を募集中に戻す。
 	Decline(ctx context.Context, negotiationID uint64) error
 	// Expire は、期限を過ぎた agreed の交渉を expired にして、両方を募集中に戻す。期限前なら何もしない（ok=false）。

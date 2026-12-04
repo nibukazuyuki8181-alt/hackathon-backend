@@ -14,7 +14,7 @@ type memNegs struct {
 	recorded []domain.Move
 	out      []domain.Outcome
 	failed   string
-	redoUsed map[domain.Side]bool
+	redoUsed bool
 	instr    *domain.Instruction
 }
 
@@ -34,20 +34,54 @@ func (m *memNegs) Fail(_ context.Context, _ uint64, reason string) error {
 func (m *memNegs) ListByUser(context.Context, uint64, int) ([]domain.Negotiation, error) {
 	return nil, nil
 }
-func (m *memNegs) Redo(_ context.Context, _ uint64, side domain.Side, in domain.Instruction) error {
-	if m.n.Status != domain.NegAgreed || m.redoUsed[side] {
+func (m *memNegs) Redo(_ context.Context, _ uint64, in domain.Instruction) error {
+	if m.n.Status != domain.NegAgreed || m.redoUsed {
 		return domain.ErrConflict
 	}
-	m.redoUsed[side] = true
+	m.redoUsed = true
 	m.instr = &in
-	m.n.Status, m.n.NextTurn, m.n.MaxRounds = domain.NegRunning, side, m.n.MaxRounds+domain.RedoExtraRounds
+	m.n.Status, m.n.NextTurn, m.n.MaxRounds = domain.NegRunning, domain.SideBuyer, m.n.MaxRounds+domain.RedoExtraRounds
 	return nil
 }
 func (m *memNegs) LatestInstruction(context.Context, uint64, domain.Side) (*domain.Instruction, error) {
 	return m.instr, nil
 }
-func (m *memNegs) RedoUsed(context.Context, uint64) (bool, bool, error) {
-	return m.redoUsed[domain.SideBuyer], m.redoUsed[domain.SideSeller], nil
+func (m *memNegs) RedoUsed(context.Context, uint64) (bool, error) { return m.redoUsed, nil }
+
+// memReviews は、購入（購入者の承認）の記録だけを持つ。
+type memReviews struct {
+	approved []uint32 // 承認のときに渡された expected_price
+	profile  []bool   // 住所・支払い方法を求めたか
+	err      error
+	declined int
+	shipped  []uint64
+	order    domain.Order
+}
+
+func (m *memReviews) Approve(_ context.Context, _ uint64, expected uint32, requireProfile bool) (uint64, error) {
+	if m.err != nil {
+		return 0, m.err
+	}
+	m.approved, m.profile = append(m.approved, expected), append(m.profile, requireProfile)
+	return 12, nil
+}
+func (m *memReviews) Decline(context.Context, uint64) error { m.declined++; return nil }
+func (m *memReviews) Expire(context.Context, uint64, time.Time) (bool, error) {
+	return false, nil
+}
+func (m *memReviews) Approvals(context.Context, uint64) (bool, bool, []string, error) {
+	return false, true, nil, nil
+}
+func (m *memReviews) ListOrders(context.Context, uint64) ([]domain.Order, error) { return nil, nil }
+func (m *memReviews) Ship(_ context.Context, orderID, _ uint64) error {
+	m.shipped = append(m.shipped, orderID)
+	return nil
+}
+func (m *memReviews) FindOrderByNegotiation(context.Context, uint64) (domain.Order, error) {
+	if m.order.ID == 0 {
+		return m.order, domain.ErrNotFound
+	}
+	return m.order, nil
 }
 
 type scriptAgents struct {
@@ -80,8 +114,7 @@ func setupNeg(agents *scriptAgents) (*NegotiationUsecase, *memNegs) {
 	min := uint32(5000)
 	items := &memItems{rows: map[uint64]domain.ItemDetail{1: {Item: domain.Item{ID: 1, CategoryID: 1, MinPrice: &min, NegotiationStyle: domain.StyleBalanced}}}}
 	intents := &memIntents{rows: map[uint64]domain.Intent{2: {ID: 2, MaxPrice: 7000, NegotiationStyle: domain.StyleBalanced}}}
-	negs := &memNegs{n: domain.Negotiation{ID: 9, ItemID: 1, IntentID: 2, BuyerID: 100, SellerID: 200, Status: domain.NegRunning, MaxRounds: 4, NextTurn: domain.SideBuyer},
-		redoUsed: map[domain.Side]bool{}}
+	negs := &memNegs{n: domain.Negotiation{ID: 9, ItemID: 1, IntentID: 2, BuyerID: 100, SellerID: 200, Status: domain.NegRunning, MaxRounds: 4, NextTurn: domain.SideBuyer}}
 	return NewNegotiationUsecase(negs, items, intents, memCategories{}, agents, 72*time.Hour, time.Now), negs
 }
 
@@ -208,5 +241,102 @@ func TestTurn_BlankMinPriceFails(t *testing.T) {
 	items.rows[1] = row
 	if err := uc.Turn(context.Background(), 9); err != nil || negs.failed == "" || len(negs.recorded) != 0 {
 		t.Errorf("blank min price: %v %q %+v", err, negs.failed, negs.recorded)
+	}
+}
+
+// setupReview は、交渉 9（購入者 100・出品者 200）がまとまった状態と、確認に使う依存を用意する。
+func setupReview(agents *scriptAgents, buyerDemo, sellerDemo bool) (*NegotiationUsecase, *memNegs, *memReviews) {
+	uc, negs := setupNeg(agents)
+	users := newFakeUsers()
+	users.byUID["b"] = domain.User{ID: 100, FirebaseUID: "b", IsDemo: buyerDemo}
+	users.byUID["s"] = domain.User{ID: 200, FirebaseUID: "s", IsDemo: sellerDemo}
+	reviews := &memReviews{order: domain.Order{ID: 12, BuyerID: 100, SellerID: 200}}
+	uc.WithReview(reviews, users, true)
+	return uc, negs, reviews
+}
+
+func agree(negs *memNegs, price uint32) {
+	negs.n.Status, negs.n.AgreedPrice = domain.NegAgreed, &price
+}
+
+// 承認（＝購入）・見送り・交渉し直しは購入者だけ。出品者は 403 buyer_only。
+func TestApprove_BuyerOnly(t *testing.T) {
+	uc, negs, reviews := setupReview(&scriptAgents{}, false, false)
+	agree(negs, 6000)
+	ctx := context.Background()
+	seller, buyer := domain.User{ID: 200}, domain.User{ID: 100}
+	if _, err := uc.Approve(ctx, seller, 9, 6000); codeOf(err) != "buyer_only" || kindOf(err) != domain.KindForbidden {
+		t.Errorf("seller approve: %v", err)
+	}
+	if err := uc.Decline(ctx, seller, 9); codeOf(err) != "buyer_only" {
+		t.Errorf("seller decline: %v", err)
+	}
+	if err := uc.Redo(ctx, seller, 9, domain.Instruction{}); codeOf(err) != "buyer_only" {
+		t.Errorf("seller redo: %v", err)
+	}
+	if len(reviews.approved) != 0 || reviews.declined != 0 || negs.redoUsed {
+		t.Fatalf("seller must not change anything: %+v", reviews)
+	}
+	// 購入者は、見ていた金額を付けて承認する。ふつうの利用者には住所・支払い方法を求める
+	id, err := uc.Approve(ctx, buyer, 9, 6000)
+	if err != nil || id != 12 || len(reviews.approved) != 1 || reviews.approved[0] != 6000 || !reviews.profile[0] {
+		t.Fatalf("buyer approve = %d %v %+v", id, err, reviews)
+	}
+	if len(reviews.shipped) != 0 {
+		t.Error("a real seller ships by themselves")
+	}
+	if uc.RedoAvailable(ctx, NegotiationView{Negotiation: negs.n, Role: domain.SideSeller}) {
+		t.Error("seller cannot redo")
+	}
+}
+
+// 購入できない理由は、理由ごとの code で返す（すべて「売り切れ」にしない）。
+func TestApprove_ErrorCodes(t *testing.T) {
+	for want, cause := range map[string]error{
+		"not_agreed":       domain.ErrNotAgreed,
+		"price_changed":    domain.ErrPriceChanged,
+		"address_required": domain.ErrAddressRequired,
+		"payment_required": domain.ErrPaymentRequired,
+		"already_sold":     domain.ErrAlreadySold,
+		"item_unavailable": domain.ErrItemUnavailable,
+	} {
+		uc, negs, reviews := setupReview(&scriptAgents{}, false, false)
+		agree(negs, 6000)
+		reviews.err = cause
+		_, err := uc.Approve(context.Background(), domain.User{ID: 100}, 9, 6000)
+		if codeOf(err) != want || kindOf(err) != domain.KindConflict {
+			t.Errorf("%s: got %v", want, err)
+		}
+	}
+}
+
+// 相手役の買い手は、まとまった金額ですぐに購入する（住所・支払い方法は求めない）。出品者も相手役ならすぐ発送する。
+func TestTurn_DemoBuyerPurchasesAutomatically(t *testing.T) {
+	accept := func() *scriptAgents {
+		return &scriptAgents{buyer: []domain.Move{{Action: domain.ActAccept, Price: 6000, Message: okMsg}}}
+	}
+	history := []domain.NegotiationMessage{msgOf(domain.SideBuyer, domain.ActOffer, 5000), msgOf(domain.SideSeller, domain.ActCounter, 6000)}
+
+	uc, negs, reviews := setupReview(accept(), true, true)
+	negs.n.Messages, negs.n.Round = history, 1
+	if err := uc.Turn(context.Background(), 9); err != nil {
+		t.Fatal(err)
+	}
+	if len(reviews.approved) != 1 || reviews.approved[0] != 6000 || reviews.profile[0] || len(reviews.shipped) != 1 {
+		t.Errorf("demo buyer = %+v", reviews)
+	}
+
+	// 買い手がふつうの利用者なら、自動では購入しない（出品者が相手役でも、何もしない）
+	uc, negs, reviews = setupReview(accept(), false, true)
+	negs.n.Messages, negs.n.Round = history, 1
+	if err := uc.Turn(context.Background(), 9); err != nil {
+		t.Fatal(err)
+	}
+	if len(reviews.approved) != 0 || len(reviews.shipped) != 0 {
+		t.Errorf("real buyer must approve by themselves: %+v", reviews)
+	}
+	// その買い手が購入すると、相手役の出品者はすぐ発送する
+	if _, err := uc.Approve(context.Background(), domain.User{ID: 100}, 9, 6000); err != nil || len(reviews.shipped) != 1 {
+		t.Errorf("demo seller ships = %v %+v", err, reviews)
 	}
 }

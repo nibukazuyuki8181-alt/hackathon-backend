@@ -105,17 +105,24 @@ func (r *NegotiationRepository) Record(ctx context.Context, id uint64, side doma
 		if out.Agreed != nil {
 			agreed = *out.Agreed
 		}
+		// 出品者は出品のときに「この金額以上なら確認なしで売れる」に同意しているので、まとまった時点で出品者の承認を入れる
 		if _, err := tx.ExecContext(ctx, `UPDATE negotiations SET status = ?, round = ?, next_turn = ?, agreed_price = ?,
 			agreement_reason = CASE WHEN ? = 'agreed' THEN ? ELSE agreement_reason END,
+			seller_approved_at = CASE WHEN ? = 'agreed' THEN UTC_TIMESTAMP(3) ELSE seller_approved_at END,
 			last_activity_at = UTC_TIMESTAMP(3), expires_at = ? WHERE id = ?`,
-			string(out.Status), out.Round, next2, agreed, string(out.Status), truncateStr(mv.Reason, 500), expiresAt, id); err != nil {
+			string(out.Status), out.Round, next2, agreed, string(out.Status), truncateStr(mv.Reason, 500), string(out.Status), expiresAt, id); err != nil {
 			return fmt.Errorf("update negotiation: %w", err)
 		}
 		switch out.Status {
 		case domain.NegRunning:
 			return enqueueJob(ctx, tx, string(domain.JobNegotiateTurn), id)
 		case domain.NegAgreed:
-			if err := notifyBoth(ctx, tx, id, string(domain.NotifyAgreed)); err != nil {
+			// 確かめて購入するのは購入者だけなので、購入者にだけ知らせる
+			var buyer uint64
+			if err := tx.QueryRowContext(ctx, `SELECT buyer_id FROM negotiations WHERE id = ?`, id).Scan(&buyer); err != nil {
+				return fmt.Errorf("agreed buyer: %w", err)
+			}
+			if err := notify(ctx, tx, buyer, string(domain.NotifyAgreed), id); err != nil {
 				return err
 			}
 			// 金額がまとまった時点から、2人でメッセージをやりとりできる
@@ -196,45 +203,33 @@ func (r *NegotiationRepository) ListByUser(ctx context.Context, userID uint64, l
 	return out, rows.Err()
 }
 
-// Redo は、agreed の交渉を side の指示で running に戻す（各側1回）。
-func (r *NegotiationRepository) Redo(ctx context.Context, id uint64, side domain.Side, in domain.Instruction) error {
-	usedCol := "buyer_redo_used"
-	role := "buyer_user"
-	if side == domain.SideSeller {
-		usedCol, role = "seller_redo_used", "seller_user"
-	}
+// Redo は、agreed の交渉を購入者の指示で running に戻す（1回だけ）。
+func (r *NegotiationRepository) Redo(ctx context.Context, id uint64, in domain.Instruction) error {
 	return inTx(ctx, r.db, func(tx *sql.Tx) error {
 		var status string
 		var used bool
-		if err := tx.QueryRowContext(ctx, `SELECT status, `+usedCol+` FROM negotiations WHERE id = ? FOR UPDATE`, id).Scan(&status, &used); err != nil {
+		var seller uint64
+		if err := tx.QueryRowContext(ctx, `SELECT status, buyer_redo_used, seller_id FROM negotiations WHERE id = ? FOR UPDATE`, id).Scan(&status, &used, &seller); err != nil {
 			return fmt.Errorf("lock negotiation: %w", err)
 		}
 		if status != string(domain.NegAgreed) || used {
 			return domain.ErrConflict
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE negotiations SET status = 'running', max_rounds = max_rounds + ?, next_turn = ?,
-			agreed_price = NULL, expires_at = NULL, buyer_approved_at = NULL, seller_approved_at = NULL, `+usedCol+` = TRUE,
-			last_activity_at = UTC_TIMESTAMP(3) WHERE id = ?`, domain.RedoExtraRounds, string(side), id); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE negotiations SET status = 'running', max_rounds = max_rounds + ?, next_turn = 'buyer',
+			agreed_price = NULL, expires_at = NULL, buyer_approved_at = NULL, seller_approved_at = NULL, buyer_redo_used = TRUE,
+			last_activity_at = UTC_TIMESTAMP(3) WHERE id = ?`, domain.RedoExtraRounds, id); err != nil {
 			return fmt.Errorf("redo: %w", err)
 		}
 		var price any
 		if in.TargetPrice != nil {
 			price = *in.TargetPrice
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO negotiation_messages (negotiation_id, role, action, price, message) VALUES (?, ?, 'instruct', ?, ?)`,
-			id, role, price, nullString(in.Note)); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO negotiation_messages (negotiation_id, role, action, price, message) VALUES (?, 'buyer_user', 'instruct', ?, ?)`,
+			id, price, nullString(in.Note)); err != nil {
 			return fmt.Errorf("insert instruction: %w", err)
 		}
-		// 相手にだけ「交渉し直しになった」と知らせる（指示の中身は知らせない）
-		var partner uint64
-		col := "seller_id"
-		if side == domain.SideSeller {
-			col = "buyer_id"
-		}
-		if err := tx.QueryRowContext(ctx, `SELECT `+col+` FROM negotiations WHERE id = ?`, id).Scan(&partner); err != nil {
-			return err
-		}
-		if err := notify(ctx, tx, partner, string(domain.NotifyRedoRequested), id); err != nil {
+		// 出品者にだけ「交渉し直しになった」と知らせる（指示の中身は知らせない）
+		if err := notify(ctx, tx, seller, string(domain.NotifyRedoRequested), id); err != nil {
 			return err
 		}
 		return enqueueJob(ctx, tx, string(domain.JobNegotiateTurn), id)
@@ -264,9 +259,9 @@ func (r *NegotiationRepository) LatestInstruction(ctx context.Context, id uint64
 	return in, nil
 }
 
-// RedoUsed は、各側が交渉し直すを使ったか。
-func (r *NegotiationRepository) RedoUsed(ctx context.Context, id uint64) (bool, bool, error) {
-	var b, s bool
-	err := r.db.QueryRowContext(ctx, `SELECT buyer_redo_used, seller_redo_used FROM negotiations WHERE id = ?`, id).Scan(&b, &s)
-	return b, s, err
+// RedoUsed は、購入者が交渉し直すを使ったか。
+func (r *NegotiationRepository) RedoUsed(ctx context.Context, id uint64) (bool, error) {
+	var b bool
+	err := r.db.QueryRowContext(ctx, `SELECT buyer_redo_used FROM negotiations WHERE id = ?`, id).Scan(&b)
+	return b, err
 }

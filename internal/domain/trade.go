@@ -191,6 +191,6 @@ type TradeRepository interface {
 	Receive(ctx context.Context, orderID, buyerID uint64) error
 	// RequestCancel は、取引のキャンセルを申請する（受け取りの前で、申請中でないとき。違えば ErrConflict）。相手に知らせる。
 	RequestCancel(ctx context.Context, orderID uint64, by Side, reason string) error
-	// RespondCancel は、相手の申請に答える。approve なら取引を取り消し、商品と探しものをまた相手を探す状態に戻す。
+	// RespondCancel は、相手の申請に答える。approve なら取引を取り消して返金済みにし、商品と探しものをまた相手を探す状態に戻す。
 	RespondCancel(ctx context.Context, orderID uint64, by Side, approve bool) error
 }
