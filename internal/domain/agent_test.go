@@ -181,3 +181,72 @@ func TestBuildAgentViewTrading(t *testing.T) {
 		t.Errorf("awaiting_cancel_reply = %+v", x)
 	}
 }
+
+// 「あなたの番」の評価（rate）: 終わった取引で、まだ自分が評価していないもの。受け取りから14日で消える。
+func TestWithRateTurns(t *testing.T) {
+	const me, other = uint64(1), uint64(2)
+	now := time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
+	deal := func(id uint64, iBuy bool, deliveredAgo time.Duration) Deal {
+		at := now.Add(-deliveredAgo)
+		d := Deal{NegotiationID: id, OrderID: id * 10, ConversationID: id + 300, ItemID: id + 100, IntentID: id + 200, BuyerID: other, SellerID: me,
+			ItemName: "スニーカー", ItemImage: "items/x.jpg", IntentSummary: "ダウンジャケット", Status: NegCompleted,
+			OrderStatus: OrderDelivered, OrderPrice: 6000, DeliveredAt: &at}
+		if iBuy {
+			d.BuyerID, d.SellerID = me, other
+		}
+		return d
+	}
+	p := func(v uint32) *uint32 { return &v }
+	base := AgentView{YourTurn: []AgentTurn{{Kind: TurnPurchase}, {Kind: TurnReceive}, {Kind: TurnSetPrice}}}
+	shipped := deal(5, true, time.Hour)
+	shipped.OrderStatus = OrderShipped
+	stranger := deal(6, true, time.Hour)
+	stranger.BuyerID = 99
+	v := base.WithRateTurns(me, []Deal{
+		deal(1, true, time.Hour),                   // 購入者として、受け取ったばかり
+		deal(2, false, 14*24*time.Hour),            // 出品者として、ちょうど14日（まだ出す）
+		deal(3, true, 14*24*time.Hour+time.Second), // 14日を過ぎた → 出さない
+		shipped,  // まだ終わっていない → 出さない
+		stranger, // 当事者ではない → 出さない
+	}, now)
+	kinds := []TurnKind{}
+	for _, x := range v.YourTurn {
+		kinds = append(kinds, x.Kind)
+	}
+	want := []TurnKind{TurnPurchase, TurnReceive, TurnRate, TurnRate, TurnSetPrice} // receive のあと、set_price の前
+	if len(kinds) != len(want) {
+		t.Fatalf("kinds = %v", kinds)
+	}
+	for i := range want {
+		if kinds[i] != want[i] {
+			t.Fatalf("kinds = %v, want %v", kinds, want)
+		}
+	}
+	// 購入者側: 探しものの名前・商品の写真・取引の金額・order_id。相手の出品の id は入れない
+	buy := v.YourTurn[2]
+	if buy.Side != AgentBuy || buy.Title != "ダウンジャケット" || buy.Image != "items/x.jpg" || *buy.Price != *p(6000) ||
+		buy.Ref != (AgentRef{NegotiationID: 1, OrderID: 10, ConversationID: 301, IntentID: 201}) {
+		t.Errorf("buyer's rate turn = %+v", buy)
+	}
+	// 期限は、評価の受け付けが終わる日時（受け取りから14日）
+	if buy.Deadline == nil || !buy.Deadline.Equal(now.Add(-time.Hour).Add(RateWindow)) {
+		t.Errorf("deadline = %v", buy.Deadline)
+	}
+	sell := v.YourTurn[3]
+	if sell.Side != AgentSell || sell.Title != "スニーカー" || sell.Ref.ItemID != 102 || sell.Ref.IntentID != 0 || sell.Ref.OrderID != 20 {
+		t.Errorf("seller's rate turn = %+v", sell)
+	}
+	// 1日たつと、14日ちょうどだった取引も消える
+	later := base.WithRateTurns(me, []Deal{deal(2, false, 14*24*time.Hour)}, now.Add(24*time.Hour))
+	if len(later.YourTurn) != 3 {
+		t.Errorf("after 14 days the rate turn must disappear: %+v", later.YourTurn)
+	}
+	// 元の並びは変えない
+	if len(base.YourTurn) != 3 || base.YourTurn[2].Kind != TurnSetPrice {
+		t.Errorf("base view was modified: %+v", base.YourTurn)
+	}
+	// set_price がなければ、最後に足す
+	if end := (AgentView{YourTurn: []AgentTurn{{Kind: TurnShip}}}).WithRateTurns(me, []Deal{deal(1, true, time.Hour)}, now); len(end.YourTurn) != 2 || end.YourTurn[1].Kind != TurnRate {
+		t.Errorf("append at the end: %+v", end.YourTurn)
+	}
+}

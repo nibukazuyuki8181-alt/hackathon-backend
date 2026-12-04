@@ -212,7 +212,7 @@ INDEX (item_id, status)、INDEX (buyer_id, status)、INDEX (seller_id, status)�
 | conversations | id, negotiation_id（UNIQUE, FK negotiations）, order_id（NULL可, FK orders）, buyer_id, seller_id, created_at | 金額がまとまった2人の会話（交渉ごとに1つ。000008 で変更）。金額がまとまった時点で作り、取引が成立したら order_id を入れる。まとまらずに終わった交渉（見送り・期限切れ・取消・不成立）の会話は読むだけ |
 | messages | id, conversation_id（FK）, sender_id（FK users）, body VARCHAR(1000), created_at | INDEX (conversation_id, created_at) |
 
-### ratings（取引のあとの評価。000010。12/4 から使っていない。テーブルは残す）
+### ratings（取引のあとの評価。000010。12/4 にいったんやめ、12/5 に戻した）
 
 | 列 | 型 | NULL | 備考 |
 | --- | --- | --- | --- |
@@ -223,7 +223,7 @@ INDEX (item_id, status)、INDEX (buyer_id, status)、INDEX (seller_id, status)�
 | comment | VARCHAR(200) | ○ | ひとこと |
 | created_at | DATETIME(3) | × | |
 
-プロフィールには、成立した取引の数を出す（評価は 12/4 にやめた）。
+評価できるのは、取引が終わってから14日間、当事者がそれぞれ1回。公開するのは、その取引で両方が評価し終えたときか、受け取りから14日たったとき。プロフィールには、公開された評価の平均（小数第1位）・件数・新しい5件と、成立した取引の数を出す。
 
 ### items に足した列（000011）
 

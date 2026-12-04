@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 )
@@ -23,7 +24,7 @@ func NewAgentRepository(db *sql.DB) *AgentRepository { return &AgentRepository{d
 const dealSelect = `SELECT n.id, COALESCE(o.id, 0), COALESCE(c.id, 0), n.item_id, m.purchase_intent_id, n.buyer_id, n.seller_id, i.name,
 	COALESCE((SELECT object_name FROM item_images im WHERE im.item_id = i.id ORDER BY sort_order LIMIT 1), ''),
 	pi.required_attributes, pi.original_text, n.status, n.round, n.max_rounds, n.agreed_price, n.expires_at,
-	COALESCE(o.status, ''), COALESCE(o.price, 0), o.cancel_requested_by, o.ship_deadline, o.auto_complete_at
+	COALESCE(o.status, ''), COALESCE(o.price, 0), o.cancel_requested_by, o.ship_deadline, o.auto_complete_at, o.delivered_at
 	FROM negotiations n
 	JOIN matches m ON m.id = n.match_id
 	JOIN items i ON i.id = n.item_id
@@ -36,10 +37,10 @@ func scanDeal(row interface{ Scan(...any) error }) (domain.Deal, error) {
 	var req []byte
 	var status, orderStatus string
 	var agreed sql.NullInt64
-	var expires, shipBy, autoAt sql.NullTime
+	var expires, shipBy, autoAt, delivered sql.NullTime
 	var cancelBy sql.NullString
 	if err := row.Scan(&d.NegotiationID, &d.OrderID, &d.ConversationID, &d.ItemID, &d.IntentID, &d.BuyerID, &d.SellerID, &d.ItemName, &d.ItemImage,
-		&req, &d.IntentText, &status, &d.Round, &d.MaxRounds, &agreed, &expires, &orderStatus, &d.OrderPrice, &cancelBy, &shipBy, &autoAt); err != nil {
+		&req, &d.IntentText, &status, &d.Round, &d.MaxRounds, &agreed, &expires, &orderStatus, &d.OrderPrice, &cancelBy, &shipBy, &autoAt, &delivered); err != nil {
 		return d, err
 	}
 	var cond conditionsJSON
@@ -66,6 +67,10 @@ func scanDeal(row interface{ Scan(...any) error }) (domain.Deal, error) {
 		t := autoAt.Time
 		d.AutoCompleteAt = &t
 	}
+	if delivered.Valid {
+		t := delivered.Time
+		d.DeliveredAt = &t
+	}
 	return d, nil
 }
 
@@ -77,6 +82,27 @@ func (r *AgentRepository) ActiveDeals(ctx context.Context, userID uint64) ([]dom
 		ORDER BY n.last_activity_at DESC, n.id DESC`, userID, userID)
 	if err != nil {
 		return nil, fmt.Errorf("active deals: %w", err)
+	}
+	defer rows.Close()
+	var out []domain.Deal
+	for rows.Next() {
+		d, err := scanDeal(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, rows.Err()
+}
+
+// UnratedDeals は、終わった取引のうち、まだ自分が評価していないもの（受け取りが since 以降）。
+func (r *AgentRepository) UnratedDeals(ctx context.Context, userID uint64, since time.Time) ([]domain.Deal, error) {
+	rows, err := r.db.QueryContext(ctx, dealSelect+`
+		WHERE (n.buyer_id = ? OR n.seller_id = ?) AND o.status = 'delivered' AND o.delivered_at >= ?
+		  AND NOT EXISTS (SELECT 1 FROM ratings rt WHERE rt.order_id = o.id AND rt.rater_id = ?)
+		ORDER BY o.delivered_at DESC, o.id DESC`, userID, userID, since.UTC(), userID)
+	if err != nil {
+		return nil, fmt.Errorf("unrated deals: %w", err)
 	}
 	defer rows.Close()
 	var out []domain.Deal
