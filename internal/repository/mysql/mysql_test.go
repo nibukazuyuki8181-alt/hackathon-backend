@@ -294,15 +294,40 @@ func TestJobsAndStartNegotiation(t *testing.T) {
 	if err != nil || len(items) != 1 {
 		t.Fatalf("candidate items = %d, %v", len(items), err)
 	}
-	matchID, err := m.SaveMatch(ctx, it.ID, in.ID, domain.MatchJudgement{Status: domain.MatchYes, UnconfirmedKeys: []string{}})
+	matchID, err := m.SaveMatch(ctx, it.ID, in.ID, domain.MatchJudgement{Status: domain.MatchYes, UnconfirmedKeys: []string{}, PreferredHits: 2})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if again, _ := m.SaveMatch(ctx, it.ID, in.ID, domain.MatchJudgement{Status: domain.MatchNo, UnconfirmedKeys: []string{}}); again != matchID {
 		t.Error("duplicate match should return the same id")
 	}
-	if c, _ := m.CandidateIntents(ctx, domain.Item{ID: it.ID, OwnerID: seller.ID, CategoryID: 106}, []uint32{106, 105, 100}, 10); len(c) != 0 {
-		t.Error("judged pair should not be a candidate again")
+	// 一致と判定しただけ（交渉に進んでいない）の組み合わせは、候補に残る。判定は Gemini を呼び直さずに使い直せる
+	if c, _ := m.CandidateIntents(ctx, domain.Item{ID: it.ID, OwnerID: seller.ID, CategoryID: 106}, []uint32{106, 105, 100}, 10); len(c) != 1 {
+		t.Errorf("a matched pair without a negotiation should stay a candidate: %d", len(c))
+	}
+	if c, _ := m.CandidateItems(ctx, in, []uint32{105, 106, 107, 108, 109}, 10); len(c) != 1 {
+		t.Errorf("a matched pair without a negotiation should stay a candidate (items): %d", len(c))
+	}
+	if j, ok, err := m.StoredJudgement(ctx, it.ID, in.ID); err != nil || !ok || j.Status != domain.MatchYes || j.PreferredHits != 2 {
+		t.Errorf("stored judgement = %+v %v %v", j, ok, err)
+	}
+	// 不一致・金額が重ならない・閉じた組み合わせは、候補から外す
+	for _, st := range []string{"no_match", "no_overlap", "closed"} {
+		if _, err := db.Exec(`UPDATE matches SET status = ? WHERE id = ?`, st, matchID); err != nil {
+			t.Fatal(err)
+		}
+		if c, _ := m.CandidateIntents(ctx, domain.Item{ID: it.ID, OwnerID: seller.ID, CategoryID: 106}, []uint32{106, 105, 100}, 10); len(c) != 0 {
+			t.Errorf("%s pair should not be a candidate again", st)
+		}
+		if c, _ := m.CandidateItems(ctx, in, []uint32{105, 106, 107, 108, 109}, 10); len(c) != 0 {
+			t.Errorf("%s pair should not be a candidate again (items)", st)
+		}
+		if _, ok, _ := m.StoredJudgement(ctx, it.ID, in.ID); ok {
+			t.Errorf("%s is not a reusable judgement", st)
+		}
+	}
+	if _, err := db.Exec(`UPDATE matches SET status = 'match' WHERE id = ?`, matchID); err != nil {
+		t.Fatal(err)
 	}
 
 	negID, ok, err := m.StartNegotiation(ctx, domain.Candidate{MatchID: matchID, ItemID: it.ID, IntentID: in.ID}, 4)
@@ -317,6 +342,10 @@ func TestJobsAndStartNegotiation(t *testing.T) {
 	}
 	if _, ok, _ := m.StartNegotiation(ctx, domain.Candidate{MatchID: matchID, ItemID: it.ID, IntentID: in.ID}, 4); ok {
 		t.Error("should not start twice")
+	}
+	// 交渉の記録がある組み合わせは、判定が「一致」のままでも候補にしない
+	if c, _ := m.CandidateIntents(ctx, domain.Item{ID: it.ID, OwnerID: seller.ID, CategoryID: 106}, []uint32{106, 105, 100}, 10); len(c) != 0 {
+		t.Error("a negotiated pair should not be a candidate again")
 	}
 	if n, _ := m.CountRunningNegotiations(ctx); n != 1 {
 		t.Errorf("running = %d", n)

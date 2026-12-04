@@ -59,18 +59,26 @@ func (u *MatchUsecase) relatedCategories(ctx context.Context, id uint32, up bool
 }
 
 // judge は、1つの組み合わせを判定する。状態と金額は Go で先に判定し、合わなければ Gemini を呼ばない。
-// AI が混んでいて判定できなかったときは、busy に印を付ける（job をあとでやり直す）。
-func (u *MatchUsecase) judge(ctx context.Context, item domain.ItemDetail, intent domain.Intent, catName string, busy *bool) (domain.MatchJudgement, uint32) {
-	if !domain.MeetsCondition(item.Condition, intent.Conditions.DesiredCondition) {
-		return domain.MatchJudgement{Status: domain.MatchNo, UnconfirmedKeys: []string{}, Reason: "商品の状態が希望に届かない"}, 0
-	}
+// 前の判定（一致・一致の可能性あり）が残っていれば、Gemini を呼び直さずにそれを使う。
+// 判定できなかった（AI の失敗）ときは Status が空。AI が混んでいたときは domain.ErrAIBusy を返す。
+func (u *MatchUsecase) judge(ctx context.Context, item domain.ItemDetail, intent domain.Intent, catName string) (domain.MatchJudgement, uint32, error) {
 	if item.MinPrice == nil {
 		// 「これ以上なら売る」が空欄の出品（必須にする前のもの）は、金額が決まるまで組み合わせない
-		return domain.MatchJudgement{}, 0
+		return domain.MatchJudgement{}, 0, nil
+	}
+	if !domain.MeetsCondition(item.Condition, intent.Conditions.DesiredCondition) {
+		return domain.MatchJudgement{Status: domain.MatchNo, UnconfirmedKeys: []string{}, Reason: "商品の状態が希望に届かない"}, 0, nil
 	}
 	ok, width := domain.PriceOverlap(*item.MinPrice, intent.MaxPrice)
 	if !ok {
-		return domain.MatchJudgement{Status: domain.MatchNoOverlap, UnconfirmedKeys: []string{}}, 0
+		return domain.MatchJudgement{Status: domain.MatchNoOverlap, UnconfirmedKeys: []string{}}, 0, nil
+	}
+	stored, found, err := u.matches.StoredJudgement(ctx, item.ID, intent.ID)
+	if err != nil {
+		return domain.MatchJudgement{}, 0, err
+	}
+	if found {
+		return stored, width, nil
 	}
 	in := domain.JudgeMatchInput{Intent: domain.NewIntentPublicView(intent), Item: domain.NewItemPublicView(item, catName)}
 	j, err := u.ai.JudgeMatch(ctx, in)
@@ -78,11 +86,43 @@ func (u *MatchUsecase) judge(ctx context.Context, item domain.ItemDetail, intent
 		// 判定に失敗した組み合わせは保存せず、次の機会に判定し直す
 		slog.WarnContext(ctx, "judge match failed", "item_id", item.ID, "intent_id", intent.ID, "error", err)
 		if errors.Is(err, domain.ErrAIBusy) {
-			*busy = true
+			return domain.MatchJudgement{}, 0, domain.ErrAIBusy
 		}
-		return domain.MatchJudgement{}, 0
+		return domain.MatchJudgement{}, 0, nil
 	}
-	return domain.NormalizeJudgement(j, in), width
+	return domain.NormalizeJudgement(j, in), width, nil
+}
+
+// pair は、判定する組み合わせ1つ。registeredAt は相手（候補の側）が登録した日時。
+type pair struct {
+	item         domain.ItemDetail
+	intent       domain.Intent
+	registeredAt time.Time
+}
+
+// matchPairs は、組み合わせを順に判定して保存し、いちばん良い相手と交渉を始める。
+// AI が混んでいたら、その回はそこで打ち切る（残りの組み合わせも同じように待たされるだけなので）。
+// そこまでの判定は保存してあるので、やり直しのときは Gemini を呼び直さない。
+func (u *MatchUsecase) matchPairs(ctx context.Context, pairs []pair, catName string) error {
+	var cands []domain.Candidate
+	for _, p := range pairs {
+		j, width, err := u.judge(ctx, p.item, p.intent, catName)
+		if err != nil {
+			return err // ErrAIBusy なら、少し待ってこの job をやり直す
+		}
+		if j.Status == "" {
+			continue
+		}
+		matchID, err := u.matches.SaveMatch(ctx, p.item.ID, p.intent.ID, j)
+		if err != nil {
+			return err
+		}
+		if j.Status == domain.MatchYes || j.Status == domain.MatchPossible {
+			cands = append(cands, domain.Candidate{MatchID: matchID, ItemID: p.item.ID, IntentID: p.intent.ID, Status: j.Status,
+				OverlapWidth: width, PreferredHits: j.PreferredHits, RegisteredAt: p.registeredAt})
+		}
+	}
+	return u.start(ctx, cands)
 }
 
 // MatchItem は、出品に合う探しものを判定し、いちばん良い相手と交渉を始める。
@@ -108,30 +148,11 @@ func (u *MatchUsecase) MatchItem(ctx context.Context, itemID uint64) error {
 	if err != nil {
 		return err
 	}
-	catName := u.categoryName(ctx, item.CategoryID)
-	var cands []domain.Candidate
-	busy := false
+	pairs := make([]pair, 0, len(intents))
 	for _, in := range intents {
-		j, width := u.judge(ctx, item, in, catName, &busy)
-		if j.Status == "" {
-			continue
-		}
-		matchID, err := u.matches.SaveMatch(ctx, item.ID, in.ID, j)
-		if err != nil {
-			return err
-		}
-		if j.Status == domain.MatchYes || j.Status == domain.MatchPossible {
-			cands = append(cands, domain.Candidate{MatchID: matchID, ItemID: item.ID, IntentID: in.ID, Status: j.Status,
-				OverlapWidth: width, PreferredHits: j.PreferredHits, RegisteredAt: in.CreatedAt})
-		}
+		pairs = append(pairs, pair{item: item, intent: in, registeredAt: in.CreatedAt})
 	}
-	if err := u.start(ctx, cands); err != nil {
-		return err
-	}
-	if busy {
-		return domain.ErrAIBusy // 判定できなかった組み合わせを、少し待って判定し直す
-	}
-	return nil
+	return u.matchPairs(ctx, pairs, u.categoryName(ctx, item.CategoryID))
 }
 
 // MatchIntent は、探しものに合う出品を判定し、いちばん良い相手と交渉を始める。
@@ -157,30 +178,11 @@ func (u *MatchUsecase) MatchIntent(ctx context.Context, intentID uint64) error {
 	if err != nil {
 		return err
 	}
-	catName := u.categoryName(ctx, intent.Conditions.CategoryID)
-	var cands []domain.Candidate
-	busy := false
+	pairs := make([]pair, 0, len(items))
 	for _, item := range items {
-		j, width := u.judge(ctx, item, intent, catName, &busy)
-		if j.Status == "" {
-			continue
-		}
-		matchID, err := u.matches.SaveMatch(ctx, item.ID, intent.ID, j)
-		if err != nil {
-			return err
-		}
-		if j.Status == domain.MatchYes || j.Status == domain.MatchPossible {
-			cands = append(cands, domain.Candidate{MatchID: matchID, ItemID: item.ID, IntentID: intent.ID, Status: j.Status,
-				OverlapWidth: width, PreferredHits: j.PreferredHits, RegisteredAt: item.CreatedAt})
-		}
+		pairs = append(pairs, pair{item: item, intent: intent, registeredAt: item.CreatedAt})
 	}
-	if err := u.start(ctx, cands); err != nil {
-		return err
-	}
-	if busy {
-		return domain.ErrAIBusy // 判定できなかった組み合わせを、少し待って判定し直す
-	}
-	return nil
+	return u.matchPairs(ctx, pairs, u.categoryName(ctx, intent.Conditions.CategoryID))
 }
 
 func (u *MatchUsecase) checkCapacity(ctx context.Context) error {
