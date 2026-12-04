@@ -23,7 +23,7 @@ type TickConfig struct {
 	Budget     time.Duration // tick 1回の上限
 	UserBudget time.Duration // 画面の定期更新1回の上限
 	// Audience と ServiceAccount は、Cloud Scheduler の OIDC トークンの検証に使う。
-	// Audience が空なら、ローカル開発（AllowUnverified）のときだけ検証なしで通す。
+	// Audience が空なら、ローカル開発（AllowUnverified）のときだけ検証なしで通す。それ以外で値が抜けていれば、すべて断る。
 	Audience        string
 	ServiceAccount  string
 	AllowUnverified bool
@@ -115,8 +115,12 @@ func (c TickConfig) tick(w http.ResponseWriter, r *http.Request) {
 
 // verify は、Cloud Scheduler のサービスアカウントが発行した OIDC トークンかを確かめる。
 func (c TickConfig) verify(r *http.Request) bool {
+	// 設定が抜けているときは閉じる。検証なしで通すのは、ローカル開発で audience を設定していないときだけ
 	if c.Audience == "" {
 		return c.AllowUnverified
+	}
+	if c.ServiceAccount == "" {
+		return false
 	}
 	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if !ok {
