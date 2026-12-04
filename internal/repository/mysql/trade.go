@@ -268,3 +268,49 @@ func (r *TradeRepository) RespondCancel(ctx context.Context, orderID uint64, by 
 		return notify(ctx, tx, requester, string(domain.NotifyCancelled), orderID)
 	})
 }
+
+// Rate は、当事者が取引の相手を評価する（受け取り済みの取引で、1人1回だけ）。
+func (r *TradeRepository) Rate(ctx context.Context, orderID, raterID uint64, rating domain.Rating) error {
+	return inTx(ctx, r.db, func(tx *sql.Tx) error {
+		var buyer, seller uint64
+		var status string
+		err := tx.QueryRowContext(ctx, `SELECT buyer_id, seller_id, status FROM orders WHERE id = ? FOR UPDATE`, orderID).Scan(&buyer, &seller, &status)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && raterID != buyer && raterID != seller) {
+			return domain.ErrNotFound
+		}
+		if err != nil {
+			return fmt.Errorf("lock order: %w", err)
+		}
+		if status != string(domain.OrderDelivered) {
+			return domain.ErrNotDelivered
+		}
+		ratee := seller
+		if raterID == seller {
+			ratee = buyer
+		}
+		_, err = tx.ExecContext(ctx, `INSERT INTO ratings (order_id, rater_id, ratee_id, stars, comment) VALUES (?, ?, ?, ?, ?)`,
+			orderID, raterID, ratee, rating.Stars, nullString(rating.Comment))
+		if isDuplicate(err) {
+			return domain.ErrAlreadyRated
+		}
+		if err != nil {
+			return fmt.Errorf("insert rating: %w", err)
+		}
+		return nil
+	})
+}
+
+// MyRating は、その人がこの取引で相手に付けた評価（まだなら nil）。
+func (r *TradeRepository) MyRating(ctx context.Context, orderID, raterID uint64) (*domain.Rating, error) {
+	var rating domain.Rating
+	var comment sql.NullString
+	err := r.db.QueryRowContext(ctx, `SELECT stars, comment FROM ratings WHERE order_id = ? AND rater_id = ?`, orderID, raterID).Scan(&rating.Stars, &comment)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("my rating: %w", err)
+	}
+	rating.Comment = comment.String
+	return &rating, nil
+}

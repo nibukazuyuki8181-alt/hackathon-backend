@@ -86,6 +86,7 @@ func NewRouter(d Deps) http.Handler {
 				nh.trades = d.Trades
 				mux.Handle("GET /orders/{id}", user(th.trade))
 				mux.Handle("POST /orders/{id}/receive", user(th.receive))
+				mux.Handle("POST /orders/{id}/rating", user(th.rate))
 				mux.Handle("POST /orders/{id}/cancel-request", user(th.requestCancel))
 				mux.Handle("POST /orders/{id}/cancel-respond", user(th.respondCancel))
 				mux.Handle("GET /me/address", user(th.address))
