@@ -43,12 +43,10 @@ type negResponse struct {
 }
 
 type profileResponse struct {
-	DisplayName     string  `json:"display_name"`
-	Bio             string  `json:"bio"`
-	AvatarURL       string  `json:"avatar_url"`
-	CompletedTrades int     `json:"completed_trades"`
-	RatingAvg       float64 `json:"rating_avg"`
-	RatingCount     int     `json:"rating_count"`
+	DisplayName     string `json:"display_name"`
+	Bio             string `json:"bio"`
+	AvatarURL       string `json:"avatar_url"`
+	CompletedTrades int    `json:"completed_trades"`
 }
 
 type negReview struct {
@@ -103,8 +101,7 @@ func (h *negotiationHandler) toResponse(r *http.Request, v usecase.NegotiationVi
 }
 
 func (h *negotiationHandler) toProfile(r *http.Request, p domain.PublicProfile) profileResponse {
-	return profileResponse{DisplayName: p.DisplayName, Bio: p.Bio, AvatarURL: signedURL(r, h.storage, p.AvatarName), CompletedTrades: p.CompletedTrades,
-		RatingAvg: roundRating(p.RatingAvg), RatingCount: p.RatingCount}
+	return profileResponse{DisplayName: p.DisplayName, Bio: p.Bio, AvatarURL: signedURL(r, h.storage, p.AvatarName), CompletedTrades: p.CompletedTrades}
 }
 
 func (h *negotiationHandler) get(w http.ResponseWriter, r *http.Request) {
@@ -176,8 +173,7 @@ type orderResponse struct {
 	ConversationID uint64          `json:"conversation_id"`
 	Item           negItem         `json:"item"`
 	Partner        profileResponse `json:"partner"`
-	MyStars        *uint8          `json:"my_stars"` // 自分が相手に付けた評価（まだなら null）
-	Stage          string          `json:"stage"`    // 配送の状況
+	Stage          string          `json:"stage"` // 配送の状況
 }
 
 func (h *negotiationHandler) orders(w http.ResponseWriter, r *http.Request) {
@@ -192,7 +188,7 @@ func (h *negotiationHandler) orders(w http.ResponseWriter, r *http.Request) {
 		out = append(out, orderResponse{ID: o.ID, Role: string(v.Role), Status: string(o.Status), Price: o.Price, CreatedAt: o.CreatedAt, ShippedAt: o.ShippedAt,
 			NegotiationID: o.NegotiationID, ConversationID: o.ConversationID,
 			Item:    negItem{ID: o.ItemID, Name: o.ItemName, ImageURL: signedURL(r, h.storage, o.ItemImage)},
-			Partner: h.toProfile(r, v.Partner), MyStars: o.MyStars, Stage: h.stage(o)})
+			Partner: h.toProfile(r, v.Partner), Stage: h.stage(o)})
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -212,28 +208,6 @@ func (h *negotiationHandler) changePrice(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if err := h.negs.ChangePrice(r.Context(), userFrom(r.Context()), id, req.Price); err != nil {
-		writeError(w, r, err)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
-}
-
-// rate は取引の相手を評価する。本文は {"stars": 1〜5, "comment": "..."}。
-func (h *negotiationHandler) rate(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
-	if err != nil {
-		writeError(w, r, err)
-		return
-	}
-	var req struct {
-		Stars   int    `json:"stars"`
-		Comment string `json:"comment"`
-	}
-	if err := decodeJSON(w, r, &req); err != nil {
-		writeError(w, r, err)
-		return
-	}
-	if err := h.negs.Rate(r.Context(), userFrom(r.Context()), id, req.Stars, req.Comment); err != nil {
 		writeError(w, r, err)
 		return
 	}

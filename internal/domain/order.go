@@ -29,7 +29,6 @@ type Order struct {
 	ConversationID uint64
 	ItemName       string
 	ItemImage      string // 先頭の写真のオブジェクト名
-	MyStars        *uint8 // 見ている人がこの取引の相手に付けた評価（まだなら nil）
 
 	Fee, Profit       uint32         // 販売手数料と販売利益（送料を引く前）。出品者にだけ見せる
 	ShippingMethod    ShippingMethod // 配送方法
@@ -42,11 +41,6 @@ type Order struct {
 	CancelRequestedAt *time.Time
 	CancelledAt       *time.Time
 }
-
-const (
-	// MaxRatingComment は、評価のひとことの最大の文字数。
-	MaxRatingComment = 200
-)
 
 // ApproveResult は承認のあとの状態。
 type ApproveResult struct {
@@ -69,8 +63,6 @@ type ReviewRepository interface {
 	ListOrders(ctx context.Context, userID uint64) ([]Order, error)
 	// Ship は出品者が「発送した」にする。出品者本人で発送待ちのときだけ。
 	Ship(ctx context.Context, orderID, sellerID uint64) error
-	// Rate は、取引の当事者が相手を評価する（星1〜5、1回だけ）。当事者でなければ ErrNotFound、評価済みなら ErrConflict。
-	Rate(ctx context.Context, orderID, raterID uint64, stars uint8, comment string) error
 	// ChangePrice は、まとまった金額を出品者が変える（agreed のときだけ。違えば ErrConflict）。
 	// 出品者はその金額で承認したことにし、購入者の承認は取り消して知らせる。
 	ChangePrice(ctx context.Context, negotiationID uint64, price uint32) error

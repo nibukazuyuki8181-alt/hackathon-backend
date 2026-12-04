@@ -2,7 +2,6 @@ package handler
 
 import (
 	"io"
-	"math"
 	"net/http"
 	"time"
 
@@ -27,10 +26,8 @@ type meResponse struct {
 	IsDemo      bool   `json:"is_demo"`
 	EmailNotify bool   `json:"email_notify"`
 	NotifyLang  string `json:"notify_lang"` // お知らせのメールの言語（ja / en）
-	// 成立した取引の数と、受けた評価（プロフィールに出す）
-	CompletedTrades int     `json:"completed_trades"`
-	RatingAvg       float64 `json:"rating_avg"`
-	RatingCount     int     `json:"rating_count"`
+	// 成立した取引の数
+	CompletedTrades int `json:"completed_trades"`
 	// 本人の情報（本人にだけ返す。取引の相手には返さない）
 	FamilyName    string     `json:"family_name"`
 	GivenName     string     `json:"given_name"`
@@ -48,14 +45,11 @@ func (h *meHandler) toMe(r *http.Request, u domain.User) meResponse {
 	if p.BirthDate != nil {
 		out.BirthDate = p.BirthDate.Format("2006-01-02")
 	}
-	if trades, avg, count, err := h.users.Stats(r.Context(), u.ID); err == nil {
-		out.CompletedTrades, out.RatingAvg, out.RatingCount = trades, roundRating(avg), count
+	if trades, err := h.users.CompletedTrades(r.Context(), u.ID); err == nil {
+		out.CompletedTrades = trades
 	}
 	return out
 }
-
-// roundRating は、評価の平均を小数第1位にそろえる。
-func roundRating(v float64) float64 { return math.Round(v*10) / 10 }
 
 // signedURL は、保存した写真を期限付きで見られるURLにする。名前が空なら空。
 func signedURL(r *http.Request, s domain.ImageStorage, name string) string {

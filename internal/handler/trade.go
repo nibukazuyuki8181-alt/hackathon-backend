@@ -84,7 +84,6 @@ type tradeResponse struct {
 	Item           negItem               `json:"item"`
 	Partner        profileResponse       `json:"partner"`
 	PartnerIsDemo  bool                  `json:"partner_is_demo"`
-	MyStars        *uint8                `json:"my_stars"`
 	Timeline       map[string]*time.Time `json:"timeline"`
 	Cancel         *cancelResponse       `json:"cancel"`
 }
@@ -114,8 +113,8 @@ func (h *tradeHandler) trade(w http.ResponseWriter, r *http.Request) {
 		ShippingMethod: string(o.ShippingMethod), ShippingPayer: string(o.ShippingPayer), ShipTo: o.ShipTo, OrderedAt: o.CreatedAt,
 		ItemID: o.ItemID, NegotiationID: o.NegotiationID, ConversationID: o.ConversationID,
 		Item: negItem{ID: o.ItemID, Name: o.ItemName, ImageURL: signedURL(r, h.storage, o.ItemImage)}, Partner: h.nh.toProfile(r, v.Partner),
-		PartnerIsDemo: v.PartnerIsDemo, MyStars: v.MyStars,
-		Timeline: map[string]*time.Time{"ordered": &o.CreatedAt, "shipped": v.ShippedAt, "in_transit": v.InTransitAt, "out_for_delivery": v.OutForDeliveryAt, "delivered": v.DeliveredAt}}
+		PartnerIsDemo: v.PartnerIsDemo,
+		Timeline:      map[string]*time.Time{"ordered": &o.CreatedAt, "shipped": v.ShippedAt, "in_transit": v.InTransitAt, "out_for_delivery": v.OutForDeliveryAt, "delivered": v.DeliveredAt}}
 	if v.Role == domain.SideSeller {
 		out.Fee, out.Profit = &o.Fee, &o.Profit
 	} else {
