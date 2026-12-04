@@ -24,12 +24,13 @@ type errorBody struct {
 }
 
 var statusOf = map[domain.ErrorKind]int{
-	domain.KindBadRequest:   http.StatusBadRequest,
-	domain.KindUnauthorized: http.StatusUnauthorized,
-	domain.KindForbidden:    http.StatusForbidden,
-	domain.KindNotFound:     http.StatusNotFound,
-	domain.KindConflict:     http.StatusConflict,
-	domain.KindUnavailable:  http.StatusServiceUnavailable,
+	domain.KindBadRequest:      http.StatusBadRequest,
+	domain.KindUnauthorized:    http.StatusUnauthorized,
+	domain.KindForbidden:       http.StatusForbidden,
+	domain.KindNotFound:        http.StatusNotFound,
+	domain.KindConflict:        http.StatusConflict,
+	domain.KindUnavailable:     http.StatusServiceUnavailable,
+	domain.KindTooManyRequests: http.StatusTooManyRequests,
 }
 
 // writeError は、domain.Error ならその内容を、それ以外は中身を隠して 500 を返す。

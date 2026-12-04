@@ -17,6 +17,15 @@ type IntentUsecase struct {
 	ai         domain.AIClient
 	dailyLimit int
 	now        func() time.Time
+
+	usage        domain.AIUsageRepository // nil なら回数を数えない
+	aiDailyLimit int                      // 1人が1日に文章を読み取れる回数（0 以下なら上限なし）
+}
+
+// WithAIDailyLimit は、1人あたりの1日の文章の読み取り（Parse）の回数に上限を付ける（AI_DAILY_LIMIT）。
+func (u *IntentUsecase) WithAIDailyLimit(usage domain.AIUsageRepository, limit int) *IntentUsecase {
+	u.usage, u.aiDailyLimit = usage, limit
+	return u
 }
 
 // NewIntentUsecase を作る。
@@ -37,6 +46,9 @@ func (u *IntentUsecase) Parse(ctx context.Context, user domain.User, text string
 	}
 	cats, err := u.categories.List(ctx)
 	if err != nil {
+		return domain.ParsedIntent{}, err
+	}
+	if err := checkAIUsage(ctx, u.usage, user.ID, domain.UsageParseIntent, u.aiDailyLimit, u.now); err != nil {
 		return domain.ParsedIntent{}, err
 	}
 	raw, err := u.ai.ParseIntent(ctx, domain.ParseIntentInput{Text: text, Categories: cats})
