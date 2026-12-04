@@ -783,7 +783,8 @@ func TestTradeOrderAndCancel(t *testing.T) {
 	}
 }
 
-func TestMessageNotifiesPartnerOnce(t *testing.T) {
+// メッセージのお知らせは、最初の1通で止まらない。未読が残っていれば時刻だけ新しくし、読み込んだら既読にする。
+func TestMessageNotificationKeepsGoing(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()
 	_, _, _, sellerID, buyerID := agreedNegotiation(t, db, "13")
@@ -792,22 +793,66 @@ func TestMessageNotifiesPartnerOnce(t *testing.T) {
 	if len(list) != 1 {
 		t.Fatalf("conversations = %+v", list)
 	}
-	count := func(uid uint64) (n int) {
-		_ = db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE user_id = ? AND type = 'message'`, uid).Scan(&n)
+	conv := list[0].ID
+	count := func(uid uint64, unreadOnly bool) (n int) {
+		q := `SELECT COUNT(*) FROM notifications WHERE user_id = ? AND type = 'message'`
+		if unreadOnly {
+			q += ` AND read_at IS NULL`
+		}
+		_ = db.QueryRow(q, uid).Scan(&n)
 		return
 	}
-	for _, body := range []string{"こんにちは", "付属品はありますか", "よろしくお願いします"} {
-		if _, err := cr.Send(ctx, domain.Message{ConversationID: list[0].ID, SenderID: buyerID, Body: body}); err != nil {
+	mailJobs := func() (n int) {
+		_ = db.QueryRow(`SELECT COUNT(*) FROM jobs j JOIN notifications n ON n.id = j.ref_id WHERE j.type = 'send_email' AND n.type = 'message'`).Scan(&n)
+		return
+	}
+	if _, err := cr.Send(ctx, domain.Message{ConversationID: conv, SenderID: buyerID, Body: "こんにちは"}); err != nil {
+		t.Fatal(err)
+	}
+	// 1通目のお知らせの時刻を古くしておき、2通目・3通目で新しくなることを確かめる
+	if _, err := db.Exec(`UPDATE notifications SET created_at = created_at - INTERVAL 1 HOUR WHERE user_id = ? AND type = 'message'`, sellerID); err != nil {
+		t.Fatal(err)
+	}
+	var before time.Time
+	_ = db.QueryRow(`SELECT created_at FROM notifications WHERE user_id = ? AND type = 'message'`, sellerID).Scan(&before)
+	for _, body := range []string{"付属品はありますか", "よろしくお願いします"} {
+		if _, err := cr.Send(ctx, domain.Message{ConversationID: conv, SenderID: buyerID, Body: body}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	// 読んでいない間は1件にまとめる。送った本人には出ない
-	if count(sellerID) != 1 || count(buyerID) != 0 {
-		t.Errorf("seller=%d buyer=%d", count(sellerID), count(buyerID))
+	var after time.Time
+	_ = db.QueryRow(`SELECT created_at FROM notifications WHERE user_id = ? AND type = 'message'`, sellerID).Scan(&after)
+	// 未読の間は1件のまま、時刻だけ新しくなる。送った本人には出ない。メールはまだ送っていないので、積み直さない
+	if count(sellerID, false) != 1 || count(buyerID, false) != 0 || !after.After(before.Add(30*time.Minute)) || mailJobs() != 1 {
+		t.Errorf("seller=%d buyer=%d before=%v after=%v mail jobs=%d", count(sellerID, false), count(buyerID, false), before, after, mailJobs())
 	}
-	_, _ = db.Exec(`UPDATE notifications SET read_at = UTC_TIMESTAMP(3) WHERE user_id = ?`, sellerID)
-	_, _ = cr.Send(ctx, domain.Message{ConversationID: list[0].ID, SenderID: buyerID, Body: "もう一つ"})
-	if count(sellerID) != 2 {
-		t.Errorf("after read, a new message should notify again: %d", count(sellerID))
+	// 前のメールを送ってから時間がたっていれば、未読が残っていてもメールを送り直す
+	if _, err := db.Exec(`UPDATE notifications SET emailed_at = UTC_TIMESTAMP(3) - INTERVAL 1 HOUR WHERE user_id = ? AND type = 'message'`, sellerID); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = cr.Send(ctx, domain.Message{ConversationID: conv, SenderID: buyerID, Body: "まだ見ていますか"})
+	var emailed sql.NullTime
+	_ = db.QueryRow(`SELECT emailed_at FROM notifications WHERE user_id = ? AND type = 'message'`, sellerID).Scan(&emailed)
+	if emailed.Valid || mailJobs() != 2 || count(sellerID, false) != 1 {
+		t.Errorf("mail should be queued again: emailed=%v jobs=%d", emailed, mailJobs())
+	}
+	// 送ったばかりなら、送り直さない
+	_, _ = db.Exec(`UPDATE notifications SET emailed_at = UTC_TIMESTAMP(3) WHERE user_id = ? AND type = 'message'`, sellerID)
+	_, _ = cr.Send(ctx, domain.Message{ConversationID: conv, SenderID: buyerID, Body: "すみません、もう一つ"})
+	if mailJobs() != 2 {
+		t.Errorf("mail must not be queued for every message: %d", mailJobs())
+	}
+	// 相手がメッセージを読み込むと既読になり、次のメッセージで新しいお知らせができる。ほかの種類のお知らせは既読にしない
+	if err := cr.MarkRead(ctx, conv, sellerID); err != nil {
+		t.Fatal(err)
+	}
+	var otherUnread int
+	_ = db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE user_id = ? AND type <> 'message' AND read_at IS NULL`, sellerID).Scan(&otherUnread)
+	if count(sellerID, true) != 0 || otherUnread == 0 {
+		t.Errorf("after reading: unread messages=%d other unread=%d", count(sellerID, true), otherUnread)
+	}
+	_, _ = cr.Send(ctx, domain.Message{ConversationID: conv, SenderID: buyerID, Body: "もう一つ"})
+	if count(sellerID, false) != 2 || count(sellerID, true) != 1 {
+		t.Errorf("after read, a new message should notify again: %d", count(sellerID, false))
 	}
 }
