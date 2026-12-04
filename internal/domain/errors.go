@@ -11,6 +11,8 @@ const (
 	KindForbidden
 	KindNotFound
 	KindConflict
+	// KindTooManyRequests は、回数の上限に達したとき（429）。
+	KindTooManyRequests
 	// KindUnavailable は、外部サービス（Gemini など）が使えないとき。
 	KindUnavailable
 )

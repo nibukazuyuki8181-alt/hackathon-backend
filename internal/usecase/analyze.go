@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"time"
 	"unicode/utf8"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
@@ -24,6 +25,32 @@ type AnalyzeUsecase struct {
 	storage    domain.ImageStorage
 	categories domain.CategoryRepository
 	ai         domain.AIClient
+
+	usage      domain.AIUsageRepository // nil なら回数を数えない
+	dailyLimit int                      // 1人が1日に読み取れる回数（0 以下なら上限なし）
+	now        func() time.Time
+}
+
+// WithDailyLimit は、1人あたりの1日の読み取りの回数に上限を付ける（AI_DAILY_LIMIT）。
+func (u *AnalyzeUsecase) WithDailyLimit(usage domain.AIUsageRepository, limit int, now func() time.Time) *AnalyzeUsecase {
+	u.usage, u.dailyLimit, u.now = usage, limit, now
+	return u
+}
+
+// checkAIUsage は、AI の呼び出しを1回数えて、1日の上限を超えていれば domain.ErrAIDailyLimit を返す。
+// 失敗した呼び出しも数える（失敗を繰り返して呼び続けられないように）。
+func checkAIUsage(ctx context.Context, usage domain.AIUsageRepository, userID uint64, kind domain.AIUsageKind, limit int, now func() time.Time) error {
+	if usage == nil || limit <= 0 {
+		return nil
+	}
+	n, err := usage.Increment(ctx, userID, kind, domain.UsageDay(now()))
+	if err != nil {
+		return err
+	}
+	if domain.OverDailyLimit(n, limit) {
+		return domain.ErrAIDailyLimit
+	}
+	return nil
 }
 
 // NewAnalyzeUsecase を作る。
@@ -56,6 +83,11 @@ func (u *AnalyzeUsecase) Analyze(ctx context.Context, user domain.User, imageIDs
 	}
 	cats, err := u.categories.List(ctx)
 	if err != nil {
+		return domain.AnalyzeResult{}, err
+	}
+
+	// 入力を確かめたあと、Gemini を呼ぶ前に数える
+	if err := checkAIUsage(ctx, u.usage, user.ID, domain.UsageAnalyzeItem, u.dailyLimit, u.now); err != nil {
 		return domain.AnalyzeResult{}, err
 	}
 

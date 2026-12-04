@@ -1007,3 +1007,23 @@ func TestDeleteDuringNegotiationReleasesPartner(t *testing.T) {
 	}
 	_ = buyer3
 }
+
+func TestAIUsageIncrement(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	u, _ := NewUserRepository(db).Create(ctx, domain.User{FirebaseUID: "ai1", Email: "ai@x", DisplayName: "a", Role: domain.RoleUser})
+	r := NewAIUsageRepository(db)
+	day := time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC)
+	for want := 1; want <= 3; want++ {
+		if n, err := r.Increment(ctx, u.ID, domain.UsageAnalyzeItem, day); err != nil || n != want {
+			t.Fatalf("increment = %d %v, want %d", n, err, want)
+		}
+	}
+	// 種類と日付ごとに別に数える
+	if n, _ := r.Increment(ctx, u.ID, domain.UsageParseIntent, day); n != 1 {
+		t.Errorf("another kind = %d", n)
+	}
+	if n, _ := r.Increment(ctx, u.ID, domain.UsageAnalyzeItem, day.AddDate(0, 0, 1)); n != 1 {
+		t.Errorf("another day = %d", n)
+	}
+}
