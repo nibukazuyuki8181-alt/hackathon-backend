@@ -31,55 +31,21 @@ type featureConfig struct {
 	} `json:"features"`
 }
 
-// HomeUsecase は、ホームの「街のようす」と特集。
+// HomeUsecase は、ホームの特集。
 type HomeUsecase struct {
-	street     domain.StreetRepository
+	demand     domain.DemandRepository
 	categories domain.CategoryRepository
 	features   featureConfig
 	now        func() time.Time
 }
 
 // NewHomeUsecase を作る。
-func NewHomeUsecase(street domain.StreetRepository, categories domain.CategoryRepository, now func() time.Time) (*HomeUsecase, error) {
+func NewHomeUsecase(demand domain.DemandRepository, categories domain.CategoryRepository, now func() time.Time) (*HomeUsecase, error) {
 	var f featureConfig
 	if err := json.Unmarshal(featuresJSON, &f); err != nil {
 		return nil, fmt.Errorf("features: %w", err)
 	}
-	return &HomeUsecase{street: street, categories: categories, features: f, now: now}, nil
-}
-
-// StreetWindow は「街のようす」に出す期間。
-const StreetWindow = 7 * 24 * time.Hour
-
-// StreetView は「街のようす」の1行。分類の名前だけ（だれの取引か・商品名・金額は出さない）。
-type StreetView struct {
-	Kind     domain.StreetEventKind
-	Category string
-	At       time.Time
-}
-
-// Street は「街のようす」の出来事を新しい順に返す。
-func (u *HomeUsecase) Street(ctx context.Context, limit int) ([]StreetView, error) {
-	if limit <= 0 || limit > 100 {
-		limit = 30
-	}
-	cats, err := u.categories.List(ctx)
-	if err != nil {
-		return nil, err
-	}
-	label := map[uint32]string{}
-	for _, c := range cats {
-		label[c.ID] = c.Label
-	}
-	evs, err := u.street.Events(ctx, u.now().Add(-StreetWindow), limit)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]StreetView, 0, len(evs))
-	for _, e := range evs {
-		out = append(out, StreetView{Kind: e.Kind, Category: label[e.CategoryID], At: e.At})
-	}
-	return out, nil
+	return &HomeUsecase{demand: demand, categories: categories, features: f, now: now}, nil
 }
 
 // FeatureCategory は特集の中の分類1つ。
@@ -108,7 +74,7 @@ func (u *HomeUsecase) Features(ctx context.Context) (string, []FeatureView, erro
 	for _, c := range cats {
 		byName[c.Name] = c
 	}
-	demand, err := u.street.DemandByCategory(ctx)
+	demand, err := u.demand.DemandByCategory(ctx)
 	if err != nil {
 		return "", nil, err
 	}
