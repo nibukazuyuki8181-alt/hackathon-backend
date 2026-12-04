@@ -34,15 +34,11 @@ func MeetsCondition(item, desired Condition) bool {
 }
 
 // PriceOverlap は、金額の範囲が重なるか（買う上限 ≥ 売る下限）。重なる幅も返す。
-// 売る下限が空欄なら、買う上限そのものを幅とする（交渉係ができるだけ高く売る）。
-func PriceOverlap(minPrice *uint32, maxPrice uint32) (ok bool, width uint32) {
-	if minPrice == nil {
-		return true, maxPrice
-	}
-	if maxPrice < *minPrice {
+func PriceOverlap(minPrice, maxPrice uint32) (ok bool, width uint32) {
+	if maxPrice < minPrice {
 		return false, 0
 	}
-	return true, maxPrice - *minPrice
+	return true, maxPrice - minPrice
 }
 
 // moneyInText は、文の中の金額（数字＋円、¥＋数字など）。相手側に渡す説明文から伏せる。
@@ -159,7 +155,7 @@ type MatchRepository interface {
 	// CandidateIntents は、出品に合いそうな探しもの（categoryIDs のどれか＝出品の分類かその上・募集中・本人以外・
 	// まだ判定していない組み合わせ）を最大 limit 件。
 	CandidateIntents(ctx context.Context, item Item, categoryIDs []uint32, limit int) ([]Intent, error)
-	// CandidateItems は、探しものに合いそうな出品（categoryIDs のどれか＝探しものの分類かその下・募集中・売却の打診を受付中・
+	// CandidateItems は、探しものに合いそうな出品（categoryIDs のどれか＝探しものの分類かその下・募集中・売却の打診を受付中・金額が空欄でない・
 	// 本人以外・まだ判定していない組み合わせ）を最大 limit 件。
 	CandidateItems(ctx context.Context, intent Intent, categoryIDs []uint32, limit int) ([]ItemDetail, error)
 	// SaveMatch は判定を保存する（同じ組み合わせがあれば何もしない）。

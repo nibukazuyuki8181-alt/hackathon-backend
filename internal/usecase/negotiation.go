@@ -72,10 +72,14 @@ func (u *NegotiationUsecase) Turn(ctx context.Context, negID uint64) error {
 	if err != nil {
 		return err
 	}
+	if item.MinPrice == nil {
+		// 「これ以上なら売る」が空欄のまま始まっていた交渉は続けない（下限を守れないので）。持ち主に金額を決めてもらう
+		return u.negs.Fail(ctx, negID, "出品の金額が空欄")
+	}
 	itemView := domain.NewItemPublicView(item, u.categoryName(ctx, item.CategoryID))
 	intentView := domain.NewIntentPublicView(intent)
 	side := n.NextTurn
-	ref := domain.RefereeInput{Side: side, Negotiation: n, MaxPrice: intent.MaxPrice, MinPrice: item.MinPrice}
+	ref := domain.RefereeInput{Side: side, Negotiation: n, MaxPrice: intent.MaxPrice, MinPrice: *item.MinPrice}
 	for _, a := range item.Attributes {
 		if a.Value != nil {
 			ref.KnownValues = append(ref.KnownValues, *a.Value)
@@ -94,7 +98,7 @@ func (u *NegotiationUsecase) Turn(ctx context.Context, negID uint64) error {
 			mv, version, err = u.agents.BuyerMove(ctx, domain.BuyerView{Intent: intentView, MaxPrice: intent.MaxPrice, Style: intent.NegotiationStyle,
 				Item: itemView, History: n.Messages, RoundsLeft: roundsLeft, Feedback: feedback, Instruction: instruction})
 		} else {
-			mv, version, err = u.agents.SellerMove(ctx, domain.SellerView{Item: itemView, MinPrice: item.MinPrice, Style: item.NegotiationStyle,
+			mv, version, err = u.agents.SellerMove(ctx, domain.SellerView{Item: itemView, MinPrice: *item.MinPrice, Style: item.NegotiationStyle,
 				Intent: intentView, History: n.Messages, RoundsLeft: roundsLeft, Feedback: feedback, Instruction: instruction})
 		}
 		if err != nil {

@@ -64,7 +64,11 @@ func (u *MatchUsecase) judge(ctx context.Context, item domain.ItemDetail, intent
 	if !domain.MeetsCondition(item.Condition, intent.Conditions.DesiredCondition) {
 		return domain.MatchJudgement{Status: domain.MatchNo, UnconfirmedKeys: []string{}, Reason: "商品の状態が希望に届かない"}, 0
 	}
-	ok, width := domain.PriceOverlap(item.MinPrice, intent.MaxPrice)
+	if item.MinPrice == nil {
+		// 「これ以上なら売る」が空欄の出品（必須にする前のもの）は、金額が決まるまで組み合わせない
+		return domain.MatchJudgement{}, 0
+	}
+	ok, width := domain.PriceOverlap(*item.MinPrice, intent.MaxPrice)
 	if !ok {
 		return domain.MatchJudgement{Status: domain.MatchNoOverlap, UnconfirmedKeys: []string{}}, 0
 	}
@@ -90,8 +94,8 @@ func (u *MatchUsecase) MatchItem(ctx context.Context, itemID uint64) error {
 	if err != nil {
 		return err
 	}
-	if item.Status != domain.ItemActive || !item.AcceptOffers {
-		return nil
+	if item.Status != domain.ItemActive || !item.AcceptOffers || item.MinPrice == nil {
+		return nil // 金額が空欄の出品は、持ち主が金額を決めるまで相手を探さない
 	}
 	if err := u.checkCapacity(ctx); err != nil {
 		return err
