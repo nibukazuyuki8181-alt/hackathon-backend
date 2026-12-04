@@ -139,7 +139,7 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		db.Close()
 		return handler.Deps{}, nil, err
 	}
-	home, err := usecase.NewHomeUsecase(mysql.NewStreetRepository(db), mysql.NewCategoryRepository(db), time.Now)
+	home, err := usecase.NewHomeUsecase(mysql.NewDemandRepository(db), mysql.NewCategoryRepository(db), time.Now)
 	if err != nil {
 		db.Close()
 		return handler.Deps{}, nil, err
