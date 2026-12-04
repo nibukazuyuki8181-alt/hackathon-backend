@@ -233,8 +233,6 @@ func (r *ItemRepository) Update(ctx context.Context, id uint64, version uint32, 
 	}
 	if ch.MinPrice != nil {
 		add("min_price", *ch.MinPrice)
-	} else if ch.ClearMinPrice {
-		add("min_price", nil)
 	}
 	if ch.NegotiationStyle != nil {
 		add("negotiation_style", string(*ch.NegotiationStyle))

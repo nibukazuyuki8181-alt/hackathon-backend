@@ -198,3 +198,15 @@ func TestRedo(t *testing.T) {
 		t.Errorf("second redo: %v", err)
 	}
 }
+
+// 「これ以上なら売る」が空欄のまま始まっていた交渉は、下限を守れないので続けない。
+func TestTurn_BlankMinPriceFails(t *testing.T) {
+	uc, negs := setupNeg(&scriptAgents{buyer: []domain.Move{{Action: domain.ActOffer, Price: 4500, Message: okMsg}}})
+	items := uc.items.(*memItems)
+	row := items.rows[1]
+	row.MinPrice = nil
+	items.rows[1] = row
+	if err := uc.Turn(context.Background(), 9); err != nil || negs.failed == "" || len(negs.recorded) != 0 {
+		t.Errorf("blank min price: %v %q %+v", err, negs.failed, negs.recorded)
+	}
+}

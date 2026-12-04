@@ -705,7 +705,7 @@ components:
         condition: { $ref: "#/components/schemas/Condition" }
         description: { type: string, maxLength: 2000 }
         attributes: { type: array, items: { $ref: "#/components/schemas/Attribute" } }
-        min_price: { type: [integer, "null"], minimum: 300, description: 空欄（null か 0）でもよい。空欄なら交渉係はできるだけ高く売る方針で相談し、最後に出品者が金額を確認して決める }
+        min_price: { type: integer, minimum: 300, description: 必須（12/4）。この金額以上なら、出品者の確認なしで売れる。空欄（null か 0）は 400 min_price_required }
         negotiation_style: { $ref: "#/components/schemas/NegotiationStyle" }
 
     ItemUpdate:
@@ -715,7 +715,7 @@ components:
         condition: { $ref: "#/components/schemas/Condition" }
         description: { type: string }
         attributes: { type: array, items: { $ref: "#/components/schemas/Attribute" } }
-        min_price: { type: integer, description: 300以上。0 を送ると空欄に戻す }
+        min_price: { type: integer, description: 300以上。空欄（0）には戻せない（400 min_price_required） }
         negotiation_style: { $ref: "#/components/schemas/NegotiationStyle" }
         accept_offers: { type: boolean }
 
@@ -740,7 +740,7 @@ components:
             description: { type: string }
             images: { type: array, items: { type: object, properties: { kind: { $ref: "#/components/schemas/ImageKind" }, url: { type: string } } } }
             attributes: { type: array, items: { $ref: "#/components/schemas/Attribute" } }
-            min_price: { type: [integer, "null"], description: 🔒 本人のみ。null は空欄 }
+            min_price: { type: [integer, "null"], description: 🔒 本人のみ。null は、必須にする前に空欄で登録された出品だけ（金額を決めるまで相手を探さない） }
             negotiation_style: { $ref: "#/components/schemas/NegotiationStyle" }
             negotiation_id: { type: [integer, "null"] }
 

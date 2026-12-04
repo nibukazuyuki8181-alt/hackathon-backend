@@ -73,7 +73,7 @@ erDiagram
 | name | VARCHAR(100) | × | |
 | condition | ENUM('new','like_new','good','fair','poor','bad') | × | 新品・未使用 〜 全体的に状態が悪い |
 | description | TEXT | ○ | 出品者の自由記述 |
-| min_price | INT UNSIGNED | ○ | 🔒 これ以上なら売る。NULL は空欄（交渉係はできるだけ高く売る方針で相談し、最後に出品者が金額を確認して決める。12/2 決定） |
+| min_price | INT UNSIGNED | ○ | 🔒 これ以上なら売る。12/4 から必須（API で空欄を受け付けない）。NULL は、それより前に空欄で登録された出品だけで、金額を決めるまでマッチングの候補から外す |
 | negotiation_style | ENUM('quick','balanced','firm') | × | 既定 balanced。🔒（相手側に渡さない） |
 | status | ENUM('active','negotiating','sold','deleted') | × | |
 | accept_offers | BOOLEAN | × | 売却の打診を受けるか |

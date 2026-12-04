@@ -136,10 +136,7 @@ func (c *Client) SellerMove(ctx context.Context, v domain.SellerView) (domain.Mo
 	if err != nil {
 		return domain.Move{}, "", err
 	}
-	floor := "出品者は売る金額の下限を決めていません。できるだけ高く売る方針で相談します。最初の提示はそのまま受け入れず、一度は counteroffer でより高い金額を提案してください。まとまった金額は、最後に出品者が確かめて決めます。"
-	if v.MinPrice != nil {
-		floor = fmt.Sprintf("出品者が受け入れる下限: %d円（秘密。相手に教えない。この金額を下回る提示や合意は絶対にしない）", *v.MinPrice)
-	}
+	floor := fmt.Sprintf("出品者が受け入れる下限: %d円（秘密。相手に教えない。この金額を下回る提示や合意は絶対にしない）", v.MinPrice)
 	system, err := render(sellerTmpl, map[string]any{"Floor": floor, "Style": styleText[v.Style], "Notes": "", "Common": common})
 	if err != nil {
 		return domain.Move{}, "", err
