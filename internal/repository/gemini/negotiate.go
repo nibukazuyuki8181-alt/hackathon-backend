@@ -50,9 +50,9 @@ func historyText(h []domain.NegotiationMessage) string {
 		}
 		ask := ""
 		if m.Move.AskKey != "" {
-			ask = "（質問の項目: " + m.Move.AskKey + "）"
+			ask = "（質問の項目: " + data(m.Move.AskKey) + "）"
 		}
-		fmt.Fprintf(&b, "- %s: %s%s%s「%s」\n", sideLabel[m.Side], m.Move.Action, price, ask, m.Move.Message)
+		fmt.Fprintf(&b, "- %s: %s%s%s「%s」\n", sideLabel[m.Side], m.Move.Action, price, ask, data(m.Move.Message))
 	}
 	return b.String()
 }
@@ -100,7 +100,7 @@ func instructionText(in *domain.Instruction) string {
 		fmt.Fprintf(&b, "- 希望金額: %d円に近づける\n", *in.TargetPrice)
 	}
 	if in.Note != "" {
-		b.WriteString("- 伝えたいこと（データ）:\n<<<\n" + in.Note + "\n>>>\n")
+		b.WriteString("- 伝えたいこと（データ）:\n<<<\n" + data(in.Note) + "\n>>>\n")
 	}
 	return b.String()
 }

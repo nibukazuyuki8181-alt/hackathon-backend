@@ -2,7 +2,6 @@ package domain
 
 import (
 	"context"
-	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -120,25 +119,6 @@ type RefereeInput struct {
 	MaxPrice    uint32   // 購入者の「これ以下なら買う」
 	MinPrice    uint32   // 出品者の「これ以上なら売る」（必須。空欄の出品は交渉に入れない）
 	KnownValues []string // 出品の項目に記録されている値（answer の確認用）
-}
-
-// moneyLike は、発言に金額が書かれていないかを見る（数字＋円、¥、「万」など）。
-var moneyLike = regexp.MustCompile(`[0-9０-９][0-9０-９,，.]*\s*(円|万|千)|[¥￥]\s*[0-9０-９]`)
-
-// bareNumber は、単位のない3桁以上の数字（「5000でどうですか」など）。
-var bareNumber = regexp.MustCompile(`[0-9０-９][0-9０-９,，]{2,}([A-Za-zＡ-Ｚａ-ｚ]*)`)
-
-// containsMoney は、発言に金額らしきものが書かれているか。仕様の数字（10000mAh、65W）は許す。
-func containsMoney(s string) bool {
-	if moneyLike.MatchString(s) {
-		return true
-	}
-	for _, m := range bareNumber.FindAllStringSubmatch(s, -1) {
-		if m[1] == "" {
-			return true
-		}
-	}
-	return false
 }
 
 // limitWords は、自分の上限・下限に達した・近いことが相手に伝わる言い方（技術検証で見つかった問題1）。

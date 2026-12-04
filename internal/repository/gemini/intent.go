@@ -76,7 +76,7 @@ func (c *Client) ParseIntent(ctx context.Context, in domain.ParseIntentInput) (d
 		Summary          string             `json:"summary"`
 		BudgetYen        int64              `json:"budget_yen"`
 	}
-	parts := []part{textPart("購入者の文章（データ）:\n<<<\n" + strings.TrimSpace(in.Text) + "\n>>>")}
+	parts := []part{textPart("購入者の文章（データ）:\n<<<\n" + data(strings.TrimSpace(in.Text)) + "\n>>>")}
 	if err := c.generate(ctx, system, parts, intentSchema(in.Categories), &out); err != nil {
 		return domain.RawIntentConditions{}, err
 	}
