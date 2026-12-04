@@ -43,7 +43,7 @@ func LinkFor(n domain.Notification) string {
 	switch n.Type {
 	case domain.NotifyMessage:
 		return fmt.Sprintf("/messages/%d", n.RefID)
-	case domain.NotifyShipped, domain.NotifyDelivered, domain.NotifyCancelAsked, domain.NotifyCancelled, domain.NotifyCancelDenied:
+	case domain.NotifySold, domain.NotifyPurchased, domain.NotifyShipped, domain.NotifyDelivered, domain.NotifyCancelAsked, domain.NotifyCancelled, domain.NotifyCancelDenied:
 		return fmt.Sprintf("/orders/%d", n.RefID)
 	case domain.NotifyAgreed:
 		return fmt.Sprintf("/negotiations/%d/review", n.RefID)

@@ -22,16 +22,16 @@ type NegotiationUsecase struct {
 
 	reviews     domain.ReviewRepository
 	users       domain.UserRepository
-	autoApprove bool // テスト用アカウント側は自動で承認する（FEATURE_DEMO_AUTO_APPROVE）
+	autoApprove bool // 相手役（テスト用アカウント）の買い手は自動で購入する（FEATURE_DEMO_AUTO_APPROVE）
 }
 
-// WithReview は、確認（承認・見送り・期限切れ）と取引に使う依存を足す。
+// WithReview は、確認（購入・見送り・期限切れ）と取引に使う依存を足す。
 func (u *NegotiationUsecase) WithReview(reviews domain.ReviewRepository, users domain.UserRepository, autoApprove bool) *NegotiationUsecase {
 	u.reviews, u.users, u.autoApprove = reviews, users, autoApprove
 	return u
 }
 
-// NewNegotiationUsecase を作る。expiry は、まとまってから確認までの期限（3日ルール）。
+// NewNegotiationUsecase を作る。expiry は、まとまってから購入者が承認するまでの期限（3日ルール）。
 func NewNegotiationUsecase(negs domain.NegotiationRepository, items domain.ItemRepository, intents domain.IntentRepository,
 	categories domain.CategoryRepository, agents domain.NegotiationAgents, expiry time.Duration, now func() time.Time) *NegotiationUsecase {
 	return &NegotiationUsecase{negs: negs, items: items, intents: intents, categories: categories, agents: agents, expiry: expiry, now: now}
@@ -137,61 +137,86 @@ func (u *NegotiationUsecase) Turn(ctx context.Context, negID uint64) error {
 		return err
 	}
 	slog.InfoContext(ctx, "negotiation move", "negotiation_id", negID, "side", side, "action", mv.Action, "status", out.Status)
-	if out.Status == domain.NegAgreed {
-		u.autoApproveDemo(ctx, n)
+	if out.Status == domain.NegAgreed && out.Agreed != nil {
+		u.autoApproveDemo(ctx, n, *out.Agreed)
 	}
 	return nil
 }
 
-// autoApproveDemo は、テスト用アカウント側の承認を自動で行う（デモで1人でも流れを見せられるように）。
-func (u *NegotiationUsecase) autoApproveDemo(ctx context.Context, n domain.Negotiation) {
+// autoApproveDemo は、購入者が相手役（テスト用アカウント）なら、まとまった金額ですぐに購入する
+// （デモで1人でも流れを見せられるように。相手役は住所・支払い方法がなくても通す）。
+// 出品者が相手役のときは、何もしなくてよい（出品者の承認はない）。
+func (u *NegotiationUsecase) autoApproveDemo(ctx context.Context, n domain.Negotiation, agreed uint32) {
 	if !u.autoApprove || u.reviews == nil || u.users == nil {
 		return
 	}
-	for side, id := range map[domain.Side]uint64{domain.SideBuyer: n.BuyerID, domain.SideSeller: n.SellerID} {
-		usr, err := u.users.FindByID(ctx, id)
-		if err != nil || !usr.IsDemo {
-			continue
-		}
-		res, err := u.reviews.Approve(ctx, n.ID, side)
-		if err != nil {
-			slog.WarnContext(ctx, "auto approve failed", "negotiation_id", n.ID, "side", side, "error", err)
-			continue
-		}
-		if res.Completed {
-			u.afterOrderDemo(ctx, n.ID)
-		}
+	buyer, err := u.users.FindByID(ctx, n.BuyerID)
+	if err != nil || !buyer.IsDemo {
+		return
 	}
+	if _, err := u.reviews.Approve(ctx, n.ID, agreed, false); err != nil {
+		slog.WarnContext(ctx, "auto purchase failed", "negotiation_id", n.ID, "error", err)
+		return
+	}
+	u.afterOrderDemo(ctx, n.ID)
 }
 
 var (
-	errNotAgreed = domain.NewError(domain.KindConflict, "not_agreed", "この交渉は、もう確認できる状態ではありません")
-	errSoldOut   = domain.NewError(domain.KindConflict, "already_sold", "この商品はすでに売れました")
+	errNotAgreed       = domain.NewError(domain.KindConflict, "not_agreed", "この交渉は、もう確認できる状態ではありません")
+	errSoldOut         = domain.NewError(domain.KindConflict, "already_sold", "この商品はすでに売れました")
+	errItemUnavailable = domain.NewError(domain.KindConflict, "item_unavailable", "この商品は、いま購入できません")
+	errBuyerOnly       = domain.NewError(domain.KindForbidden, "buyer_only", "この操作ができるのは購入者だけです")
+	errPriceChanged    = domain.NewError(domain.KindConflict, "price_changed", "金額が変わりました。内容を確かめ直してください")
+	errAddressRequired = domain.NewError(domain.KindConflict, "address_required", "お届け先の住所を登録してください")
+	errPaymentRequired = domain.NewError(domain.KindConflict, "payment_required", "支払い方法を登録してください")
 )
 
-// Approve は「この内容で購入する／売る」。双方そろうと取引が成立する。
-func (u *NegotiationUsecase) Approve(ctx context.Context, user domain.User, id uint64) (domain.ApproveResult, error) {
-	v, err := u.View(ctx, user, id)
-	if err != nil {
-		return domain.ApproveResult{}, err
+// purchaseError は、購入できない理由を画面に出すエラーに直す（理由ごとに code を分ける）。
+func purchaseError(err error) error {
+	switch {
+	case errors.Is(err, domain.ErrNotAgreed):
+		return errNotAgreed
+	case errors.Is(err, domain.ErrPriceChanged):
+		return errPriceChanged
+	case errors.Is(err, domain.ErrAddressRequired):
+		return errAddressRequired
+	case errors.Is(err, domain.ErrPaymentRequired):
+		return errPaymentRequired
+	case errors.Is(err, domain.ErrAlreadySold):
+		return errSoldOut
+	case errors.Is(err, domain.ErrItemUnavailable):
+		return errItemUnavailable
 	}
-	if v.Negotiation.Status != domain.NegAgreed {
-		return domain.ApproveResult{}, errNotAgreed
-	}
-	res, err := u.reviews.Approve(ctx, id, v.Role)
-	if errors.Is(err, domain.ErrConflict) {
-		return res, errSoldOut
-	}
-	if err == nil && res.Completed {
-		u.afterOrderDemo(ctx, id)
-	}
-	return res, err
+	return err
 }
 
-// Decline は「見送る」。出品と探しものは募集中に戻り、別の相手を探し直す。
+// Approve は購入者の「この内容で購入する」。承認＝購入＋支払い（決済はモック）で、取引が成立する。
+// expectedPrice は画面で見ていた金額。いまの合意金額と違えば price_changed。
+func (u *NegotiationUsecase) Approve(ctx context.Context, user domain.User, id uint64, expectedPrice uint32) (uint64, error) {
+	v, err := u.View(ctx, user, id)
+	if err != nil {
+		return 0, err
+	}
+	if v.Role != domain.SideBuyer {
+		return 0, errBuyerOnly
+	}
+	// 相手役（テスト用アカウント）は、住所・支払い方法がなくても通す
+	orderID, err := u.reviews.Approve(ctx, id, expectedPrice, !user.IsDemo)
+	if err != nil {
+		return 0, purchaseError(err)
+	}
+	u.afterOrderDemo(ctx, id)
+	return orderID, nil
+}
+
+// Decline は購入者の「見送る」。出品と探しものは募集中に戻り、別の相手を探し直す。
 func (u *NegotiationUsecase) Decline(ctx context.Context, user domain.User, id uint64) error {
-	if _, err := u.View(ctx, user, id); err != nil {
+	v, err := u.View(ctx, user, id)
+	if err != nil {
 		return err
+	}
+	if v.Role != domain.SideBuyer {
+		return errBuyerOnly
 	}
 	if err := u.reviews.Decline(ctx, id); errors.Is(err, domain.ErrConflict) {
 		return errNotAgreed
@@ -201,7 +226,7 @@ func (u *NegotiationUsecase) Decline(ctx context.Context, user domain.User, id u
 	return nil
 }
 
-// Expire は、確認の期限（3日）を過ぎた交渉を終わらせる（expire_negotiation の job）。期限が延びていれば何もしない。
+// Expire は、購入者の承認待ちの期限（3日）を過ぎた交渉を終わらせる（expire_negotiation の job）。期限が延びていれば何もしない。
 func (u *NegotiationUsecase) Expire(ctx context.Context, id uint64) error {
 	ok, err := u.reviews.Expire(ctx, id, u.now())
 	if err == nil && ok {
@@ -365,12 +390,15 @@ func (u *NegotiationUsecase) List(ctx context.Context, user domain.User) ([]Nego
 	return out, nil
 }
 
-// Redo は「条件を変えて交渉し直す」。まとまったあと・確認の前に、各側1回だけ。
-// 希望金額は本人の範囲内かを確かめ、指示は自分の側の交渉係にだけ渡す（相手には見せない）。
+// Redo は購入者の「条件を変えて交渉し直す」。まとまったあと・購入の前に、1回だけ。
+// 希望金額は本人の範囲内かを確かめ、指示は探しものの交渉係にだけ渡す（相手には見せない）。
 func (u *NegotiationUsecase) Redo(ctx context.Context, user domain.User, id uint64, in domain.Instruction) error {
 	v, err := u.View(ctx, user, id)
 	if err != nil {
 		return err
+	}
+	if v.Role != domain.SideBuyer {
+		return errBuyerOnly
 	}
 	if v.Negotiation.Status != domain.NegAgreed {
 		return errNotAgreed
@@ -380,27 +408,21 @@ func (u *NegotiationUsecase) Redo(ctx context.Context, user domain.User, id uint
 		return err
 	}
 	in.Note = strings.TrimSpace(in.Note)
-	if msg := domain.CheckInstruction(v.Role, in, intent.MaxPrice, v.Item.MinPrice); msg != "" {
+	if msg := domain.CheckInstruction(in, intent.MaxPrice); msg != "" {
 		return domain.NewError(domain.KindBadRequest, "invalid_redo", msg)
 	}
-	err = u.negs.Redo(ctx, id, v.Role, in)
+	err = u.negs.Redo(ctx, id, in)
 	if errors.Is(err, domain.ErrConflict) {
 		return domain.NewError(domain.KindConflict, "redo_limit", "交渉し直せるのは、1回の交渉につき1回までです")
 	}
 	return err
 }
 
-// RedoAvailable は、その人がまだ交渉し直すを使えるか。
+// RedoAvailable は、その人がまだ交渉し直すを使えるか（購入者だけ）。
 func (u *NegotiationUsecase) RedoAvailable(ctx context.Context, v NegotiationView) bool {
-	if v.Negotiation.Status != domain.NegAgreed {
+	if v.Negotiation.Status != domain.NegAgreed || v.Role != domain.SideBuyer {
 		return false
 	}
-	b, s, err := u.negs.RedoUsed(ctx, v.Negotiation.ID)
-	if err != nil {
-		return false
-	}
-	if v.Role == domain.SideBuyer {
-		return !b
-	}
-	return !s
+	used, err := u.negs.RedoUsed(ctx, v.Negotiation.ID)
+	return err == nil && !used
 }

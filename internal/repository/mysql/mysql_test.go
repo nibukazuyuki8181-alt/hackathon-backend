@@ -402,21 +402,44 @@ func agreedNegotiation(t *testing.T, db *sql.DB, suffix string) (negID, itemID, 
 	return negID, it.ID, in.ID, seller.ID, buyer.ID
 }
 
-func TestReview_ApproveMakesOneOrder(t *testing.T) {
+// 購入者の承認＝購入。見ていた金額・住所・支払い方法を、行をロックした中で確かめてから取引を作る。
+func TestReview_BuyerApprovalMakesOneOrder(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()
 	negID, itemID, intentID, sellerID, buyerID := agreedNegotiation(t, db, "1")
 	r := NewReviewRepository(db)
-	if res, err := r.Approve(ctx, negID, domain.SideBuyer); err != nil || res.Completed {
-		t.Fatalf("buyer approve = %+v %v", res, err)
-	}
+	// まとまった時点で、出品者の承認は入っている（出品のときに同意済み）。購入者はまだ
 	b, s, unconfirmed, _ := r.Approvals(ctx, negID)
-	if !b || s || len(unconfirmed) != 1 || unconfirmed[0] != "大きさ" {
+	if b || !s || len(unconfirmed) != 1 || unconfirmed[0] != "大きさ" {
 		t.Errorf("approvals = %v %v %v", b, s, unconfirmed)
 	}
-	res, err := r.Approve(ctx, negID, domain.SideSeller)
-	if err != nil || !res.Completed || res.OrderID == 0 {
-		t.Fatalf("seller approve = %+v %v", res, err)
+	// 見ていた金額が違う → 金額が変わった。取引は作らない
+	if _, err := r.Approve(ctx, negID, 5000, true); !errors.Is(err, domain.ErrPriceChanged) {
+		t.Fatalf("stale price: %v", err)
+	}
+	// 住所 → 支払い方法 の順に求める
+	tr := NewTradeRepository(db)
+	if _, err := r.Approve(ctx, negID, 5700, true); !errors.Is(err, domain.ErrAddressRequired) {
+		t.Fatalf("no address: %v", err)
+	}
+	addr := domain.Address{RecipientName: "山田 花子", PostalCode: "100-0001", Prefecture: "東京都", City: "千代田区", Street: "千代田1-1", Phone: "090-1234-5678"}
+	if err := tr.SetAddress(ctx, buyerID, addr); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Approve(ctx, negID, 5700, true); !errors.Is(err, domain.ErrPaymentRequired) {
+		t.Fatalf("no payment: %v", err)
+	}
+	var orders0 int
+	_ = db.QueryRow(`SELECT COUNT(*) FROM orders`).Scan(&orders0)
+	if d, _ := NewItemRepository(db).FindDetail(ctx, itemID); orders0 != 0 || d.Status != domain.ItemNegotiating {
+		t.Fatalf("refused approvals must not change anything: orders=%d item=%s", orders0, d.Status)
+	}
+	if err := tr.SetPayment(ctx, buyerID, domain.PayCard, "VISA ・・・・1234"); err != nil {
+		t.Fatal(err)
+	}
+	orderID, err := r.Approve(ctx, negID, 5700, true)
+	if err != nil || orderID == 0 {
+		t.Fatalf("buyer approve = %d %v", orderID, err)
 	}
 	if d, _ := NewItemRepository(db).FindDetail(ctx, itemID); d.Status != domain.ItemSold || d.AcceptOffers {
 		t.Errorf("item = %s %v", d.Status, d.AcceptOffers)
@@ -424,7 +447,17 @@ func TestReview_ApproveMakesOneOrder(t *testing.T) {
 	if in, _ := NewIntentRepository(db).Find(ctx, intentID); in.Status != domain.IntentFulfilled {
 		t.Errorf("intent = %s", in.Status)
 	}
-	if _, err := r.Approve(ctx, negID, domain.SideSeller); !errors.Is(err, domain.ErrConflict) {
+	// 支払い済み（モック）で、購入が確定したときの金額・住所・支払い方法が写し取られる
+	o, err := tr.FindOrder(ctx, orderID)
+	if err != nil || o.Price != 5700 || o.PaymentStatus != domain.PaymentPaid || o.PaidAt == nil || o.RefundedAt != nil ||
+		o.PaymentLabel != "VISA ・・・・1234" || o.ShipTo == nil || o.ShipTo.City != "千代田区" {
+		t.Errorf("order = %+v %v", o, err)
+	}
+	if b, s, _, _ := r.Approvals(ctx, negID); !b || !s {
+		t.Errorf("approvals after purchase = %v %v", b, s)
+	}
+	// 二度は買えない
+	if _, err := r.Approve(ctx, negID, 5700, true); !errors.Is(err, domain.ErrNotAgreed) {
 		t.Errorf("approve after completed: %v", err)
 	}
 	orders, err := r.ListOrders(ctx, buyerID)
@@ -448,6 +481,30 @@ func TestReview_ApproveMakesOneOrder(t *testing.T) {
 	}
 	if u, _ := users.FindByID(ctx, sellerID); u.Bio != bio || u.AvatarName != avatar || u.DisplayName != "売る人" {
 		t.Errorf("profile = %+v", u)
+	}
+}
+
+// 相手役の買い手は、住所・支払い方法がなくても購入できる。下限の金額を満たさない合意では売らない。
+func TestReview_DemoBuyerAndFloor(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	r := NewReviewRepository(db)
+	negID, _, _, _, _ := agreedNegotiation(t, db, "1d")
+	if id, err := r.Approve(ctx, negID, 5700, false); err != nil || id == 0 {
+		t.Fatalf("demo buyer approve = %d %v", id, err)
+	}
+	neg2, item2, _, _, _ := agreedNegotiation(t, db, "1f")
+	if _, err := db.Exec(`UPDATE items SET min_price = NULL WHERE id = ?`, item2); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Approve(ctx, neg2, 5700, false); !errors.Is(err, domain.ErrItemUnavailable) {
+		t.Errorf("blank floor: %v", err)
+	}
+	if _, err := db.Exec(`UPDATE items SET min_price = 6000 WHERE id = ?`, item2); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Approve(ctx, neg2, 5700, false); !errors.Is(err, domain.ErrItemUnavailable) {
+		t.Errorf("below floor: %v", err)
 	}
 }
 
@@ -487,11 +544,11 @@ func TestRedoAndConversation(t *testing.T) {
 	negID, _, _, sellerID, buyerID := agreedNegotiation(t, db, "4")
 	r := NewNegotiationRepository(db)
 	target := uint32(6200)
-	if err := r.Redo(ctx, negID, domain.SideSeller, domain.Instruction{TargetPrice: &target, Note: "状態が良いので高めに"}); err != nil {
+	if err := r.Redo(ctx, negID, domain.Instruction{TargetPrice: &target, Note: "付属品が未確認なので安めに"}); err != nil {
 		t.Fatal(err)
 	}
 	n, _ := r.Find(ctx, negID)
-	if n.Status != domain.NegRunning || n.NextTurn != domain.SideSeller || n.MaxRounds != 6 || n.AgreedPrice != nil {
+	if n.Status != domain.NegRunning || n.NextTurn != domain.SideBuyer || n.MaxRounds != 6 || n.AgreedPrice != nil {
 		t.Errorf("after redo = %+v", n)
 	}
 	for _, m := range n.Messages {
@@ -499,22 +556,27 @@ func TestRedoAndConversation(t *testing.T) {
 			t.Error("instruction must not appear in the shared history")
 		}
 	}
-	in, _ := r.LatestInstruction(ctx, negID, domain.SideSeller)
-	if in == nil || *in.TargetPrice != 6200 || in.Note != "状態が良いので高めに" {
+	in, _ := r.LatestInstruction(ctx, negID, domain.SideBuyer)
+	if in == nil || *in.TargetPrice != 6200 || in.Note != "付属品が未確認なので安めに" {
 		t.Errorf("instruction = %+v", in)
 	}
-	if other, _ := r.LatestInstruction(ctx, negID, domain.SideBuyer); other != nil {
-		t.Error("buyer must not see the seller's instruction")
+	if other, _ := r.LatestInstruction(ctx, negID, domain.SideSeller); other != nil {
+		t.Error("seller must not see the buyer's instruction")
 	}
-	if b, s, _ := r.RedoUsed(ctx, negID); b || !s {
-		t.Errorf("used = %v %v", b, s)
+	if used, _ := r.RedoUsed(ctx, negID); !used {
+		t.Error("redo should be marked as used")
+	}
+	// 交渉し直しで、承認はどちらも取り消される
+	rv := NewReviewRepository(db)
+	if b, s, _, _ := rv.Approvals(ctx, negID); b || s {
+		t.Errorf("approvals after redo = %v %v", b, s)
 	}
 
 	// 成立させて、会話を確かめる
 	p := uint32(6000)
 	exp := time.Now().Add(time.Hour)
-	_ = r.Record(ctx, negID, domain.SideSeller, domain.Move{Action: domain.ActAccept, Price: 6000, Message: "ok"}, "v1", domain.Outcome{Status: domain.NegAgreed, Round: 2, Agreed: &p}, &exp)
-	if err := r.Redo(ctx, negID, domain.SideSeller, domain.Instruction{}); !errors.Is(err, domain.ErrConflict) {
+	_ = r.Record(ctx, negID, domain.SideBuyer, domain.Move{Action: domain.ActAccept, Price: 6000, Message: "ok"}, "v1", domain.Outcome{Status: domain.NegAgreed, Round: 2, Agreed: &p}, &exp)
+	if err := r.Redo(ctx, negID, domain.Instruction{}); !errors.Is(err, domain.ErrConflict) {
 		t.Errorf("second redo: %v", err)
 	}
 	// 金額がまとまった時点で会話ができている（取引の成立前）
@@ -523,10 +585,12 @@ func TestRedoAndConversation(t *testing.T) {
 	if err != nil || len(before) != 1 || before[0].OrderID != 0 || before[0].NegotiationID != negID || !before[0].Open() {
 		t.Fatalf("conversation before order = %+v %v", before, err)
 	}
-	rv := NewReviewRepository(db)
-	_, _ = rv.Approve(ctx, negID, domain.SideBuyer)
-	if res, err := rv.Approve(ctx, negID, domain.SideSeller); err != nil || !res.Completed {
-		t.Fatalf("approve = %+v %v", res, err)
+	// 交渉し直す前の金額（5700）では買えない。まとまり直した金額（6000）で買う
+	if _, err := rv.Approve(ctx, negID, 5700, false); !errors.Is(err, domain.ErrPriceChanged) {
+		t.Fatalf("old price after redo: %v", err)
+	}
+	if id, err := rv.Approve(ctx, negID, 6000, false); err != nil || id == 0 {
+		t.Fatalf("approve = %d %v", id, err)
 	}
 	list, err := cr.ListByUser(ctx, buyerID)
 	if err != nil || len(list) != 1 || list[0].ID != before[0].ID || list[0].OrderID == 0 || list[0].Last != nil || list[0].ItemName != "充電器" {
@@ -558,23 +622,34 @@ func TestNotificationsAlongTheFlow(t *testing.T) {
 		}
 		return out
 	}
-	if got := types(sellerID); len(got) != 2 || got[0] != "buyer_found" || got[1] != "agreed" {
+	// まとまったことは、購入者にだけ知らせる（確かめて購入するのは購入者だけ）
+	if got := types(sellerID); len(got) != 1 || got[0] != "buyer_found" {
 		t.Errorf("seller = %v", got)
 	}
 	if got := types(buyerID); len(got) != 2 || got[0] != "item_found" || got[1] != "agreed" {
 		t.Errorf("buyer = %v", got)
 	}
 	r := NewReviewRepository(db)
-	_, _ = r.Approve(ctx, negID, domain.SideBuyer)
-	_, _ = r.Approve(ctx, negID, domain.SideSeller)
-	orders, _ := r.ListOrders(ctx, buyerID)
-	_ = r.Ship(ctx, orders[0].ID, sellerID)
-	if got := types(buyerID); got[len(got)-2] != "completed" || got[len(got)-1] != "shipped" {
+	orderID, err := r.Approve(ctx, negID, 5700, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 購入が確定 → 出品者に「売れました」、購入者に「購入しました」（どちらも取引を指す）
+	if got := types(sellerID); len(got) != 2 || got[1] != "sold" {
+		t.Errorf("seller after purchase = %v", got)
+	}
+	var ref uint64
+	_ = db.QueryRow(`SELECT ref_id FROM notifications WHERE user_id = ? AND type = 'sold'`, sellerID).Scan(&ref)
+	if ref != orderID {
+		t.Errorf("sold ref = %d, want order %d", ref, orderID)
+	}
+	_ = r.Ship(ctx, orderID, sellerID)
+	if got := types(buyerID); got[len(got)-2] != "purchased" || got[len(got)-1] != "shipped" {
 		t.Errorf("buyer after ship = %v", got)
 	}
 	var emailJobs int
 	_ = db.QueryRow(`SELECT COUNT(*) FROM jobs WHERE type = 'send_email'`).Scan(&emailJobs)
-	if emailJobs != 7 { // buyer_found, item_found, agreed×2, completed×2, shipped
+	if emailJobs != 6 { // buyer_found, item_found, agreed（購入者）, sold, purchased, shipped
 		t.Errorf("email jobs = %d", emailJobs)
 	}
 	nr := NewNotificationRepository(db)
@@ -657,12 +732,11 @@ func TestTradeOrderAndCancel(t *testing.T) {
 		t.Fatalf("address = %+v", a)
 	}
 	rv := NewReviewRepository(db)
-	_, _ = rv.Approve(ctx, negID, domain.SideBuyer)
-	res, err := rv.Approve(ctx, negID, domain.SideSeller)
-	if err != nil || !res.Completed {
-		t.Fatalf("approve = %+v %v", res, err)
+	orderID, err := rv.Approve(ctx, negID, 5700, true)
+	if err != nil {
+		t.Fatalf("approve = %v", err)
 	}
-	o, err := tr.FindOrder(ctx, res.OrderID)
+	o, err := tr.FindOrder(ctx, orderID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -690,6 +764,10 @@ func TestTradeOrderAndCancel(t *testing.T) {
 	_ = db.QueryRow(`SELECT status FROM purchase_intents WHERE id = ?`, intentID).Scan(&intentStatus)
 	if o.Status != domain.OrderCancelled || o.CancelledAt == nil || itemStatus != "active" || intentStatus != "active" {
 		t.Errorf("after cancel: order=%s item=%s intent=%s", o.Status, itemStatus, intentStatus)
+	}
+	// 取り消しが成立したら返金済み（モック）
+	if o.PaymentStatus != domain.PaymentRefunded || o.RefundedAt == nil || o.PaidAt == nil {
+		t.Errorf("after cancel: payment=%s paid=%v refunded=%v", o.PaymentStatus, o.PaidAt, o.RefundedAt)
 	}
 	// 取り消した商品は、もう一度売れる（取り消した取引は「1つの商品に取引は1件」から外れる）
 	if _, err := db.Exec(`INSERT INTO orders (item_id, buyer_id, seller_id, price, negotiation_id) VALUES (?, ?, ?, 1000, ?)`, itemID, buyerID, sellerID, negID); err != nil {

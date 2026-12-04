@@ -335,35 +335,37 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
       tags: [M3 購入]
-      summary: 承認する。2人目の承認で購入が確定する
+      summary: 購入者の承認＝購入＋支払い（決済はモック）。出品者の承認はない（出品のときに「この金額以上なら確認なしで売れる」に同意している）。成功すると取引を作る（payment_status=paid）
       requestBody:
+        required: true
         content:
           application/json:
             schema:
               type: object
-              required: [agreed_price]
+              required: [expected_price]
               properties:
-                agreed_price: { type: integer, description: 画面に表示していた金額。変わっていたら 409 }
+                expected_price: { type: integer, description: 画面で見ていた合意金額。行をロックした中でいまの合意金額と比べ、違えば 409 price_changed }
       responses:
-        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/NegotiationReview" } } } }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { $ref: "#/components/responses/Conflict" }
+        "200": { description: "{order_id}", content: { application/json: { schema: { type: object, properties: { order_id: { type: integer } } } } } }
+        "400": { description: "invalid_expected_price（expected_price がない）" }
+        "403": { description: "buyer_only（出品者が呼んだ）" }
+        "409": { description: "price_changed / address_required / payment_required / not_agreed（もう確認待ちではない）/ already_sold / item_unavailable。相手役（is_demo）の買い手は住所・支払い方法がなくても通る" }
 
   /negotiations/{id}/decline:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
       tags: [M3 購入]
-      summary: 見送る（不成立にして、出品と探しものを募集中に戻す）
+      summary: 購入者が見送る（不成立にして、出品と探しものを募集中に戻す）
       responses:
         "204": { description: OK }
-        "403": { $ref: "#/components/responses/Forbidden" }
+        "403": { description: "buyer_only（出品者が呼んだ）" }
         "409": { $ref: "#/components/responses/Conflict" }
 
   /negotiations/{id}/redo:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
       tags: [X3 交渉]
-      summary: 条件を変えて交渉し直す（各側1回まで。承認は取り消し）
+      summary: 購入者が条件を変えて交渉し直す（1回まで。承認は取り消し）。出品者が呼ぶと 403 buyer_only
       requestBody:
         content:
           application/json:
@@ -509,7 +511,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
       tags: [M3 購入]
-      summary: 取引の画面。商品代金・販売手数料（5%）・販売利益（送料を引く前）・配送方法・送料の負担・購入日時・商品ID・配送の状況（stage と timeline）・発送先・キャンセルの状態。手数料と利益は出品者にだけ、支払い方法は購入者にだけ返す
+      summary: 取引の画面。商品代金・販売手数料（5%）・販売利益（送料を引く前）・配送方法・送料の負担・購入日時・商品ID・配送の状況（stage と timeline）・発送先・キャンセルの状態・支払いの状態（payment_status: paid / refunded、paid_at、refunded_at。取り消しが成立すると refunded）。手数料と利益は出品者にだけ、支払い方法は購入者にだけ返す
       responses:
         "200": { description: OK }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -535,7 +537,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
       tags: [M3 購入]
-      summary: 相手の申請に答える（本文 {approve}）。同意すると取引を取り消し、商品と探しものはまた相手を探す
+      summary: 相手の申請に答える（本文 {approve}）。同意すると取引を取り消して返金済み（payment_status=refunded、refunded_at）にし、商品と探しものはまた相手を探す
       responses:
         "204": { description: OK }
 
