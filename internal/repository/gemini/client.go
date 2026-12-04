@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -31,10 +32,13 @@ type Options struct {
 
 // Client は Gemini の呼び出し。
 type Client struct {
-	opts   Options
-	tokens oauth2.TokenSource
-	http   *http.Client
+	opts     Options
+	tokens   oauth2.TokenSource
+	http     *http.Client
+	endpoint string // Vertex AI の入口（テストで差し替える）
 }
+
+const defaultEndpoint = "https://aiplatform.googleapis.com"
 
 // New は、実行環境の認証情報（Cloud Run ではサービスアカウント、ローカルでは gcloud の ADC）で Client を作る。
 func New(ctx context.Context, opts Options) (*Client, error) {
@@ -42,7 +46,7 @@ func New(ctx context.Context, opts Options) (*Client, error) {
 	if err != nil {
 		return nil, fmt.Errorf("gemini credentials: %w", err)
 	}
-	return &Client{opts: opts, tokens: ts, http: &http.Client{Timeout: opts.Timeout}}, nil
+	return &Client{opts: opts, tokens: ts, http: &http.Client{Timeout: opts.Timeout}, endpoint: defaultEndpoint}, nil
 }
 
 type part map[string]any
@@ -99,7 +103,11 @@ func (c *Client) generateText(ctx context.Context, model, system, user string, s
 	return c.call(ctx, model, body)
 }
 
-// call は、generateContent を1回呼んで、答えの文章を返す。混雑・一時的な障害は2回までやり直す。
+// call は、generateContent を1回呼んで、答えの文章を返す。
+// 失敗は2種類に分ける:
+//   - 待てば直る見込みのあるもの（タイムアウト・通信エラー・429・5xx）は、2回までやり直し、それでもだめなら domain.ErrAIBusy
+//     （呼び出し側は「混雑」として扱い、交渉を不成立にせず、あとでやり直す）
+//   - 待っても直らないもの（そのほかの 4xx・認証情報の誤り＝設定の誤り）は domain.ErrAIConfig（仕事の失敗にする）
 func (c *Client) call(ctx context.Context, model string, payload map[string]any) (string, error) {
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -107,10 +115,10 @@ func (c *Client) call(ctx context.Context, model string, payload map[string]any)
 	}
 	tok, err := c.tokens.Token()
 	if err != nil {
-		return "", fmt.Errorf("gemini token: %w", err)
+		return "", fmt.Errorf("%w: gemini token: %v", domain.ErrAIConfig, err)
 	}
-	url := fmt.Sprintf("https://aiplatform.googleapis.com/v1/projects/%s/locations/%s/publishers/google/models/%s:generateContent",
-		c.opts.Project, c.opts.Location, model)
+	url := fmt.Sprintf("%s/v1/projects/%s/locations/%s/publishers/google/models/%s:generateContent",
+		c.endpoint, c.opts.Project, c.opts.Location, model)
 	var raw []byte
 	for attempt := 0; ; attempt++ {
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
@@ -120,20 +128,29 @@ func (c *Client) call(ctx context.Context, model string, payload map[string]any)
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
 		req.Header.Set("X-Goog-User-Project", c.opts.Project)
+		var failure error
 		res, err := c.http.Do(req)
 		if err != nil {
-			return "", fmt.Errorf("gemini request: %w", err)
+			// タイムアウト・通信エラー。待てば直る見込みがある
+			failure = fmt.Errorf("gemini request: %v", err)
+			var te interface{ Timeout() bool }
+			if errors.As(err, &te) && te.Timeout() {
+				// 時間切れは、ここではやり直さない（すでに長く待たせている。やり直しは呼び出し側＝job に任せる）
+				return "", fmt.Errorf("%w: %v", domain.ErrAIBusy, failure)
+			}
+		} else {
+			raw, _ = io.ReadAll(io.LimitReader(res.Body, 4<<20))
+			res.Body.Close()
+			if res.StatusCode == http.StatusOK {
+				break
+			}
+			if !transient(res.StatusCode) {
+				return "", fmt.Errorf("%w: gemini status %d: %.300s", domain.ErrAIConfig, res.StatusCode, raw)
+			}
+			failure = fmt.Errorf("gemini status %d: %.300s", res.StatusCode, raw)
 		}
-		raw, _ = io.ReadAll(io.LimitReader(res.Body, 4<<20))
-		res.Body.Close()
-		if res.StatusCode == http.StatusOK {
-			break
-		}
-		if !transient(res.StatusCode) {
-			return "", fmt.Errorf("gemini status %d: %.300s", res.StatusCode, raw)
-		}
-		if attempt >= len(retryWaits) {
-			return "", fmt.Errorf("%w: gemini status %d: %.300s", domain.ErrAIBusy, res.StatusCode, raw)
+		if attempt >= len(retryWaits) || ctx.Err() != nil {
+			return "", fmt.Errorf("%w: %v", domain.ErrAIBusy, failure)
 		}
 		select {
 		case <-ctx.Done():
@@ -169,8 +186,7 @@ func (c *Client) call(ctx context.Context, model string, payload map[string]any)
 // retryWaits は、混雑・一時的な障害のときに待つ時間（この回数だけやり直す）。
 var retryWaits = []time.Duration{time.Second, 2 * time.Second}
 
-// transient は、待てば直る見込みのある応答か。
+// transient は、待てば直る見込みのある応答か（混雑・時間切れ・サーバー側の障害）。
 func transient(status int) bool {
-	return status == http.StatusTooManyRequests || status == http.StatusInternalServerError ||
-		status == http.StatusServiceUnavailable || status == http.StatusGatewayTimeout
+	return status == http.StatusTooManyRequests || status == http.StatusRequestTimeout || status >= 500
 }

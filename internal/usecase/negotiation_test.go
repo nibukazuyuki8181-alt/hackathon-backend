@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -107,6 +108,7 @@ type scriptAgents struct {
 	buyer, seller []domain.Move
 	errs          int
 	busy          bool // errs の失敗を「AI が混んでいる」にする
+	config        bool // errs の失敗を「設定の誤り」にする
 	seen          []domain.BuyerView
 }
 
@@ -116,6 +118,9 @@ func (s *scriptAgents) BuyerMove(_ context.Context, v domain.BuyerView) (domain.
 		s.errs--
 		if s.busy {
 			return domain.Move{}, "", domain.ErrAIBusy
+		}
+		if s.config {
+			return domain.Move{}, "", fmt.Errorf("%w: gemini status 404", domain.ErrAIConfig)
 		}
 		return domain.Move{}, "", errors.New("gemini down")
 	}
@@ -398,5 +403,17 @@ func TestExpireOverdue(t *testing.T) {
 	now = now.Add(2 * time.Minute)
 	if n, err := uc.ExpireOverdue(context.Background()); err != nil || n != 1 || len(reviews.expired) != 1 {
 		t.Fatalf("after the deadline = %d %v", n, err)
+	}
+}
+
+// 設定の誤り（4xx）は仕事の失敗にし、交渉は閉じない（直してから仕事を積み直せば続けられる）。
+func TestTurn_AIConfigErrorFailsTheJobNotTheNegotiation(t *testing.T) {
+	uc, negs := setupNeg(&scriptAgents{errs: 5, config: true})
+	err := uc.Turn(context.Background(), 9)
+	if !errors.Is(err, domain.ErrAIConfig) {
+		t.Fatalf("err = %v", err)
+	}
+	if negs.failed != "" || negs.n.Status != domain.NegRunning || len(negs.recorded) != 0 {
+		t.Errorf("a config error must not close the negotiation: %q %s", negs.failed, negs.n.Status)
 	}
 }
