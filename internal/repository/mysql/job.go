@@ -32,15 +32,15 @@ func (r *JobRepository) Claim(ctx context.Context, types []domain.JobType, lease
 	var job domain.Job
 	found := false
 	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
-		var t string
+		var t, status string
 		err := tx.QueryRowContext(ctx, `
-			SELECT id, type, ref_id, attempts FROM jobs
+			SELECT id, type, ref_id, attempts, status FROM jobs
 			WHERE type IN (?`+strings.Repeat(",?", len(types)-1)+`)
 			  AND ((status = 'pending' AND run_after <= UTC_TIMESTAMP(3))
 			    OR (status = 'running' AND locked_until < UTC_TIMESTAMP(3)))
 			ORDER BY run_after, id
 			LIMIT 1
-			FOR UPDATE SKIP LOCKED`, args...).Scan(&job.ID, &t, &job.RefID, &job.Attempts)
+			FOR UPDATE SKIP LOCKED`, args...).Scan(&job.ID, &t, &job.RefID, &job.Attempts, &status)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
@@ -48,8 +48,15 @@ func (r *JobRepository) Claim(ctx context.Context, types []domain.JobType, lease
 			return fmt.Errorf("claim job: %w", err)
 		}
 		job.Type = domain.JobType(t)
-		if _, err := tx.ExecContext(ctx, `UPDATE jobs SET status = 'running', locked_until = UTC_TIMESTAMP(3) + INTERVAL ? MICROSECOND WHERE id = ?`,
-			lease.Microseconds(), job.ID); err != nil {
+		// 処理中のまま貸し出しが切れた job を取り直すときは、失敗と同じように回数に数える
+		// （処理の途中で止まる job が、いつまでも取り直され続けないように）
+		reclaimed := 0
+		if status == "running" {
+			reclaimed = 1
+			job.Attempts++
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE jobs SET status = 'running', attempts = attempts + ?, locked_until = UTC_TIMESTAMP(3) + INTERVAL ? MICROSECOND WHERE id = ?`,
+			reclaimed, lease.Microseconds(), job.ID); err != nil {
 			return fmt.Errorf("lock job: %w", err)
 		}
 		found = true

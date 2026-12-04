@@ -99,6 +99,14 @@ func (c PurchaseCheck) Err() error {
 	return nil
 }
 
+// ExpiryWait は、期限切れの job が早く動いたとき、期限まであとどれだけ待つか（もう期限か、期限がなければ 0）。
+func ExpiryWait(expiresAt *time.Time, now time.Time) time.Duration {
+	if expiresAt == nil || !expiresAt.After(now) {
+		return 0
+	}
+	return expiresAt.Sub(now)
+}
+
 // ReviewRepository は、まとまった交渉の確認（購入・見送り・期限切れ）と取引の読み書き。
 type ReviewRepository interface {
 	// Approve は購入者の承認＝購入。交渉の行をロックした中で expectedPrice といまの合意金額を比べ、
@@ -108,8 +116,11 @@ type ReviewRepository interface {
 	Approve(ctx context.Context, negotiationID uint64, expectedPrice uint32, requireProfile bool) (orderID uint64, err error)
 	// Decline は見送り。agreed のときだけ declined にして、両方を募集中に戻す。
 	Decline(ctx context.Context, negotiationID uint64) error
-	// Expire は、期限を過ぎた agreed の交渉を expired にして、両方を募集中に戻す。期限前なら何もしない（ok=false）。
-	Expire(ctx context.Context, negotiationID uint64, now time.Time) (ok bool, err error)
+	// Expire は、期限を過ぎた agreed の交渉を expired にして、両方を募集中に戻す。
+	// 期限前なら何もせず、ok=false といまの期限（expiresAt）を返す。もう agreed でなければ ok=false・expiresAt=nil。
+	Expire(ctx context.Context, negotiationID uint64, now time.Time) (ok bool, expiresAt *time.Time, err error)
+	// OverdueAgreed は、期限を過ぎたのに agreed のままの交渉（最大 limit 件）。
+	OverdueAgreed(ctx context.Context, now time.Time, limit int) ([]uint64, error)
 	// Approvals は、購入者・出品者の承認の有無と、一致の判定で確かめられなかった項目。
 	Approvals(ctx context.Context, negotiationID uint64) (buyer, seller bool, unconfirmed []string, err error)
 	ListOrders(ctx context.Context, userID uint64) ([]Order, error)

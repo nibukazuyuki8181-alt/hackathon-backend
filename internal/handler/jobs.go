@@ -27,6 +27,8 @@ type TickConfig struct {
 	Audience        string
 	ServiceAccount  string
 	AllowUnverified bool
+	// Sweep は、tick ごとに行う見回り（期限を過ぎたのに確認待ちのままの交渉を終わらせる など）。nil なら何もしない。
+	Sweep func(ctx context.Context) error
 	// MailTest は、送信の設定を確かめるために、送信用のアドレス自身へ1通送る（Cloud Scheduler の証明が必要）。
 	MailTest func(ctx context.Context) error
 	// Seed は、テスト用アカウントの出品・探しものを入れ直す（Cloud Scheduler の証明が必要）。
@@ -96,6 +98,12 @@ func (c TickConfig) tick(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, errTickForbidden)
 		return
 	}
+	// 見回りは、呼び出し元の通信が切れても最後まで行う。失敗しても jobs は進める
+	if c.Sweep != nil {
+		if err := c.Sweep(context.WithoutCancel(r.Context())); err != nil {
+			slog.ErrorContext(r.Context(), "tick sweep failed", "error", err)
+		}
+	}
 	n, err := c.Runner.RunFor(r.Context(), c.Budget)
 	if err != nil {
 		writeError(w, r, err)
@@ -126,6 +134,7 @@ func (c TickConfig) verify(r *http.Request) bool {
 
 // runForUser は、画面を開いている人の定期更新（数秒ごと）で jobs を少しだけ進める。
 // tick を待たずに交渉が進むので、デモでも流れが止まらない。
+// 途中で画面の通信が切れても、取り出した job は Runner が最後まで処理して結果を記録する（処理中のまま止めない）。
 func (c TickConfig) runForUser(w http.ResponseWriter, r *http.Request) {
 	n, err := c.Runner.RunFor(r.Context(), c.UserBudget)
 	if err != nil {

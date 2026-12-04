@@ -78,8 +78,8 @@ func (r *NegotiationRepository) Find(ctx context.Context, id uint64) (domain.Neg
 	return n, rows.Err()
 }
 
-// Record は1手を記録して状態を進める。交渉が running で手番が side のときだけ（二重実行を防ぐ）。
-func (r *NegotiationRepository) Record(ctx context.Context, id uint64, side domain.Side, mv domain.Move, promptVersion string, out domain.Outcome, expiresAt *time.Time) error {
+// Record は1手を記録して状態を進める。交渉が running で手番が side、発言の数が seen のままのときだけ（二重実行を防ぐ）。
+func (r *NegotiationRepository) Record(ctx context.Context, id uint64, side domain.Side, seen int, mv domain.Move, promptVersion string, out domain.Outcome, expiresAt *time.Time) error {
 	return inTx(ctx, r.db, func(tx *sql.Tx) error {
 		var status string
 		var next sql.NullString
@@ -87,6 +87,14 @@ func (r *NegotiationRepository) Record(ctx context.Context, id uint64, side doma
 			return fmt.Errorf("lock negotiation: %w", err)
 		}
 		if status != string(domain.NegRunning) || next.String != string(side) {
+			return domain.ErrConflict
+		}
+		// 発言の数も確かめる。この1手を考えている間にほかの処理が交渉を進めて、手番が一巡して戻ってきていたら、古い1手は記録しない
+		var count int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM negotiation_messages WHERE negotiation_id = ? AND role IN ('buyer_agent','seller_agent')`, id).Scan(&count); err != nil {
+			return fmt.Errorf("count messages: %w", err)
+		}
+		if count != seen {
 			return domain.ErrConflict
 		}
 		var price any

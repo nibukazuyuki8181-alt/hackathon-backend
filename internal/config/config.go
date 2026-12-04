@@ -60,6 +60,7 @@ type Config struct {
 	// jobs の処理
 	TickTimeBudget  time.Duration
 	JobMaxAttempts  int
+	JobTimeout      time.Duration // job 1つの処理の上限（JOB_TIMEOUT）。貸し出し時間はこれより長くする
 	UserRunBudget   time.Duration // 画面を開いている人の定期更新で jobs を進める時間の上限
 	TickAudience    string        // /internal/tick の OIDC トークンの audience（Cloud Run の URL）
 	TickServiceAcct string        // /internal/tick を呼ぶサービスアカウント（Cloud Scheduler）
@@ -120,6 +121,7 @@ func Load() Config {
 		ApprovalExpiry:            getDuration("APPROVAL_EXPIRY", 72*time.Hour),
 		TickTimeBudget:            getDuration("TICK_TIME_BUDGET", 50*time.Second),
 		JobMaxAttempts:            getInt("JOB_MAX_ATTEMPTS", 3),
+		JobTimeout:                getDuration("JOB_TIMEOUT", 90*time.Second),
 		UserRunBudget:             getDuration("USER_RUN_BUDGET", 8*time.Second),
 		TickAudience:              getEnv("TICK_AUDIENCE", ""),
 		TickServiceAcct:           getEnv("TICK_SERVICE_ACCOUNT", ""),

@@ -31,7 +31,7 @@ type Job struct {
 // JobRepository は jobs の取り出しと結果の記録。
 type JobRepository interface {
 	// Claim は、types のうち実行できる job を1つ取り出し、lease の間だけ自分のものにする（SELECT … FOR UPDATE SKIP LOCKED）。
-	// 処理中のまま lease が切れた job（インスタンスが止まった など）も取り出し直す。なければ ok=false。
+	// 処理中のまま lease が切れた job（インスタンスが止まった など）も取り出し直す。そのときは attempts を1つ増やす。なければ ok=false。
 	Claim(ctx context.Context, types []JobType, lease time.Duration) (job Job, ok bool, err error)
 	Done(ctx context.Context, id uint64) error
 	// Retry は、after 後にもう一度実行する。attempts を1つ増やす。
