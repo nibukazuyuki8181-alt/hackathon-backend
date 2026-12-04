@@ -63,6 +63,9 @@ type Config struct {
 	MaxConcurrentNegotiations int
 	NegotiationMaxRounds      int
 	ApprovalExpiry            time.Duration
+	// 取引の期限（取引の安全のルール）。3日ルールと同じように、デモでは短くできる
+	ShipDeadline      time.Duration // 購入の確定から、発送するまでの期限（SHIP_DEADLINE。既定 7日）
+	AutoCompleteAfter time.Duration // 発送から、受け取りの確認がなくても自動で完了するまで（AUTO_COMPLETE_AFTER。既定 9日）
 	// jobs の処理
 	TickTimeBudget  time.Duration
 	JobMaxAttempts  int
@@ -127,6 +130,8 @@ func Load() Config {
 		MaxConcurrentNegotiations: getInt("MAX_CONCURRENT_NEGOTIATIONS", 5),
 		NegotiationMaxRounds:      getInt("NEGOTIATION_MAX_ROUNDS", 4),
 		ApprovalExpiry:            getDuration("APPROVAL_EXPIRY", 72*time.Hour),
+		ShipDeadline:              getDuration("SHIP_DEADLINE", 7*24*time.Hour),
+		AutoCompleteAfter:         getDuration("AUTO_COMPLETE_AFTER", 9*24*time.Hour),
 		TickTimeBudget:            getDuration("TICK_TIME_BUDGET", 50*time.Second),
 		JobMaxAttempts:            getInt("JOB_MAX_ATTEMPTS", 3),
 		JobTimeout:                getDuration("JOB_TIMEOUT", 90*time.Second),

@@ -77,23 +77,31 @@ type tradeResponse struct {
 	ShippingPayer  string  `json:"shipping_payer"`
 	PaymentLabel   string  `json:"payment_label"` // 購入者だけ
 	// 支払いの状態（paid / refunded。決済はモック）。取り消しが成立すると refunded になる
-	PaymentStatus  string                `json:"payment_status"`
-	PaidAt         *time.Time            `json:"paid_at"`
-	RefundedAt     *time.Time            `json:"refunded_at"`
-	ShipTo         *domain.Address       `json:"ship_to"`
-	OrderedAt      time.Time             `json:"ordered_at"`
-	ItemID         uint64                `json:"item_id"`
-	NegotiationID  uint64                `json:"negotiation_id"`
-	ConversationID uint64                `json:"conversation_id"`
-	Item           negItem               `json:"item"`
-	Partner        profileResponse       `json:"partner"`
-	PartnerIsDemo  bool                  `json:"partner_is_demo"`
-	Timeline       map[string]*time.Time `json:"timeline"`
-	Cancel         *cancelResponse       `json:"cancel"`
+	PaymentStatus string     `json:"payment_status"`
+	PaidAt        *time.Time `json:"paid_at"`
+	RefundedAt    *time.Time `json:"refunded_at"`
+	// 預かった代金の状態（held 預かり中 / released 出品者の売上になった / refunded 購入者に返した）
+	PayoutStatus string `json:"payout_status"`
+	// 発送の期限（購入の確定から7日）と、受け取りの確認がなくても自動で完了する日時（発送から9日。未発送なら null）
+	ShipDeadline   *time.Time `json:"ship_deadline"`
+	AutoCompleteAt *time.Time `json:"auto_complete_at"`
+	// 取り消しの申請の理由（not_shipped / not_as_described / mistake / other。申請がなければ null）
+	CancelReasonCode *string               `json:"cancel_reason_code"`
+	ShipTo           *domain.Address       `json:"ship_to"`
+	OrderedAt        time.Time             `json:"ordered_at"`
+	ItemID           uint64                `json:"item_id"`
+	NegotiationID    uint64                `json:"negotiation_id"`
+	ConversationID   uint64                `json:"conversation_id"`
+	Item             negItem               `json:"item"`
+	Partner          profileResponse       `json:"partner"`
+	PartnerIsDemo    bool                  `json:"partner_is_demo"`
+	Timeline         map[string]*time.Time `json:"timeline"`
+	Cancel           *cancelResponse       `json:"cancel"`
 }
 
 type cancelResponse struct {
 	RequestedBy string     `json:"requested_by"` // buyer / seller
+	ReasonCode  string     `json:"reason_code"`  // not_shipped / not_as_described / mistake / other
 	Mine        bool       `json:"mine"`         // 自分が申請した
 	Reason      string     `json:"reason"`
 	RequestedAt *time.Time `json:"requested_at"`
@@ -118,6 +126,7 @@ func (h *tradeHandler) trade(w http.ResponseWriter, r *http.Request) {
 		ItemID: o.ItemID, NegotiationID: o.NegotiationID, ConversationID: o.ConversationID,
 		Item: negItem{ID: o.ItemID, Name: o.ItemName, ImageURL: signedURL(r, h.storage, o.ItemImage)}, Partner: h.nh.toProfile(r, v.Partner),
 		PartnerIsDemo: v.PartnerIsDemo, PaymentStatus: string(o.PaymentStatus), PaidAt: o.PaidAt, RefundedAt: o.RefundedAt,
+		PayoutStatus: string(o.PayoutStatus), ShipDeadline: o.ShipDeadline, AutoCompleteAt: o.AutoCompleteAt,
 		Timeline: map[string]*time.Time{"ordered": &o.CreatedAt, "shipped": v.ShippedAt, "in_transit": v.InTransitAt, "out_for_delivery": v.OutForDeliveryAt, "delivered": v.DeliveredAt}}
 	if v.Role == domain.SideSeller {
 		out.Fee, out.Profit = &o.Fee, &o.Profit
@@ -125,7 +134,11 @@ func (h *tradeHandler) trade(w http.ResponseWriter, r *http.Request) {
 		out.PaymentLabel = o.PaymentLabel
 	}
 	if o.CancelRequestedBy != nil || o.CancelledAt != nil {
-		c := &cancelResponse{Reason: o.CancelReason, RequestedAt: o.CancelRequestedAt, CancelledAt: o.CancelledAt}
+		c := &cancelResponse{Reason: o.CancelReason, ReasonCode: string(o.CancelReasonCode), RequestedAt: o.CancelRequestedAt, CancelledAt: o.CancelledAt}
+		if o.CancelReasonCode != "" {
+			code := string(o.CancelReasonCode)
+			out.CancelReasonCode = &code
+		}
 		if o.CancelRequestedBy != nil {
 			c.RequestedBy = string(*o.CancelRequestedBy)
 			c.Mine = *o.CancelRequestedBy == v.Role
@@ -154,14 +167,16 @@ func (h *tradeHandler) requestCancel(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
+	// 本文は {"reason_code": "not_shipped" | "not_as_described" | "mistake" | "other", "reason": "自由記述（任意）"}。reason_code がなければ other
 	var req struct {
-		Reason string `json:"reason"`
+		ReasonCode string `json:"reason_code"`
+		Reason     string `json:"reason"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, r, err)
 		return
 	}
-	if err := h.trades.RequestCancel(r.Context(), userFrom(r.Context()), id, req.Reason); err != nil {
+	if err := h.trades.RequestCancel(r.Context(), userFrom(r.Context()), id, req.ReasonCode, req.Reason); err != nil {
 		writeError(w, r, err)
 		return
 	}

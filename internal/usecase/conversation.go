@@ -99,5 +99,9 @@ func (u *ConversationUsecase) Send(ctx context.Context, user domain.User, id uin
 	if body == "" || utf8.RuneCountInString(body) > domain.MaxMessageBody {
 		return domain.Message{}, domain.NewError(domain.KindBadRequest, "invalid_body", "メッセージは1〜1000文字で入力してください")
 	}
+	// 連絡先の交換と、アプリの外での支払いの話は、送る前に止める（保存しない）
+	if reason, blocked := domain.CheckMessage(body); blocked {
+		return domain.Message{}, domain.MessageBlockedError(reason)
+	}
 	return u.convs.Send(ctx, domain.Message{ConversationID: id, SenderID: user.ID, Body: body})
 }

@@ -32,3 +32,18 @@ func restrictions(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, out)
 }
+
+// PublicConfig は、画面に出す決まりの数字（手数料の率・期限の日数・金額の範囲）。
+type PublicConfig struct {
+	FeePercent          int `json:"fee_percent"`
+	ShipDeadlineDays    int `json:"ship_deadline_days"`
+	AutoCompleteDays    int `json:"auto_complete_days"`
+	ConfirmDeadlineDays int `json:"confirm_deadline_days"`
+	MinPrice            int `json:"min_price"`
+	MaxPrice            int `json:"max_price"`
+}
+
+// get は、設定を返す（ログインなしで読める）。出品の確認の「販売手数料」「受け取れる金額」や、期限の案内に使う。
+func (c PublicConfig) get(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, c)
+}
