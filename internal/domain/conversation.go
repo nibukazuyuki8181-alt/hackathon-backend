@@ -48,5 +48,18 @@ type ConversationRepository interface {
 	ListByUser(ctx context.Context, userID uint64) ([]Conversation, error)
 	// Messages は、afterID より新しいメッセージを古い順に最大 limit 件。
 	Messages(ctx context.Context, conversationID, afterID uint64, limit int) ([]Message, error)
+	// Send はメッセージを保存し、相手に新着メッセージのお知らせを出す（同じ会話の未読があれば時刻だけ新しくする）。
 	Send(ctx context.Context, m Message) (Message, error)
+	// MarkRead は、その会話の新着メッセージのお知らせを既読にする。
+	MarkRead(ctx context.Context, conversationID, userID uint64) error
+}
+
+// MessageMailInterval は、同じ会話の未読のお知らせについて、メールをもう一度送るまでの間隔。
+// 1通ごとに送ると多すぎるので、前に送ってからこの時間が過ぎたときだけ送り直す。
+const MessageMailInterval = 10 * time.Minute
+
+// ShouldMailMessageAgain は、未読のお知らせが残っている会話に新しいメッセージが来たとき、メールを送り直すか。
+// まだ送っていない（emailedAt が nil。送る job が待っている）なら送り直さない。
+func ShouldMailMessageAgain(emailedAt *time.Time, now time.Time) bool {
+	return emailedAt != nil && now.Sub(*emailedAt) >= MessageMailInterval
 }

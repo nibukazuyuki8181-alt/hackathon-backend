@@ -71,12 +71,19 @@ func (u *ConversationUsecase) List(ctx context.Context, user domain.User) ([]Con
 	return out, nil
 }
 
-// Messages は、afterID より新しいメッセージ（定期更新で使う）。
+// Messages は、afterID より新しいメッセージ（定期更新で使う）。読み込んだら、その会話の新着メッセージのお知らせを既読にする。
 func (u *ConversationUsecase) Messages(ctx context.Context, user domain.User, id, afterID uint64) ([]domain.Message, error) {
 	if _, err := u.Get(ctx, user, id); err != nil {
 		return nil, err
 	}
-	return u.convs.Messages(ctx, id, afterID, 200)
+	ms, err := u.convs.Messages(ctx, id, afterID, 200)
+	if err != nil {
+		return nil, err
+	}
+	if err := u.convs.MarkRead(ctx, id, user.ID); err != nil {
+		return nil, err
+	}
+	return ms, nil
 }
 
 // Send はメッセージを送る（1〜1000文字）。取引がまとまらずに終わった会話には送れない。
