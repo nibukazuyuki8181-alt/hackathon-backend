@@ -52,7 +52,8 @@ func (u *NegotiationUsecase) categoryName(ctx context.Context, id uint32) string
 
 // Turn は、交渉の1手を進める（negotiate_turn の job）。
 // 審判に違反と判定されたら理由を伝えて1回だけ出し直させ、それでも違反なら不成立にする。
-// Gemini が2回続けて失敗しても不成立にする（交渉が止まったままにならないように）。
+// Gemini の出力が2回続けて使えなくても不成立にする（交渉が止まったままにならないように）。
+// ただし、混雑・タイムアウト・通信エラー（ErrAIBusy）はあとでやり直し、設定の誤り（ErrAIConfig）は仕事の失敗にして、交渉は閉じない。
 func (u *NegotiationUsecase) Turn(ctx context.Context, negID uint64) error {
 	n, err := u.negs.Find(ctx, negID)
 	if errors.Is(err, domain.ErrNotFound) {
@@ -104,8 +105,12 @@ func (u *NegotiationUsecase) Turn(ctx context.Context, negID uint64) error {
 		if err != nil {
 			slog.WarnContext(ctx, "agent failed", "negotiation_id", negID, "side", side, "attempt", attempt, "error", err)
 			if errors.Is(err, domain.ErrAIBusy) {
-				// AI が混んでいるだけなので、不成立にせず、少し待ってこの発言からやり直す
+				// AI が混んでいる・時間切れ・通信エラーなので、不成立にせず、少し待ってこの発言からやり直す
 				return domain.ErrAIBusy
+			}
+			if errors.Is(err, domain.ErrAIConfig) {
+				// 設定の誤り（モデル名・権限 など）。交渉の出来とは関係がないので交渉は閉じず、仕事の失敗にする
+				return err
 			}
 			if attempt >= 1 {
 				return u.negs.Fail(ctx, negID, "交渉係の呼び出しに続けて失敗")
