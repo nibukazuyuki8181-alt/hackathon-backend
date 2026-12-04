@@ -498,16 +498,6 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { type: object, properties: { jobs: { type: integer } } } } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
-  /negotiations/{id}/price:
-    parameters: [{ $ref: "#/components/parameters/Id" }]
-    post:
-      tags: [M3 購入]
-      summary: 金額がまとまったあと（agreed）、出品者が金額を変える（本文 {price}）。出品者はその金額で承認したことになり、購入者の承認は取り消して price_changed を知らせる。相手役の買い手は予算内なら自動で承認する
-      responses:
-        "204": { description: 変えた }
-        "403": { description: 出品者ではない }
-        "409": { description: まとまった状態ではない }
-
   /features:
     get:
       tags: [X4 ホームとお知らせ]

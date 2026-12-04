@@ -210,7 +210,6 @@ func (u *NegotiationUsecase) Expire(ctx context.Context, id uint64) error {
 type ReviewInfo struct {
 	MyApproved      bool
 	PartnerApproved bool
-	PriceChanged    bool // まとまったあと、出品者が金額を変えた
 	Unconfirmed     []string
 	Partner         domain.PublicProfile
 }
@@ -233,11 +232,7 @@ func (u *NegotiationUsecase) Review(ctx context.Context, user domain.User, v Neg
 	if unconfirmed == nil {
 		unconfirmed = []string{}
 	}
-	changed, err := u.reviews.PriceChanged(ctx, v.Negotiation.ID)
-	if err != nil {
-		return ReviewInfo{}, err
-	}
-	return ReviewInfo{MyApproved: my, PartnerApproved: partner, Unconfirmed: unconfirmed, Partner: p, PriceChanged: changed}, nil
+	return ReviewInfo{MyApproved: my, PartnerApproved: partner, Unconfirmed: unconfirmed, Partner: p}, nil
 }
 
 // Profile は、取引の相手に見せてよいプロフィール。
@@ -251,39 +246,6 @@ func (u *NegotiationUsecase) Profile(ctx context.Context, userID uint64) (domain
 		return domain.PublicProfile{}, err
 	}
 	return domain.PublicProfile{DisplayName: usr.DisplayName, Bio: usr.Bio, AvatarName: usr.AvatarName, CompletedTrades: n}, nil
-}
-
-// ChangePrice は、まとまった金額を出品者が変える（承認の前に、メッセージで相談した結果を反映できるように）。
-// 出品者はその金額で承認したことになり、購入者はもう一度確かめて承認する。
-func (u *NegotiationUsecase) ChangePrice(ctx context.Context, user domain.User, id uint64, price int64) error {
-	v, err := u.View(ctx, user, id)
-	if err != nil {
-		return err
-	}
-	if v.Role != domain.SideSeller {
-		return domain.NewError(domain.KindForbidden, "seller_only", "金額を変えられるのは出品者だけです")
-	}
-	if v.Negotiation.Status != domain.NegAgreed {
-		return errNotAgreed
-	}
-	p, err := validatePrice(price)
-	if err != nil {
-		return err
-	}
-	if err := u.reviews.ChangePrice(ctx, id, p); errors.Is(err, domain.ErrConflict) {
-		return errNotAgreed
-	} else if err != nil {
-		return err
-	}
-	// 相手役（テスト用の買い手）は、自分の予算の範囲なら自動で承認する
-	if buyer, err := u.users.FindByID(ctx, v.Negotiation.BuyerID); err == nil && buyer.IsDemo && u.autoApprove {
-		if in, err := u.intents.Find(ctx, v.Negotiation.IntentID); err == nil && p <= in.MaxPrice {
-			if res, err := u.reviews.Approve(ctx, id, domain.SideBuyer); err == nil && res.Completed {
-				u.afterOrderDemo(ctx, id)
-			}
-		}
-	}
-	return nil
 }
 
 // afterOrderDemo は、取引が成立したとき、出品者が相手役（テスト用アカウント）ならすぐに発送する

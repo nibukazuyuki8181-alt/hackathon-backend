@@ -18,7 +18,6 @@ const (
 	NotifyDeclined      NotificationType = "declined"         // 両方へ: 見送られた
 	NotifyExpired       NotificationType = "expired"          // 両方へ: 確認の期限が切れた
 	NotifyShipped       NotificationType = "shipped"          // 購入者へ: 発送された
-	NotifyPriceChanged  NotificationType = "price_changed"    // 購入者へ: まとまったあと、出品者が金額を変えた
 	NotifyDelivered     NotificationType = "delivered"        // 出品者へ: 購入者が受け取った
 	NotifyCancelAsked   NotificationType = "cancel_requested" // 相手へ: キャンセルの申請が届いた
 	NotifyCancelled     NotificationType = "cancelled"        // 申請した人へ: 相手が同意して、取引を取り消した
@@ -71,7 +70,6 @@ func MailFor(t NotificationType, url string, lang Lang) Mail {
 			NotifyDeclined:      "This deal was passed on",
 			NotifyExpired:       "The review deadline has passed",
 			NotifyShipped:       "Your item has been shipped",
-			NotifyPriceChanged:  "The seller changed the price. Please review it",
 			NotifyDelivered:     "The buyer received the item",
 			NotifyCancelAsked:   "A cancellation request arrived",
 			NotifyCancelled:     "The deal was cancelled",
@@ -96,7 +94,6 @@ func MailFor(t NotificationType, url string, lang Lang) Mail {
 		NotifyDeclined:      "今回の取引は見送られました",
 		NotifyExpired:       "確認の期限が過ぎました",
 		NotifyShipped:       "商品が発送されました",
-		NotifyPriceChanged:  "出品者が金額を変えました。内容を確かめてください",
 		NotifyDelivered:     "購入者が商品を受け取りました",
 		NotifyCancelAsked:   "取引のキャンセルの申請が届きました",
 		NotifyCancelled:     "取引がキャンセルされました",
