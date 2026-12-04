@@ -35,7 +35,7 @@ func (m *memItems) Update(_ context.Context, id uint64, version uint32, ch domai
 	if d.Version != version {
 		return domain.ErrConflict
 	}
-	if ch.MinPrice != nil || ch.ClearMinPrice {
+	if ch.MinPrice != nil {
 		d.MinPrice = ch.MinPrice
 	}
 	if ch.AcceptOffers != nil {
@@ -86,6 +86,8 @@ func TestItemCreate_Validation(t *testing.T) {
 		"no images":   func(in *CreateItemInput) { in.ImageIDs = nil },
 		"no name":     func(in *CreateItemInput) { in.Name = " " },
 		"cheap":       func(in *CreateItemInput) { in.MinPrice = price(299) },
+		"no price":    func(in *CreateItemInput) { in.MinPrice = nil },
+		"zero price":  func(in *CreateItemInput) { in.MinPrice = price(0) },
 		"bad cond":    func(in *CreateItemInput) { in.Condition = "mint" },
 		"bad style":   func(in *CreateItemInput) { in.NegotiationStyle = "aggressive" },
 		"bad cat":     func(in *CreateItemInput) { in.CategoryID = 99 },
@@ -166,22 +168,26 @@ func TestItemCreate_DailyLimit(t *testing.T) {
 	}
 }
 
-func TestItem_PriceIsOptional(t *testing.T) {
-	uc, _, imgs := setupItems(t, 0)
+func TestItem_PriceIsRequired(t *testing.T) {
+	uc, items, imgs := setupItems(t, 0)
 	owner := domain.User{ID: 1}
 	img, _ := imgs.Create(context.Background(), domain.ItemImage{OwnerID: 1, Kind: domain.ImageMain})
 	in := validInput(img.ID)
 	in.MinPrice = nil
-	d, err := uc.Create(context.Background(), owner, in)
-	if err != nil || d.MinPrice != nil {
-		t.Fatalf("create without price = %+v, %v", d.MinPrice, err)
+	if _, err := uc.Create(context.Background(), owner, in); codeOf(err) != "min_price_required" {
+		t.Fatalf("create without price: %v", err)
 	}
-	d, err = uc.Update(context.Background(), owner, d.ID, UpdateItemInput{MinPrice: price(4000)})
-	if err != nil || d.MinPrice == nil || *d.MinPrice != 4000 {
-		t.Fatalf("set price = %v, %v", d.MinPrice, err)
+	// 必須にする前に空欄で登録された出品は、金額を決められる。空欄には戻せない
+	d, _ := uc.Create(context.Background(), owner, validInput(img.ID))
+	row := items.rows[d.ID]
+	row.MinPrice = nil
+	items.rows[d.ID] = row
+	before := items.rematch
+	d, err := uc.Update(context.Background(), owner, d.ID, UpdateItemInput{MinPrice: price(4000)})
+	if err != nil || d.MinPrice == nil || *d.MinPrice != 4000 || items.rematch != before+1 {
+		t.Fatalf("set price = %v, %v rematch=%d", d.MinPrice, err, items.rematch)
 	}
-	d, err = uc.Update(context.Background(), owner, d.ID, UpdateItemInput{MinPrice: price(0)})
-	if err != nil || d.MinPrice != nil {
-		t.Errorf("clear price = %v, %v", d.MinPrice, err)
+	if _, err := uc.Update(context.Background(), owner, d.ID, UpdateItemInput{MinPrice: price(0)}); codeOf(err) != "min_price_required" {
+		t.Errorf("clear price: %v", err)
 	}
 }

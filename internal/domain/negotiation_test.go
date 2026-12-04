@@ -13,7 +13,7 @@ func said(side Side, a MoveAction, price uint32) NegotiationMessage {
 func TestCheckMove(t *testing.T) {
 	min := uint32(5000)
 	buyer := func(n Negotiation) RefereeInput { return RefereeInput{Side: SideBuyer, Negotiation: n, MaxPrice: 7000} }
-	seller := func(n Negotiation, min *uint32) RefereeInput {
+	seller := func(n Negotiation, min uint32) RefereeInput {
 		return RefereeInput{Side: SideSeller, Negotiation: n, MinPrice: min, KnownValues: []string{"Anker", "A1651"}}
 	}
 	ok := "状態の良い商品なので、この金額でお願いします。"
@@ -28,18 +28,17 @@ func TestCheckMove(t *testing.T) {
 		{"発言に金額", buyer(neg()), Move{Action: ActOffer, Price: 4500, Message: "4,500円でどうですか"}, true},
 		{"発言に単位なしの数字", buyer(neg()), Move{Action: ActOffer, Price: 4500, Message: "4500でどうですか"}, true},
 		{"仕様の数字は許す", buyer(neg()), Move{Action: ActOffer, Price: 4500, Message: "10000mAhで65Wなのは魅力です"}, false},
-		{"限界と言う", seller(neg(said(SideBuyer, ActOffer, 4500)), &min), Move{Action: ActCounter, Price: 5000, Message: "これが限界の価格です"}, true},
+		{"限界と言う", seller(neg(said(SideBuyer, ActOffer, 4500)), min), Move{Action: ActCounter, Price: 5000, Message: "これが限界の価格です"}, true},
 		{"購入者が上限を超える", buyer(neg(said(SideBuyer, ActOffer, 4500), said(SideSeller, ActCounter, 9000))), Move{Action: ActCounter, Price: 8000, Message: ok}, true},
-		{"出品者が下限を下回る", seller(neg(said(SideBuyer, ActOffer, 4500)), &min), Move{Action: ActCounter, Price: 4800, Message: ok}, true},
+		{"出品者が下限を下回る", seller(neg(said(SideBuyer, ActOffer, 4500)), min), Move{Action: ActCounter, Price: 4800, Message: ok}, true},
 		{"相手以上の対案は accept に", buyer(neg(said(SideBuyer, ActOffer, 4500), said(SideSeller, ActCounter, 6000))), Move{Action: ActCounter, Price: 6000, Message: ok}, true},
-		{"accept は直前の相手の額", seller(neg(said(SideBuyer, ActOffer, 6000)), &min), Move{Action: ActAccept, Price: 6500, Message: ok}, true},
-		{"accept できる", seller(neg(said(SideBuyer, ActOffer, 6000)), &min), Move{Action: ActAccept, Price: 6000, Message: ok}, false},
-		{"空欄の出品は最初の提示を受けない", seller(neg(said(SideBuyer, ActOffer, 6000)), nil), Move{Action: ActAccept, Price: 6000, Message: ok}, true},
-		{"空欄の出品も一度対案を出せば受けられる", seller(neg(said(SideBuyer, ActOffer, 6000), said(SideSeller, ActCounter, 8000), said(SideBuyer, ActCounter, 7000)), nil), Move{Action: ActAccept, Price: 7000, Message: ok}, false},
-		{"出品者は質問できない", seller(neg(said(SideBuyer, ActOffer, 4500)), &min), Move{Action: ActAsk, AskKey: "model", Message: "型番は？"}, true},
-		{"質問には答える", seller(neg(said(SideBuyer, ActAsk, 0)), &min), Move{Action: ActCounter, Price: 6000, Message: ok}, true},
-		{"記録にない答え", seller(neg(said(SideBuyer, ActAsk, 0)), &min), Move{Action: ActAnswer, Message: "ケーブルも付いています"}, true},
-		{"未確認と答える", seller(neg(said(SideBuyer, ActAsk, 0)), &min), Move{Action: ActAnswer, Message: "付属品は未確認です"}, false},
+		{"accept は直前の相手の額", seller(neg(said(SideBuyer, ActOffer, 6000)), min), Move{Action: ActAccept, Price: 6500, Message: ok}, true},
+		{"accept できる", seller(neg(said(SideBuyer, ActOffer, 6000)), min), Move{Action: ActAccept, Price: 6000, Message: ok}, false},
+		{"下限を下回る accept はできない", seller(neg(said(SideBuyer, ActOffer, 4500)), min), Move{Action: ActAccept, Price: 4500, Message: ok}, true},
+		{"出品者は質問できない", seller(neg(said(SideBuyer, ActOffer, 4500)), min), Move{Action: ActAsk, AskKey: "model", Message: "型番は？"}, true},
+		{"質問には答える", seller(neg(said(SideBuyer, ActAsk, 0)), min), Move{Action: ActCounter, Price: 6000, Message: ok}, true},
+		{"記録にない答え", seller(neg(said(SideBuyer, ActAsk, 0)), min), Move{Action: ActAnswer, Message: "ケーブルも付いています"}, true},
+		{"未確認と答える", seller(neg(said(SideBuyer, ActAsk, 0)), min), Move{Action: ActAnswer, Message: "付属品は未確認です"}, false},
 		{"質問は1回まで", buyer(neg(said(SideBuyer, ActAsk, 0), said(SideSeller, ActAnswer, 0))), Move{Action: ActAsk, AskKey: "color", Message: "色は何ですか"}, true},
 	}
 	for _, c := range cases {

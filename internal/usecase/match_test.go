@@ -80,3 +80,15 @@ func TestMatchItem(t *testing.T) {
 		t.Errorf("capacity: %v", err)
 	}
 }
+
+// 「これ以上なら売る」が空欄の出品（必須にする前のもの）は、相手を探さない。
+func TestMatchItem_BlankPriceIsSkipped(t *testing.T) {
+	items := &memItems{rows: map[uint64]domain.ItemDetail{1: {Item: domain.Item{ID: 1, OwnerID: 9, CategoryID: 1, Condition: domain.ConditionGood,
+		Status: domain.ItemActive, AcceptOffers: true}}}}
+	m := &memMatches{saved: map[uint64]domain.MatchJudgement{}, busyIDs: map[uint64]bool{}, intents: []domain.Intent{
+		{ID: 11, UserID: 2, MaxPrice: 9000, Status: domain.IntentActive, Conditions: domain.IntentConditions{CategoryID: 1, DesiredCondition: domain.ConditionFair}}}}
+	uc := NewMatchUsecase(m, items, &memIntents{rows: map[uint64]domain.Intent{}}, memCategories{}, nil, &fakeAI{}, 10, 5, 4)
+	if err := uc.MatchItem(context.Background(), 1); err != nil || len(m.saved) != 0 || len(m.started) != 0 {
+		t.Errorf("blank price item matched: %v %+v %+v", err, m.saved, m.started)
+	}
+}

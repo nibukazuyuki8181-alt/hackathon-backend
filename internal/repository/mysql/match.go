@@ -71,7 +71,7 @@ func (r *MatchRepository) CandidateItems(ctx context.Context, intent domain.Inte
 	}
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT i.id FROM items i
-		WHERE i.status = 'active' AND i.accept_offers = TRUE AND i.category_id IN (`+idList(categoryIDs)+`) AND i.owner_id <> ?
+		WHERE i.status = 'active' AND i.accept_offers = TRUE AND i.min_price IS NOT NULL AND i.category_id IN (`+idList(categoryIDs)+`) AND i.owner_id <> ?
 		  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.purchase_intent_id = ? AND m.item_id = i.id)
 		  AND NOT (`+demoUser("i.owner_id")+` AND `+demoUser("?")+`)
 		ORDER BY i.created_at, i.id

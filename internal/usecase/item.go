@@ -32,7 +32,7 @@ type CreateItemInput struct {
 	Condition        domain.Condition
 	Description      string
 	Attributes       []domain.Attribute
-	MinPrice         *int64 // nil か 0 なら空欄（最後に出品者が金額を確認して決める）
+	MinPrice         *int64 // 必須（「これ以上なら売る」。この金額以上なら出品者の確認なしで売れる）
 	NegotiationStyle domain.NegotiationStyle
 	ShippingMethod   domain.ShippingMethod // 空なら未定
 	ShippingPayer    domain.ShippingPayer  // 空なら出品者負担
@@ -72,10 +72,12 @@ func validateName(name string) (string, error) {
 	return name, nil
 }
 
-// optionalPrice は、空欄（nil か 0）なら nil を返す。
-func optionalPrice(p *int64) (*uint32, error) {
+var errMinPriceRequired = badRequest("min_price_required", "「これ以上なら売る」金額を入力してください")
+
+// requiredPrice は「これ以上なら売る」金額を確かめる。空欄（nil か 0）は受け付けない。
+func requiredPrice(p *int64) (*uint32, error) {
 	if p == nil || *p == 0 {
-		return nil, nil
+		return nil, errMinPriceRequired
 	}
 	v, err := validatePrice(*p)
 	if err != nil {
@@ -112,7 +114,7 @@ func (u *ItemUsecase) category(ctx context.Context, id uint32) (domain.Category,
 	return domain.Category{}, badRequest("invalid_category", "カテゴリをいちばん細かい分類まで選んでください")
 }
 
-// Create は出品する。写真1枚と金額だけでも出品できる（項目は未確認のまま）。
+// Create は出品する。写真1枚と金額だけでも出品できる（項目は未確認のまま）。金額は必須。
 func (u *ItemUsecase) Create(ctx context.Context, user domain.User, in CreateItemInput) (domain.ItemDetail, error) {
 	if len(in.ImageIDs) == 0 || len(in.ImageIDs) > MaxItemImages {
 		return domain.ItemDetail{}, badRequest("invalid_images", "写真は1〜20枚にしてください")
@@ -125,7 +127,7 @@ func (u *ItemUsecase) Create(ctx context.Context, user domain.User, in CreateIte
 	if err != nil {
 		return domain.ItemDetail{}, err
 	}
-	price, err := optionalPrice(in.MinPrice)
+	price, err := requiredPrice(in.MinPrice)
 	if err != nil {
 		return domain.ItemDetail{}, err
 	}
@@ -207,7 +209,7 @@ type UpdateItemInput struct {
 	Condition        *domain.Condition
 	Description      *string
 	Attributes       *[]domain.Attribute
-	MinPrice         *int64 // 0 なら空欄に戻す
+	MinPrice         *int64 // 空欄（0）には戻せない
 	NegotiationStyle *domain.NegotiationStyle
 	ShippingMethod   *domain.ShippingMethod
 	ShippingPayer    *domain.ShippingPayer
@@ -242,11 +244,11 @@ func (u *ItemUsecase) Update(ctx context.Context, user domain.User, id uint64, i
 		ch.Description = &desc
 	}
 	if in.MinPrice != nil {
-		p, err := optionalPrice(in.MinPrice)
+		p, err := requiredPrice(in.MinPrice)
 		if err != nil {
 			return domain.ItemDetail{}, err
 		}
-		ch.MinPrice, ch.ClearMinPrice = p, p == nil
+		ch.MinPrice = p
 	}
 	if in.NegotiationStyle != nil {
 		if !in.NegotiationStyle.Valid() {

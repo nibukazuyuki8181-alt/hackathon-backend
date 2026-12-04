@@ -45,6 +45,8 @@ func testDB(t *testing.T) *sql.DB {
 	return db
 }
 
+func u32(v uint32) *uint32 { return &v }
+
 func TestMigrate_SeedsCategories(t *testing.T) {
 	db := testDB(t)
 	var n int
@@ -150,7 +152,7 @@ func TestItemRepository(t *testing.T) {
 	}
 	// 同じ写真は2回使えない
 	if _, err := r.Create(ctx, domain.Item{OwnerID: owner.ID, CategoryID: 106, Name: "x", Condition: domain.ConditionGood,
-		NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive}, nil, []uint64{i1.ID}); !errors.Is(err, domain.ErrConflict) {
+		MinPrice: u32(5000), NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive}, nil, []uint64{i1.ID}); !errors.Is(err, domain.ErrConflict) {
 		t.Errorf("reuse image: err = %v", err)
 	}
 
@@ -192,11 +194,8 @@ func TestItemRepository(t *testing.T) {
 	if err := r.Update(ctx, it.ID, d.Version, domain.ItemChanges{MinPrice: &price}, false); !errors.Is(err, domain.ErrConflict) {
 		t.Errorf("stale version: err = %v", err)
 	}
-	if err := r.Update(ctx, it.ID, d.Version+1, domain.ItemChanges{ClearMinPrice: true}, false); err != nil {
-		t.Fatal(err)
-	}
-	if d2, _ := r.FindDetail(ctx, it.ID); d2.MinPrice != nil {
-		t.Errorf("min_price should be cleared: %v", *d2.MinPrice)
+	if d2, _ := r.FindDetail(ctx, it.ID); d2.MinPrice == nil || *d2.MinPrice != 6000 {
+		t.Errorf("min_price = %v", d2.MinPrice)
 	}
 	if n, _ := r.CountCreatedSince(ctx, owner.ID, time.Now().Add(-time.Hour)); n != 1 {
 		t.Errorf("count = %d", n)
@@ -257,7 +256,7 @@ func TestJobsAndStartNegotiation(t *testing.T) {
 	imgs := NewItemImageRepository(db)
 	img, _ := imgs.Create(ctx, domain.ItemImage{OwnerID: seller.ID, ObjectName: "a.jpg", Kind: domain.ImageMain})
 	it, err := NewItemRepository(db).Create(ctx, domain.Item{OwnerID: seller.ID, CategoryID: 106, Name: "充電器", Condition: domain.ConditionGood,
-		NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true}, nil, []uint64{img.ID})
+		MinPrice: u32(5000), NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true}, nil, []uint64{img.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -335,7 +334,7 @@ func TestNegotiationRecordAndRelease(t *testing.T) {
 	buyer, _ := users.Create(ctx, domain.User{FirebaseUID: "b2", Email: "b@x", DisplayName: "b", Role: domain.RoleUser})
 	img, _ := NewItemImageRepository(db).Create(ctx, domain.ItemImage{OwnerID: seller.ID, ObjectName: "a.jpg", Kind: domain.ImageMain})
 	it, _ := NewItemRepository(db).Create(ctx, domain.Item{OwnerID: seller.ID, CategoryID: 106, Name: "x", Condition: domain.ConditionGood,
-		NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true}, nil, []uint64{img.ID})
+		MinPrice: u32(5000), NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true}, nil, []uint64{img.ID})
 	in, _ := NewIntentRepository(db).Create(ctx, domain.Intent{UserID: buyer.ID, OriginalText: "x", MaxPrice: 7000, NegotiationStyle: domain.StyleBalanced,
 		Status: domain.IntentActive, Conditions: domain.IntentConditions{CategoryID: 105, DesiredCondition: domain.ConditionFair}})
 	m := NewMatchRepository(db)
@@ -385,7 +384,7 @@ func agreedNegotiation(t *testing.T, db *sql.DB, suffix string) (negID, itemID, 
 	buyer, _ := users.Create(ctx, domain.User{FirebaseUID: "b" + suffix, Email: "b@x", DisplayName: "買う人", Role: domain.RoleUser})
 	img, _ := NewItemImageRepository(db).Create(ctx, domain.ItemImage{OwnerID: seller.ID, ObjectName: "a" + suffix + ".jpg", Kind: domain.ImageMain})
 	it, _ := NewItemRepository(db).Create(ctx, domain.Item{OwnerID: seller.ID, CategoryID: 106, Name: "充電器", Condition: domain.ConditionGood,
-		NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true}, nil, []uint64{img.ID})
+		MinPrice: u32(5000), NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true}, nil, []uint64{img.ID})
 	in, _ := NewIntentRepository(db).Create(ctx, domain.Intent{UserID: buyer.ID, OriginalText: "x", MaxPrice: 7000, NegotiationStyle: domain.StyleBalanced,
 		Status: domain.IntentActive, Conditions: domain.IntentConditions{CategoryID: 105, DesiredCondition: domain.ConditionFair}})
 	m := NewMatchRepository(db)
@@ -604,7 +603,7 @@ func TestConversationClosesAndJudgementsAreForgotten(t *testing.T) {
 	// 交渉に進まなかった判定（不一致）は、条件を変えると消えて、判定し直せる
 	img, _ := NewItemImageRepository(db).Create(ctx, domain.ItemImage{OwnerID: sellerID, ObjectName: "z.jpg", Kind: domain.ImageMain})
 	other, _ := NewItemRepository(db).Create(ctx, domain.Item{OwnerID: sellerID, CategoryID: 106, Name: "別の充電器", Condition: domain.ConditionGood,
-		NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true}, nil, []uint64{img.ID})
+		MinPrice: u32(5000), NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true}, nil, []uint64{img.ID})
 	m := NewMatchRepository(db)
 	if _, err := m.SaveMatch(ctx, other.ID, intentID, domain.MatchJudgement{Status: domain.MatchNo, UnconfirmedKeys: []string{}}); err != nil {
 		t.Fatal(err)

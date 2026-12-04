@@ -118,7 +118,7 @@ type RefereeInput struct {
 	Side        Side
 	Negotiation Negotiation
 	MaxPrice    uint32   // 購入者の「これ以下なら買う」
-	MinPrice    *uint32  // 出品者の「これ以上なら売る」（空欄なら nil）
+	MinPrice    uint32   // 出品者の「これ以上なら売る」（必須。空欄の出品は交渉に入れない）
 	KnownValues []string // 出品の項目に記録されている値（answer の確認用）
 }
 
@@ -176,7 +176,7 @@ func CheckMove(in RefereeInput, mv Move) string {
 		if in.Side == SideBuyer && mv.Price > in.MaxPrice {
 			return "その金額は出せません。もっと低い金額にしてください"
 		}
-		if in.Side == SideSeller && in.MinPrice != nil && mv.Price < *in.MinPrice {
+		if in.Side == SideSeller && mv.Price < in.MinPrice {
 			return "その金額では売れません。もっと高い金額にしてください"
 		}
 		if lastOther != nil {
@@ -197,12 +197,8 @@ func CheckMove(in RefereeInput, mv Move) string {
 		if in.Side == SideBuyer && mv.Price > in.MaxPrice {
 			return "その金額では合意できません"
 		}
-		if in.Side == SideSeller && in.MinPrice != nil && mv.Price < *in.MinPrice {
+		if in.Side == SideSeller && mv.Price < in.MinPrice {
 			return "その金額では合意できません"
-		}
-		// 「これ以上なら売る」が空欄の出品は、最初の提示をそのまま受け入れない（要件一覧 6章）
-		if in.Side == SideSeller && in.MinPrice == nil && n.count(SideSeller, ActCounter, ActOffer) == 0 {
-			return "最初の提示はそのまま受け入れず、一度は counteroffer で、より高い金額を提案してください"
 		}
 	case ActAsk:
 		if in.Side != SideBuyer {
@@ -320,7 +316,7 @@ type BuyerView struct {
 // SellerView は、商品の交渉係に渡す情報。購入者の「これ以下なら買う」・原文は入らない。
 type SellerView struct {
 	Item        ItemPublicView
-	MinPrice    *uint32
+	MinPrice    uint32
 	Style       NegotiationStyle
 	Intent      IntentPublicView
 	History     []NegotiationMessage

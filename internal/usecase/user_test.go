@@ -102,6 +102,14 @@ func (f *fakeUsers) UpdateProfile(_ context.Context, id uint64, name, bio, avata
 }
 func (f *fakeUsers) CompletedTrades(context.Context, uint64) (int, error) { return 0, nil }
 
+func codeOf(err error) string {
+	var de *domain.Error
+	if errors.As(err, &de) {
+		return de.Code
+	}
+	return ""
+}
+
 func kindOf(err error) domain.ErrorKind {
 	var de *domain.Error
 	if errors.As(err, &de) {

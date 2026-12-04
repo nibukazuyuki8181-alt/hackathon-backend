@@ -10,14 +10,11 @@ func TestMeetsConditionAndOverlap(t *testing.T) {
 		t.Error("MeetsCondition")
 	}
 	p := uint32(5000)
-	if ok, w := PriceOverlap(&p, 7000); !ok || w != 2000 {
+	if ok, w := PriceOverlap(p, 7000); !ok || w != 2000 {
 		t.Errorf("overlap = %v %d", ok, w)
 	}
-	if ok, _ := PriceOverlap(&p, 4000); ok {
+	if ok, _ := PriceOverlap(p, 4000); ok {
 		t.Error("should not overlap")
-	}
-	if ok, w := PriceOverlap(nil, 7000); !ok || w != 7000 {
-		t.Errorf("no floor = %v %d", ok, w)
 	}
 }
 
