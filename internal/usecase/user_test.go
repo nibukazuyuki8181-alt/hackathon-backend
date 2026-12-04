@@ -171,8 +171,6 @@ func TestUpdateProfile(t *testing.T) {
 	}
 }
 
-func (f *fakeUsers) RatingSummary(context.Context, uint64) (float64, int, error) { return 4.5, 2, nil }
-
 func (f *fakeUsers) SetPersonal(_ context.Context, id uint64, p domain.Personal) error {
 	for k, u := range f.byUID {
 		if u.ID == id {

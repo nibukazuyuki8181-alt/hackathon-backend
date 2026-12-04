@@ -47,9 +47,6 @@ func (f *memUsers) SetNotifyLang(context.Context, uint64, domain.Lang) error { r
 func (f *memUsers) SetPersonal(context.Context, uint64, domain.Personal) error {
 	return nil
 }
-func (f *memUsers) RatingSummary(context.Context, uint64) (float64, int, error) {
-	return 0, 0, nil
-}
 func (f *memUsers) FindByID(context.Context, uint64) (domain.User, error) {
 	return domain.User{}, domain.ErrNotFound
 }

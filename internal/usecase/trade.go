@@ -66,7 +66,6 @@ type TradeView struct {
 	Role    domain.Side
 	Stage   domain.ShipStage
 	Partner domain.PublicProfile
-	MyStars *uint8
 	// 配送の状況の時刻（その段階に進んだとき）。まだなら nil
 	ShippedAt, InTransitAt, OutForDeliveryAt, DeliveredAt *time.Time
 	PartnerIsDemo                                         bool
@@ -92,18 +91,7 @@ func (u *TradeUsecase) isDemo(ctx context.Context, id uint64) bool {
 	return err == nil && usr.IsDemo
 }
 
-// rateByDemo は、相手役（テスト用アカウント）から相手に星5の評価を付ける（受け取りのあと）。
-func (u *TradeUsecase) rateByDemo(ctx context.Context, o domain.Order) {
-	for _, id := range []uint64{o.BuyerID, o.SellerID} {
-		if u.isDemo(ctx, id) {
-			if err := u.reviews.Rate(ctx, o.ID, id, 5, "ありがとうございました。"); err != nil && !errors.Is(err, domain.ErrConflict) {
-				slog.WarnContext(ctx, "auto rate failed", "order_id", o.ID, "error", err)
-			}
-		}
-	}
-}
-
-// Trade は取引の画面。購入者が相手役で、配達中まで進んでいれば、相手役が受け取って評価する。
+// Trade は取引の画面。購入者が相手役で、配達中まで進んでいれば、相手役が受け取る。
 func (u *TradeUsecase) Trade(ctx context.Context, user domain.User, id uint64) (TradeView, error) {
 	o, role, err := u.find(ctx, user, id)
 	if err != nil {
@@ -112,7 +100,6 @@ func (u *TradeUsecase) Trade(ctx context.Context, user domain.User, id uint64) (
 	now := u.now()
 	if o.Status == domain.OrderShipped && domain.StageOf(o.Status, o.ShippedAt, now, u.step) == domain.StageOutForDel && u.isDemo(ctx, o.BuyerID) {
 		if err := u.trades.Receive(ctx, o.ID, o.BuyerID); err == nil {
-			u.rateByDemo(ctx, o)
 			if o, _, err = u.find(ctx, user, id); err != nil {
 				return TradeView{}, err
 			}
@@ -127,13 +114,6 @@ func (u *TradeUsecase) Trade(ctx context.Context, user domain.User, id uint64) (
 		return TradeView{}, err
 	}
 	v := TradeView{Order: o, Role: role, Stage: domain.StageOf(o.Status, o.ShippedAt, now, u.step), Partner: p, PartnerIsDemo: u.isDemo(ctx, partnerID)}
-	if os, err := u.reviews.ListOrders(ctx, user.ID); err == nil {
-		for _, x := range os {
-			if x.ID == o.ID {
-				v.MyStars = x.MyStars
-			}
-		}
-	}
 	if o.ShippedAt != nil {
 		s := *o.ShippedAt
 		v.ShippedAt = &s
@@ -155,7 +135,7 @@ func (u *TradeUsecase) Trade(ctx context.Context, user domain.User, id uint64) (
 	return v, nil
 }
 
-// Receive は、購入者が「受け取りました」を押す。出品者が相手役なら、相手役から評価する。
+// Receive は、購入者が「受け取りました」を押す。
 func (u *TradeUsecase) Receive(ctx context.Context, user domain.User, id uint64) error {
 	o, role, err := u.find(ctx, user, id)
 	if err != nil {
@@ -169,7 +149,6 @@ func (u *TradeUsecase) Receive(ctx context.Context, user domain.User, id uint64)
 	} else if err != nil {
 		return err
 	}
-	u.rateByDemo(ctx, o)
 	return nil
 }
 
