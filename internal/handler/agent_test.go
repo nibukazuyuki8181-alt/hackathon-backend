@@ -11,12 +11,19 @@ import (
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/usecase"
 )
 
+// agentNow は、テストの中の「いま」。
+var agentNow = time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
+
 type fakeDeals struct {
+	unrated []domain.Deal
 	deals   []domain.Deal
 	notices []domain.NoticeWithDeal
 }
 
 func (f *fakeDeals) ActiveDeals(context.Context, uint64) ([]domain.Deal, error) { return f.deals, nil }
+func (f *fakeDeals) UnratedDeals(context.Context, uint64, time.Time) ([]domain.Deal, error) {
+	return f.unrated, nil
+}
 func (f *fakeDeals) UnreadNotices(context.Context, uint64, []domain.NotificationType, int) ([]domain.NoticeWithDeal, error) {
 	return f.notices, nil
 }
@@ -54,11 +61,14 @@ func agentRouter(deals *fakeDeals, items []domain.ItemSummary, intents []domain.
 	for i := range deals.deals {
 		deals.deals[i].BuyerID = u.ID
 	}
+	for i := range deals.unrated {
+		deals.unrated[i].BuyerID = u.ID
+	}
 	for i := range deals.notices {
 		deals.notices[i].Deal.BuyerID = u.ID
 	}
 	h := NewRouter(Deps{Auth: fakeVerifier{}, Users: usecase.NewUserUsecase(users, nil), Storage: fakeStorage{}, RequireEmailVerified: true,
-		Agent: usecase.NewAgentUsecase(deals, &fakeOwnItems{list: items}, &fakeOwnIntents{list: intents})})
+		Agent: usecase.NewAgentUsecase(deals, &fakeOwnItems{list: items}, &fakeOwnIntents{list: intents}, func() time.Time { return agentNow })})
 	return h, "token-v1"
 }
 
@@ -138,5 +148,28 @@ func TestAgent_EmptyAndAuth(t *testing.T) {
 	}
 	if rec := do(h, http.MethodGet, "/me/agent", "", ""); rec.Code != http.StatusUnauthorized {
 		t.Errorf("no token: %d", rec.Code)
+	}
+}
+
+// GET /me/agent の your_turn に、評価（rate）が出る。形はほかの「あなたの番」と同じ。
+func TestAgent_RateTurn(t *testing.T) {
+	delivered := agentNow.Add(-24 * time.Hour)
+	done := domain.Deal{NegotiationID: 5, OrderID: 12, ConversationID: 3, ItemID: 77, IntentID: 9, SellerID: 999, ItemName: "相手のダウン", ItemImage: "items/9/a.jpg",
+		IntentSummary: "ダウンジャケット", Status: domain.NegCompleted, OrderStatus: domain.OrderDelivered, OrderPrice: 18000, DeliveredAt: &delivered}
+	old := done
+	longAgo := agentNow.Add(-15 * 24 * time.Hour)
+	old.OrderID, old.DeliveredAt = 13, &longAgo
+	h, token := agentRouter(&fakeDeals{unrated: []domain.Deal{done, old}}, nil, nil)
+	rec := do(h, http.MethodGet, "/me/agent", token, "")
+	var got map[string][]map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || len(got["your_turn"]) != 1 {
+		t.Fatalf("your_turn = %s", rec.Body)
+	}
+	turn := got["your_turn"][0]
+	for k, want := range map[string]any{"kind": "rate", "side": "buy", "title": "ダウンジャケット", "image_url": "https://img.example/items/9/a.jpg",
+		"price": 18000.0, "order_id": 12.0, "negotiation_id": 5.0, "intent_id": 9.0, "item_id": nil, "conversation_id": 3.0, "deadline": "2027-01-02T00:00:00Z"} {
+		if turn[k] != want {
+			t.Errorf("%s = %v, want %v", k, turn[k], want)
+		}
 	}
 }
