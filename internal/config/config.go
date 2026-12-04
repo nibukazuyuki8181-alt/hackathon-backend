@@ -3,6 +3,7 @@
 package config
 
 import (
+	"errors"
 	"os"
 	"strconv"
 	"strings"
@@ -15,6 +16,8 @@ type Config struct {
 	Port string
 	// Env は実行環境（local / production）。
 	Env string
+	// OnCloudRun は、Cloud Run の上で動いているか（Cloud Run が K_SERVICE を渡してくる）。
+	OnCloudRun bool
 	// AllowedOrigins は、ブラウザからの呼び出しを許可するフロントエンドのURL（CORS）。
 	// ALLOWED_ORIGINS にカンマ区切りで指定する。
 	AllowedOrigins []string
@@ -89,6 +92,7 @@ func Load() Config {
 	return Config{
 		Port:           getEnv("PORT", "8080"),
 		Env:            getEnv("APP_ENV", "local"),
+		OnCloudRun:     getEnv("K_SERVICE", "") != "",
 		AllowedOrigins: splitList(getEnv("ALLOWED_ORIGINS", "http://localhost:5173")),
 
 		DBUser:                 getEnv("DB_USER", "root"),
@@ -139,6 +143,21 @@ func Load() Config {
 		MailFrom:             getEnv("MAIL_FROM", ""),
 		AppBaseURL:           getEnv("APP_BASE_URL", "http://localhost:5173"),
 	}
+}
+
+// Validate は、起動してはいけない設定を見つける。
+// /internal/*（jobs の実行・デモ用データの入れ直し など）は、設定が抜けたら「開く」のではなく「閉じる」:
+// Cloud Run の上で、呼び出し元の検証に使う値（TICK_AUDIENCE と TICK_SERVICE_ACCOUNT）が空なら起動しない。
+func (c Config) Validate() error {
+	if c.OnCloudRun && (c.TickAudience == "" || c.TickServiceAcct == "") {
+		return errors.New("TICK_AUDIENCE と TICK_SERVICE_ACCOUNT を設定してください（Cloud Run では /internal/* を検証なしで開けません）")
+	}
+	return nil
+}
+
+// AllowUnverifiedInternal は、/internal/* を検証なしで通してよいか。ローカル開発（Cloud Run の外で APP_ENV=local）だけ。
+func (c Config) AllowUnverifiedInternal() bool {
+	return c.Env == "local" && !c.OnCloudRun
 }
 
 func getEnv(key, fallback string) string {

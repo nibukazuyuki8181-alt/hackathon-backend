@@ -28,6 +28,10 @@ func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
 	cfg := config.Load()
+	if err := cfg.Validate(); err != nil {
+		logger.Error("startup failed: bad configuration", "error", err)
+		os.Exit(1)
+	}
 
 	deps, closeDeps, err := build(context.Background(), cfg)
 	if err != nil {
@@ -172,7 +176,7 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Intents:              intentsUC,
 		Tick: handler.TickConfig{
 			Runner: runner, Budget: cfg.TickTimeBudget, UserBudget: cfg.UserRunBudget,
-			Audience: cfg.TickAudience, ServiceAccount: cfg.TickServiceAcct, AllowUnverified: cfg.Env == "local",
+			Audience: cfg.TickAudience, ServiceAccount: cfg.TickServiceAcct, AllowUnverified: cfg.AllowUnverifiedInternal(),
 			Sweep: func(ctx context.Context) error {
 				_, err := negotiator.ExpireOverdue(ctx)
 				return err
