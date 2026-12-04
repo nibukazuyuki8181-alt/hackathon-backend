@@ -106,7 +106,7 @@ paths:
   /items/analyze:
     post:
       tags: [M5 読み取り]
-      summary: 写真と説明文から項目を読み取る（Gemini）
+      summary: 写真と説明文から項目を読み取る（Gemini）。返り値に、出品禁止物のルールの判定 restriction {level（block/confirm/none）, code, label, message, ask} を足す（none のとき、ほかは空文字）。prohibited は level が block のときだけ true。電池を内蔵する製品（battery）は止めず、項目に pse_mark（未確認）を足して missing_keys に入れる。1人1日 AI_DAILY_LIMIT 回まで（超えると 429 ai_daily_limit）
       requestBody:
         content:
           application/json:
@@ -213,7 +213,7 @@ paths:
   /intents/parse:
     post:
       tags: [X1 探しもの]
-      summary: 欲しいものの文章を条件に変換する（Gemini）
+      summary: 欲しいものの文章を条件に変換する（Gemini）。返り値に restriction {level, code, label, message, ask} を足す（探しものには block だけを使う）。1人1日 AI_DAILY_LIMIT 回まで（超えると 429 ai_daily_limit）
       requestBody:
         content:
           application/json:
@@ -564,6 +564,14 @@ paths:
       summary: 支払い方法を登録する（本文 {method: card|convenience|bank|carrier, brand, last4}）。カード番号そのものは受け取らない
       responses:
         "200": { description: OK }
+
+  /restrictions:
+    get:
+      tags: [M2 出品]
+      summary: 出品できないもの（block）と、確かめてから出品するもの（confirm）の一覧。ログインなしで読める。?lang=en で英語
+      security: []
+      responses:
+        "200": { description: "[{code, level, label, examples: [string], reason, ask}]（block → confirm の順。ask は confirm のときに確かめること。block では空文字）" }
 
   /me/agent:
     get:

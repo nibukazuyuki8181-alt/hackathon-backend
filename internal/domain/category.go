@@ -82,6 +82,7 @@ var CommonAttributeKeys = []string{"damage", "accessories"}
 
 // AttributeLabels は、項目のキーの日本語名。プロンプトに使う（画面の表示名はフロントエンドの文言ファイル）。
 var AttributeLabels = map[string]string{
+	PSEMarkKey:         "PSEマーク",
 	"brand":            "ブランド",
 	"model":            "型番",
 	"max_output_w":     "最大出力(W)",

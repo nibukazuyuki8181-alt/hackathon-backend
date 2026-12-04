@@ -41,6 +41,18 @@ func (m *memItems) Update(_ context.Context, id uint64, version uint32, ch domai
 	if ch.AcceptOffers != nil {
 		d.AcceptOffers = *ch.AcceptOffers
 	}
+	if ch.Name != nil {
+		d.Name = *ch.Name
+	}
+	if ch.Description != nil {
+		d.Description = *ch.Description
+	}
+	if ch.Attributes != nil {
+		d.Attributes = *ch.Attributes
+	}
+	if ch.Restriction != nil {
+		d.RestrictionCode, d.RestrictionConfirmedAt = ch.Restriction.Code, ch.Restriction.ConfirmedAt
+	}
 	d.Version++
 	m.rows[id] = d
 	if rematch {
@@ -104,7 +116,7 @@ func TestItemCreate_Validation(t *testing.T) {
 	if err != nil || d.NegotiationStyle != domain.StyleBalanced || !d.AcceptOffers || d.Status != domain.ItemActive {
 		t.Fatalf("create = %+v, %v", d, err)
 	}
-	if len(d.Attributes) != 3 { // brand + damage + accessories（すべて未確認）
+	if len(d.Attributes) != 4 { // brand + damage + accessories ＋ 充電器なので PSE マーク（すべて未確認）
 		t.Errorf("attributes = %+v", d.Attributes)
 	}
 }

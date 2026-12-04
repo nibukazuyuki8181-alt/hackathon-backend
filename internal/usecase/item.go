@@ -36,6 +36,8 @@ type CreateItemInput struct {
 	NegotiationStyle domain.NegotiationStyle
 	ShippingMethod   domain.ShippingMethod // 空なら未定
 	ShippingPayer    domain.ShippingPayer  // 空なら出品者負担
+	// RestrictionConfirmed は、「確かめてから出品」の分類で、出品者が「当てはまらないことを確かめました」と答えたか
+	RestrictionConfirmed bool
 }
 
 var errShipping = domain.NewError(domain.KindBadRequest, "invalid_shipping", "配送方法と送料の負担を選んでください")
@@ -166,6 +168,18 @@ func (u *ItemUsecase) Create(ctx context.Context, user domain.User, in CreateIte
 	if !hasMain {
 		return domain.ItemDetail{}, badRequest("invalid_images", "本体の写真を1枚以上追加してください")
 	}
+	// 出品禁止物のルール: サーバー側でもう一度判定する（商品名と説明の言葉の照合 ＋ 読み取りのときの AI の判定）
+	aiCode, aiCertainty := domain.ImageRestriction(imgs)
+	hits := domain.CheckText(name, desc)
+	record, err := checkItemRestriction(domain.Decide(aiCode, aiCertainty, hits), in.RestrictionConfirmed, domain.Item{}, u.now())
+	if err != nil {
+		return domain.ItemDetail{}, err
+	}
+	attrs := domain.NormalizeAttributes(cat, in.Attributes)
+	if domain.HasBattery(aiCode, hits) {
+		// 電池を内蔵する製品は止めない。PSE マークを「未確認の項目」として足す（商品からのお願いの対象になる）
+		attrs = domain.WithPSEMark(attrs, in.Attributes)
+	}
 	if u.dailyLimit > 0 {
 		n, err := u.items.CountCreatedSince(ctx, user.ID, u.now().Add(-24*time.Hour))
 		if err != nil {
@@ -179,7 +193,8 @@ func (u *ItemUsecase) Create(ctx context.Context, user domain.User, in CreateIte
 	item, err := u.items.Create(ctx, domain.Item{
 		OwnerID: user.ID, CategoryID: cat.ID, Name: name, Condition: in.Condition, Description: desc,
 		MinPrice: price, NegotiationStyle: style, ShippingMethod: shipMethod, ShippingPayer: shipPayer, Status: domain.ItemActive, AcceptOffers: true,
-	}, domain.NormalizeAttributes(cat, in.Attributes), in.ImageIDs)
+		RestrictionCode: record.Code, RestrictionConfirmedAt: record.ConfirmedAt,
+	}, attrs, in.ImageIDs)
 	if errors.Is(err, domain.ErrConflict) {
 		return domain.ItemDetail{}, badRequest("invalid_images", "この写真はすでに出品に使われています")
 	}
@@ -187,6 +202,35 @@ func (u *ItemUsecase) Create(ctx context.Context, user domain.User, in CreateIte
 		return domain.ItemDetail{}, err
 	}
 	return u.items.FindDetail(ctx, item.ID)
+}
+
+// checkItemRestriction は、出品禁止物のルールの判定を出品に当てはめる。
+//   - block → 422 prohibited_item
+//   - confirm（電池を除く）で、出品者がまだ確かめていない → 422 restriction_confirm_required
+//     （同じ分類で前に確かめてあれば、もう一度は求めない）
+//
+// 通ったら、出品に記録する分類と、確かめた日時を返す。
+func checkItemRestriction(r domain.Restriction, confirmed bool, current domain.Item, now time.Time) (domain.ItemRestriction, error) {
+	if r.Blocked() {
+		return domain.ItemRestriction{}, domain.RestrictionError(domain.ErrProhibitedItem, r)
+	}
+	if r.Level != domain.LevelConfirm {
+		return domain.ItemRestriction{}, nil
+	}
+	record := domain.ItemRestriction{Code: r.Code}
+	if !r.NeedsConfirmation() {
+		return record, nil
+	}
+	if current.RestrictionCode == r.Code && current.RestrictionConfirmedAt != nil {
+		record.ConfirmedAt = current.RestrictionConfirmedAt
+		return record, nil
+	}
+	if !confirmed {
+		return domain.ItemRestriction{}, domain.RestrictionError(domain.ErrRestrictionConfirm, r)
+	}
+	at := now.UTC()
+	record.ConfirmedAt = &at
+	return record, nil
 }
 
 // Get は自分の出品の詳細。他人の出品は「見つからない」と同じにする（あるかどうかも見せない）。
@@ -214,6 +258,8 @@ type UpdateItemInput struct {
 	ShippingMethod   *domain.ShippingMethod
 	ShippingPayer    *domain.ShippingPayer
 	AcceptOffers     *bool
+	// RestrictionConfirmed は、「確かめてから出品」の分類で、出品者が「当てはまらないことを確かめました」と答えたか
+	RestrictionConfirmed bool
 }
 
 // Update は出品を変える。交渉中は、売却の打診の停止・再開だけできる。
@@ -278,6 +324,31 @@ func (u *ItemUsecase) Update(ctx context.Context, user domain.User, id uint64, i
 	}
 	ch.AcceptOffers = in.AcceptOffers
 
+	// 商品名・説明・項目を変えるときは、出品禁止物のルールをもう一度当てはめる（打診の停止・再開などでは見ない）
+	if in.Name != nil || in.Description != nil || in.Attributes != nil {
+		name, desc := d.Name, d.Description
+		if ch.Name != nil {
+			name = *ch.Name
+		}
+		if ch.Description != nil {
+			desc = *ch.Description
+		}
+		aiCode, aiCertainty := domain.ImageRestriction(d.Images)
+		hits := domain.CheckText(name, desc)
+		record, err := checkItemRestriction(domain.Decide(aiCode, aiCertainty, hits), in.RestrictionConfirmed, d.Item, u.now())
+		if err != nil {
+			return domain.ItemDetail{}, err
+		}
+		if record.Code != d.RestrictionCode || (record.ConfirmedAt == nil) != (d.RestrictionConfirmedAt == nil) {
+			ch.Restriction = &record
+		}
+		if ch.Attributes != nil && (domain.HasBattery(aiCode, hits) || hasAttribute(d.Attributes, domain.PSEMarkKey)) {
+			// PSE マークの項目は、カテゴリの項目ではないので、ここで足し直す（入力があれば確認済みになる）
+			attrs := domain.WithPSEMark(*ch.Attributes, *in.Attributes)
+			ch.Attributes = &attrs
+		}
+	}
+
 	switch d.Status {
 	case domain.ItemActive:
 	case domain.ItemNegotiating:
@@ -295,6 +366,15 @@ func (u *ItemUsecase) Update(ctx context.Context, user domain.User, id uint64, i
 		return domain.ItemDetail{}, err
 	}
 	return u.items.FindDetail(ctx, id)
+}
+
+func hasAttribute(attrs []domain.Attribute, key string) bool {
+	for _, a := range attrs {
+		if a.Key == key {
+			return true
+		}
+	}
+	return false
 }
 
 // Delete は出品を削除する。交渉中なら交渉を取り消す。売れた商品は削除できない。

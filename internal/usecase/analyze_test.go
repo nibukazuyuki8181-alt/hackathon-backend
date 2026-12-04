@@ -34,6 +34,15 @@ func (m *memImages) FindOwned(_ context.Context, owner uint64, ids []uint64) ([]
 	return out, nil
 }
 
+func (m *memImages) SetRestriction(_ context.Context, owner uint64, ids []uint64, code, certainty string) error {
+	for _, id := range ids {
+		if int(id) <= len(m.rows) && m.rows[id-1].OwnerID == owner {
+			m.rows[id-1].RestrictionCode, m.rows[id-1].RestrictionCertainty = code, certainty
+		}
+	}
+	return nil
+}
+
 type memStorage struct{ files map[string][]byte }
 
 func (m *memStorage) Put(_ context.Context, name string, data []byte, _ string) error {
@@ -55,17 +64,20 @@ type fakeAI struct {
 	got   domain.AnalyzeInput
 	err   error
 	judge func(domain.JudgeMatchInput) domain.MatchJudgement
+	// 出品禁止物のルールの、AI の判定（分類と確かさ）
+	restriction, certainty string
 }
 
 func (f *fakeAI) AnalyzeItem(_ context.Context, in domain.AnalyzeInput) (domain.RawAnalyzeResult, error) {
 	f.got = in
 	return domain.RawAnalyzeResult{CategoryName: "充電器・モバイルバッテリー", Name: "Anker", Condition: "good",
-		Attributes: []domain.RawAttribute{{Key: "brand", Value: "Anker", Status: "observed", Source: "photo"}}}, f.err
+		Attributes:      []domain.RawAttribute{{Key: "brand", Value: "Anker", Status: "observed", Source: "photo"}},
+		RestrictionCode: f.restriction, RestrictionCertainty: f.certainty}, f.err
 }
 
 func (f *fakeAI) ParseIntent(_ context.Context, in domain.ParseIntentInput) (domain.RawIntentConditions, error) {
 	return domain.RawIntentConditions{CategoryName: "充電器・モバイルバッテリー", Required: []domain.Criterion{{Key: "brand", Op: domain.OpEq, Value: "Anker"}},
-		DesiredCondition: "good", Summary: in.Text, BudgetYen: 7000}, f.err
+		DesiredCondition: "good", Summary: in.Text, BudgetYen: 7000, RestrictionCode: f.restriction, RestrictionCertainty: f.certainty}, f.err
 }
 
 func (f *fakeAI) JudgeMatch(_ context.Context, in domain.JudgeMatchInput) (domain.MatchJudgement, error) {

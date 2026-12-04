@@ -106,7 +106,29 @@ func (u *AnalyzeUsecase) Analyze(ctx context.Context, user domain.User, imageIDs
 		slog.ErrorContext(ctx, "analyze failed", "user_id", user.ID, "error", err)
 		return domain.AnalyzeResult{}, errAnalyzeFailed
 	}
-	return domain.NormalizeAnalyze(raw, cats), nil
+	res := domain.NormalizeAnalyze(raw, cats)
+
+	// 出品禁止物のルール: AI の判定（分類と確かさ）と、商品名・説明の言葉の照合を合わせて段階を決める
+	hits := domain.CheckText(res.Name, description)
+	res.Restriction = domain.Decide(raw.RestrictionCode, raw.RestrictionCertainty, hits)
+	res.Prohibited = res.Restriction.Blocked()
+	// AI の判定は、読み取った写真に残す。出品のとき、サーバー側でもう一度判定するのに使う（画面から送られる値は信用しない）
+	code, certainty := "", ""
+	if _, ok := domain.FindRestriction(domain.RestrictionCode(raw.RestrictionCode)); ok {
+		code, certainty = raw.RestrictionCode, raw.RestrictionCertainty
+	}
+	if err := u.images.SetRestriction(ctx, user.ID, imageIDs, code, certainty); err != nil {
+		return domain.AnalyzeResult{}, err
+	}
+	// 電池を内蔵する製品は出品を止めない。PSE マークを「未確認の項目」として足し、型番ラベルの写真をお願いする
+	if domain.HasBattery(raw.RestrictionCode, hits) && !res.Prohibited {
+		res.Attributes = domain.WithPSEMark(res.Attributes, nil)
+		res.MissingKeys = append(res.MissingKeys, domain.PSEMarkKey)
+		if res.PhotoHint == "" {
+			res.PhotoHint = domain.PSEPhotoHint
+		}
+	}
+	return res, nil
 }
 
 // pickForAnalyze は、種類（本体・型番ラベル・傷や汚れ・付属品）ごとに1枚ずつ順に選び、最大 n 枚にする。

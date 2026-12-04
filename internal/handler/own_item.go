@@ -86,7 +86,7 @@ func (h *ownItemHandler) toResponse(ctx context.Context, d domain.ItemDetail) ow
 		main = imgs[0].URL
 	}
 	return ownItemResponse{
-		ownItemSummary: ownItemSummary{ID: d.ID, Name: d.Name, ImageURL: main, Status: string(d.Status), AcceptOffers: d.AcceptOffers},
+		ownItemSummary: ownItemSummary{ID: d.ID, Name: d.Name, ImageURL: main, Status: string(d.Status), AcceptOffers: d.AcceptOffers, HasRequest: d.HasRequest},
 		CategoryID:     d.CategoryID, Condition: string(d.Condition), Description: d.Description,
 		Images: imgs, Attributes: toAttributes(d.Attributes),
 		MinPrice: d.MinPrice, NegotiationStyle: string(d.NegotiationStyle), NegotiationID: d.NegotiationID,
@@ -115,6 +115,8 @@ func (h *ownItemHandler) create(w http.ResponseWriter, r *http.Request) {
 		NegotiationStyle string             `json:"negotiation_style"`
 		ShippingMethod   string             `json:"shipping_method"`
 		ShippingPayer    string             `json:"shipping_payer"`
+		// 「確かめてから出品」の分類で、出品者が「当てはまらないことを確かめました」と答えた
+		RestrictionConfirmed bool `json:"restriction_confirmed"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, r, err)
@@ -134,6 +136,7 @@ func (h *ownItemHandler) create(w http.ResponseWriter, r *http.Request) {
 		Description: req.Description, Attributes: fromAttributeRequests(req.Attributes), MinPrice: req.MinPrice,
 		NegotiationStyle: domain.NegotiationStyle(req.NegotiationStyle),
 		ShippingMethod:   domain.ShippingMethod(req.ShippingMethod), ShippingPayer: domain.ShippingPayer(req.ShippingPayer),
+		RestrictionConfirmed: req.RestrictionConfirmed,
 	})
 	if err != nil {
 		writeError(w, r, err)
@@ -150,7 +153,8 @@ func (h *ownItemHandler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]ownItemSummary, 0, len(items))
 	for _, it := range items {
-		out = append(out, ownItemSummary{ID: it.ID, Name: it.Name, ImageURL: h.url(r.Context(), it.MainImage), Status: string(it.Status), AcceptOffers: it.AcceptOffers})
+		out = append(out, ownItemSummary{ID: it.ID, Name: it.Name, ImageURL: h.url(r.Context(), it.MainImage), Status: string(it.Status), AcceptOffers: it.AcceptOffers,
+			HasRequest: it.HasRequest})
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -176,21 +180,23 @@ func (h *ownItemHandler) update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req struct {
-		Name             *string             `json:"name"`
-		Condition        *string             `json:"condition"`
-		Description      *string             `json:"description"`
-		Attributes       *[]attributeRequest `json:"attributes"`
-		MinPrice         *int64              `json:"min_price"`
-		NegotiationStyle *string             `json:"negotiation_style"`
-		ShippingMethod   *string             `json:"shipping_method"`
-		ShippingPayer    *string             `json:"shipping_payer"`
-		AcceptOffers     *bool               `json:"accept_offers"`
+		Name                 *string             `json:"name"`
+		Condition            *string             `json:"condition"`
+		Description          *string             `json:"description"`
+		Attributes           *[]attributeRequest `json:"attributes"`
+		MinPrice             *int64              `json:"min_price"`
+		NegotiationStyle     *string             `json:"negotiation_style"`
+		ShippingMethod       *string             `json:"shipping_method"`
+		ShippingPayer        *string             `json:"shipping_payer"`
+		AcceptOffers         *bool               `json:"accept_offers"`
+		RestrictionConfirmed bool                `json:"restriction_confirmed"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, r, err)
 		return
 	}
-	in := usecase.UpdateItemInput{Name: req.Name, Description: req.Description, MinPrice: req.MinPrice, AcceptOffers: req.AcceptOffers}
+	in := usecase.UpdateItemInput{Name: req.Name, Description: req.Description, MinPrice: req.MinPrice, AcceptOffers: req.AcceptOffers,
+		RestrictionConfirmed: req.RestrictionConfirmed}
 	if req.Condition != nil {
 		c := domain.Condition(*req.Condition)
 		in.Condition = &c

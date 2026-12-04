@@ -65,7 +65,8 @@ func (h *intentHandler) parse(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"conditions": toConditionsBody(p.Conditions), "budget_hint": p.BudgetHint})
+	writeJSON(w, http.StatusOK, map[string]any{"conditions": toConditionsBody(p.Conditions), "budget_hint": p.BudgetHint,
+		"restriction": toRestrictionBody(p.Restriction)})
 }
 
 func (h *intentHandler) create(w http.ResponseWriter, r *http.Request) {
