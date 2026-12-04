@@ -1038,3 +1038,62 @@ func TestAIUsageIncrement(t *testing.T) {
 		t.Errorf("another day = %d", n)
 	}
 }
+
+// エージェントタブに出す交渉・取引と、未読のお知らせが指す先を読める。
+func TestAgentRepository(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	negID, itemID, intentID, sellerID, buyerID := agreedNegotiation(t, db, "ag")
+	r := NewAgentRepository(db)
+	deals, err := r.ActiveDeals(ctx, buyerID)
+	if err != nil || len(deals) != 1 {
+		t.Fatalf("deals = %+v %v", deals, err)
+	}
+	d := deals[0]
+	if d.NegotiationID != negID || d.ItemID != itemID || d.IntentID != intentID || d.BuyerID != buyerID || d.SellerID != sellerID ||
+		d.Status != domain.NegAgreed || d.AgreedPrice == nil || *d.AgreedPrice != 5700 || d.ExpiresAt == nil || d.ConversationID == 0 ||
+		d.OrderID != 0 || d.ItemName != "充電器" || d.ItemImage != "aag.jpg" || d.IntentText != "x" {
+		t.Errorf("agreed deal = %+v", d)
+	}
+	// 未読のお知らせ: 購入者には「金額がまとまった」。出品者には、エージェントタブに出す種類はまだない
+	types := domain.AgentNoticeTypes()
+	notes, err := r.UnreadNotices(ctx, buyerID, types, 10)
+	if err != nil || len(notes) != 1 || notes[0].Notification.Type != domain.NotifyAgreed || notes[0].Deal.NegotiationID != negID {
+		t.Fatalf("buyer notices = %+v %v", notes, err)
+	}
+	if notes, _ := r.UnreadNotices(ctx, sellerID, types, 10); len(notes) != 0 {
+		t.Errorf("seller notices = %+v", notes)
+	}
+	// 購入すると、取引と結び付く。メッセージと「売れました」は、会話・取引から交渉をたどれる
+	orderID, err := NewReviewRepository(db).Approve(ctx, negID, 5700, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := NewConversationRepository(db).Send(ctx, domain.Message{ConversationID: d.ConversationID, SenderID: buyerID, Body: "よろしくお願いします"}); err != nil {
+		t.Fatal(err)
+	}
+	notes, err = r.UnreadNotices(ctx, sellerID, types, 10)
+	if err != nil || len(notes) != 2 || notes[0].Notification.Type != domain.NotifyMessage || notes[1].Notification.Type != domain.NotifySold {
+		t.Fatalf("seller notices after purchase = %+v %v", notes, err)
+	}
+	for _, n := range notes {
+		if n.Deal.NegotiationID != negID || n.Deal.OrderID != orderID {
+			t.Errorf("notice %s points to %+v", n.Notification.Type, n.Deal)
+		}
+	}
+	if one, _ := r.UnreadNotices(ctx, sellerID, types, 1); len(one) != 1 {
+		t.Errorf("limit: %d", len(one))
+	}
+	// 発送待ちの取引は、どちらの側にも出る。受け取りまで終わると出ない
+	deals, _ = r.ActiveDeals(ctx, sellerID)
+	if len(deals) != 1 || deals[0].OrderID != orderID || deals[0].OrderStatus != domain.OrderAwaitingShipment || deals[0].OrderPrice != 5700 {
+		t.Fatalf("seller deals = %+v", deals)
+	}
+	_ = NewReviewRepository(db).Ship(ctx, orderID, sellerID)
+	if err := NewTradeRepository(db).Receive(ctx, orderID, buyerID); err != nil {
+		t.Fatal(err)
+	}
+	if deals, _ := r.ActiveDeals(ctx, buyerID); len(deals) != 0 {
+		t.Errorf("finished deals should not be listed: %+v", deals)
+	}
+}

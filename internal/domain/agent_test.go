@@ -1,0 +1,150 @@
+package domain
+
+import (
+	"testing"
+	"time"
+)
+
+func TestIntentTitle(t *testing.T) {
+	if got := IntentTitle("ダウンジャケット", "冬に着る黒いダウンジャケットがほしい"); got != "ダウンジャケット" {
+		t.Errorf("summary first: %q", got)
+	}
+	if got := IntentTitle("  ", "冬に着る黒いダウンジャケットがほしいです。できればフード付きで"); got != "冬に着る黒いダウンジャケットがほしいです" {
+		t.Errorf("first 20 runes: %q", got)
+	}
+}
+
+func TestBuildAgentView(t *testing.T) {
+	const me, other = uint64(1), uint64(2)
+	p := func(v uint32) *uint32 { return &v }
+	buyer, seller := SideBuyer, SideSeller
+	deadline := time.Date(2026, 12, 7, 0, 40, 0, 0, time.UTC)
+	base := func(id uint64, iBuy bool) Deal {
+		d := Deal{NegotiationID: id, ItemID: id + 100, IntentID: id + 200, ConversationID: id + 300, BuyerID: other, SellerID: me,
+			ItemName: "スニーカー", ItemImage: "items/x.jpg", IntentSummary: "ダウンジャケット", MaxRounds: 4}
+		if iBuy {
+			d.BuyerID, d.SellerID = me, other
+		}
+		return d
+	}
+	with := func(d Deal, f func(*Deal)) Deal { f(&d); return d }
+	deals := []Deal{
+		with(base(1, true), func(d *Deal) { d.Status, d.AgreedPrice, d.ExpiresAt = NegAgreed, p(18000), &deadline }), // 購入手続き
+		with(base(2, false), func(d *Deal) { d.Status, d.AgreedPrice = NegAgreed, p(9000) }),                         // 出品側は購入者を待つだけ
+		with(base(3, false), func(d *Deal) { d.Status, d.Round = NegRunning, 1 }),                                    // 相談中（出品側）
+		with(base(4, true), func(d *Deal) { d.Status, d.Round = NegRunning, 2 }),                                     // 相談中（探しもの側）
+		with(base(5, false), func(d *Deal) {
+			d.Status, d.OrderID, d.OrderStatus, d.OrderPrice = NegCompleted, 50, OrderAwaitingShipment, 7000
+		}), // 発送
+		with(base(6, true), func(d *Deal) { d.Status, d.OrderID, d.OrderStatus, d.OrderPrice = NegCompleted, 60, OrderShipped, 6000 }), // 受け取り
+		with(base(7, false), func(d *Deal) { d.Status, d.OrderID, d.OrderStatus = NegCompleted, 70, OrderShipped }),                    // 出品側は受け取りを待つだけ
+		with(base(8, false), func(d *Deal) { // 購入者からの取り消しの申請 → 答える
+			d.Status, d.OrderID, d.OrderStatus, d.CancelRequestedBy = NegCompleted, 80, OrderAwaitingShipment, &buyer
+		}),
+		with(base(9, false), func(d *Deal) { // 自分（出品者）が申請した → 相手の番。発送もうながさない
+			d.Status, d.OrderID, d.OrderStatus, d.CancelRequestedBy = NegCompleted, 90, OrderAwaitingShipment, &seller
+		}),
+		with(base(10, true), func(d *Deal) { d.BuyerID, d.SellerID = other, 99 }), // 当事者ではない（出さない）
+	}
+	img := &ItemImage{ObjectName: "items/own.jpg"}
+	items := []ItemSummary{
+		{Item: Item{ID: 21, Name: "Anker の充電器", Status: ItemActive, AcceptOffers: true, MinPrice: p(3000)}, MainImage: img},
+		{Item: Item{ID: 22, Name: "止めている出品", Status: ItemActive, AcceptOffers: false, MinPrice: p(3000)}},
+		{Item: Item{ID: 23, Name: "金額が空欄の出品", Status: ItemActive, AcceptOffers: true}, MainImage: img},
+		{Item: Item{ID: 24, Name: "交渉中", Status: ItemNegotiating, MinPrice: p(3000)}},
+		{Item: Item{ID: 25, Name: "売れた", Status: ItemSold, MinPrice: p(3000)}},
+	}
+	intents := []Intent{
+		{ID: 31, Status: IntentActive, OriginalText: "冬に着る黒いダウンジャケットがほしいです。できればフード付きで"},
+		{ID: 32, Status: IntentPaused, Conditions: IntentConditions{Summary: "ワイヤレスイヤホン"}, MaxPrice: 9000},
+		{ID: 33, Status: IntentNegotiating}, {ID: 34, Status: IntentFulfilled},
+	}
+	at := time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)
+	notices := []NoticeWithDeal{
+		{Notification{ID: 31, Type: NotifyMessage, RefID: 301, CreatedAt: at}, deals[0]},
+		{Notification{ID: 30, Type: NotifySold, RefID: 50, CreatedAt: at}, deals[4]},
+		{Notification{ID: 29, Type: NotifyDeclined, RefID: 3, CreatedAt: at}, deals[2]},
+		{Notification{ID: 28, Type: NotifyBuyerFound, RefID: 3, CreatedAt: at}, deals[2]}, // エージェントタブには出さない種類
+		{Notification{ID: 27, Type: NotifyAgreed, RefID: 10, CreatedAt: at}, deals[9]},    // 当事者ではない
+	}
+	v := BuildAgentView(me, deals, items, intents, notices)
+
+	// お知らせ: 探しもの側は探しものの名前と intent_id だけ、出品側は商品名と item_id だけ（相手の ID は出さない）
+	if len(v.Notices) != 3 {
+		t.Fatalf("notices = %+v", v.Notices)
+	}
+	if n := v.Notices[0]; n.Type != "message" || n.Title != "ダウンジャケット" || n.Ref != (AgentRef{NegotiationID: 1, ConversationID: 301, IntentID: 201}) {
+		t.Errorf("message notice = %+v", n)
+	}
+	if n := v.Notices[1]; n.Type != "sold" || n.Title != "スニーカー" || n.Ref.OrderID != 50 || n.Ref.ItemID != 105 || n.Ref.IntentID != 0 {
+		t.Errorf("sold notice = %+v", n)
+	}
+	if v.Notices[2].Type != "negotiation_failed" {
+		t.Errorf("declined should read as negotiation_failed: %+v", v.Notices[2])
+	}
+
+	// あなたの番: 購入手続き → 取り消しへの回答 → 発送 → 受け取り → 金額を決める
+	kinds := []TurnKind{}
+	for _, x := range v.YourTurn {
+		kinds = append(kinds, x.Kind)
+	}
+	want := []TurnKind{TurnPurchase, TurnCancelRespond, TurnShip, TurnReceive, TurnSetPrice}
+	if len(kinds) != len(want) {
+		t.Fatalf("your_turn kinds = %v", kinds)
+	}
+	for i := range want {
+		if kinds[i] != want[i] {
+			t.Fatalf("your_turn kinds = %v, want %v", kinds, want)
+		}
+	}
+	// 購入手続き: 探しもの側。相手の商品の写真・まとまった金額・期限。item_id は出さない
+	if x := v.YourTurn[0]; x.Side != AgentBuy || x.Title != "ダウンジャケット" || x.Image != "items/x.jpg" || *x.Price != 18000 ||
+		x.Deadline == nil || !x.Deadline.Equal(deadline) || x.Ref != (AgentRef{NegotiationID: 1, ConversationID: 301, IntentID: 201}) {
+		t.Errorf("purchase = %+v", x)
+	}
+	if x := v.YourTurn[1]; x.Side != AgentSell || x.Ref.OrderID != 80 {
+		t.Errorf("cancel_respond = %+v", x)
+	}
+	if x := v.YourTurn[2]; x.Side != AgentSell || x.Ref.OrderID != 50 || x.Ref.ItemID != 105 || *x.Price != 7000 || x.Image != "items/x.jpg" {
+		t.Errorf("ship = %+v", x)
+	}
+	if x := v.YourTurn[3]; x.Side != AgentBuy || x.Ref.OrderID != 60 || x.Image != "items/x.jpg" || x.Ref.ItemID != 0 {
+		t.Errorf("receive = %+v", x)
+	}
+	if x := v.YourTurn[4]; x.Side != AgentSell || x.Ref != (AgentRef{ItemID: 23}) || x.Price != nil || x.Title != "金額が空欄の出品" {
+		t.Errorf("set_price = %+v", x)
+	}
+
+	// 金額を相談中: 相談中の2件と、購入者の手続きを待っている出品。探しもの側には写真を出さない
+	if len(v.Negotiating) != 3 {
+		t.Fatalf("negotiating = %+v", v.Negotiating)
+	}
+	for _, n := range v.Negotiating {
+		if (n.Side == AgentBuy) != (n.Image == "") || (n.Side == AgentBuy) != (n.Ref.ItemID == 0) || (n.Side == AgentSell) != (n.Ref.IntentID == 0) {
+			t.Errorf("negotiating row = %+v", n)
+		}
+	}
+
+	// 相手を探している: 募集中の出品（金額が空欄のものは除く）と、募集中・停止中の探しもの
+	if len(v.Searching) != 4 {
+		t.Fatalf("searching = %+v", v.Searching)
+	}
+	if s := v.Searching[0]; s.Side != AgentSell || s.Title != "Anker の充電器" || s.Image != "items/own.jpg" || s.Paused || s.HasRequest || s.Ref != (AgentRef{ItemID: 21}) {
+		t.Errorf("searching item = %+v", s)
+	}
+	if !v.Searching[1].Paused {
+		t.Errorf("an item that takes no offers is paused: %+v", v.Searching[1])
+	}
+	if s := v.Searching[2]; s.Side != AgentBuy || s.Title != "冬に着る黒いダウンジャケットがほしいです" || s.Image != "" || s.Ref != (AgentRef{IntentID: 31}) {
+		t.Errorf("searching intent = %+v", s)
+	}
+	if s := v.Searching[3]; s.Title != "ワイヤレスイヤホン" || !s.Paused {
+		t.Errorf("paused intent = %+v", s)
+	}
+
+	// 何もない人は、空の並びが返る（null ではない）
+	empty := BuildAgentView(me, nil, nil, nil, nil)
+	if empty.Notices == nil || empty.YourTurn == nil || empty.Negotiating == nil || empty.Searching == nil {
+		t.Errorf("empty view must have empty slices: %+v", empty)
+	}
+}
