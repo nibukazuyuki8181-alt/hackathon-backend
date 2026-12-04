@@ -243,7 +243,7 @@ jobs.type に research_item（出品の下調べ）と research_seed（相手役
 - 「1つの商品に取引は1件」は、生成列 live_item_id（取り消した取引は NULL）の UNIQUE で守る。取り消したあとは、もう一度売れる
 - 配送の状況の「発送中」「配達中」は、shipped_at からの時間（SHIPPING_STEP ごと）で決める。配送会社とはつながない
 
-### item_drafts（出品の下書き。000009）
+### item_drafts（出品の下書き。000009。12/4 から使っていない。テーブルは残す）
 
 | 列 | 型 | NULL | 備考 |
 | --- | --- | --- | --- |
@@ -252,7 +252,6 @@ jobs.type に research_item（出品の下調べ）と research_seed（相手役
 | data | JSON | × | 出品フォームの内容（形はフロントエンドが決める。サーバーが読むのは name と photos[].image_id だけ） |
 | created_at / updated_at | DATETIME(3) | × | |
 
-やることリストはテーブルを持たず、negotiations（自分の承認待ち）・orders（発送待ち）・item_drafts から作る。
 
 ### notifications
 
