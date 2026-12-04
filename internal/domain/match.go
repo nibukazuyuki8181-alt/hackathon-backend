@@ -2,7 +2,6 @@ package domain
 
 import (
 	"context"
-	"regexp"
 	"sort"
 	"time"
 )
@@ -39,14 +38,6 @@ func PriceOverlap(minPrice, maxPrice uint32) (ok bool, width uint32) {
 		return false, 0
 	}
 	return true, maxPrice - minPrice
-}
-
-// moneyInText は、文の中の金額（数字＋円、¥＋数字など）。相手側に渡す説明文から伏せる。
-var moneyInText = regexp.MustCompile(`[0-9０-９][0-9０-９,，.]*\s*(円|万円|万|千円)|[¥￥]\s*[0-9０-９][0-9０-９,，]*`)
-
-// MaskMoney は、文の中の金額を「［金額］」に置き換える。
-func MaskMoney(s string) string {
-	return moneyInText.ReplaceAllString(s, "［金額］")
 }
 
 // ItemPublicView は、相手側（探しものの交渉係・一致の判定）に渡してよい出品の情報。

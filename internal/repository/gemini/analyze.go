@@ -108,7 +108,7 @@ func (c *Client) AnalyzeItem(ctx context.Context, in domain.AnalyzeInput) (domai
 	for i, img := range in.Images {
 		parts = append(parts, textPart(fmt.Sprintf("写真%d（%s）:", i+1, kindLabel[img.Kind])), inlinePart(img.ContentType, img.Data))
 	}
-	desc := strings.TrimSpace(in.Description)
+	desc := data(strings.TrimSpace(in.Description))
 	if desc == "" {
 		desc = "（なし）"
 	}
