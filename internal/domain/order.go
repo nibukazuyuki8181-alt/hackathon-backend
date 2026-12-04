@@ -44,6 +44,11 @@ type Order struct {
 	PaymentStatus PaymentStatus // 支払いの状態（モック）
 	PaidAt        *time.Time
 	RefundedAt    *time.Time // 取り消しが成立して返金した日時
+
+	PayoutStatus     PayoutStatus     // 預かった代金の状態（受け取りで出品者の売上になる）
+	ShipDeadline     *time.Time       // 発送の期限（購入の確定から7日）
+	AutoCompleteAt   *time.Time       // 受け取りの確認がなくても自動で完了する日時（発送から9日。未発送なら nil）
+	CancelReasonCode CancelReasonCode // 取り消しの申請の理由（申請がなければ空）
 }
 
 // PaymentStatus は支払いの状態。決済はモックで、実際の請求・返金はしない。
@@ -113,7 +118,8 @@ type ReviewRepository interface {
 	// 出品の行をロックして取引（支払い済み）と会話を作り、出品を売却済み・探しものを見つかった・交渉を completed にする
 	// （同じ商品は二重に売れない）。できないときは ErrNotAgreed / ErrPriceChanged / ErrAddressRequired /
 	// ErrPaymentRequired / ErrAlreadySold / ErrItemUnavailable。requireProfile が false なら住所・支払い方法がなくても通す（相手役）。
-	Approve(ctx context.Context, negotiationID uint64, expectedPrice uint32, requireProfile bool) (orderID uint64, err error)
+	// shipDeadline は発送の期限。代金は預かり（held）にする。
+	Approve(ctx context.Context, negotiationID uint64, expectedPrice uint32, requireProfile bool, shipDeadline time.Time) (orderID uint64, err error)
 	// Decline は見送り。agreed のときだけ declined にして、両方を募集中に戻す。
 	Decline(ctx context.Context, negotiationID uint64) error
 	// Expire は、期限を過ぎた agreed の交渉を expired にして、両方を募集中に戻す。
@@ -125,7 +131,8 @@ type ReviewRepository interface {
 	Approvals(ctx context.Context, negotiationID uint64) (buyer, seller bool, unconfirmed []string, err error)
 	ListOrders(ctx context.Context, userID uint64) ([]Order, error)
 	// Ship は出品者が「発送した」にする。出品者本人で発送待ちのときだけ。
-	Ship(ctx context.Context, orderID, sellerID uint64) error
+	// autoCompleteAt（受け取りの確認がなくても自動で完了する日時）を残し、その時刻に動く仕事（auto_complete_order）を積む。
+	Ship(ctx context.Context, orderID, sellerID uint64, autoCompleteAt time.Time) error
 	// FindOrderByNegotiation は、交渉から成立した取引（なければ ErrNotFound）。
 	FindOrderByNegotiation(ctx context.Context, negotiationID uint64) (Order, error)
 }

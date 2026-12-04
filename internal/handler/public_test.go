@@ -104,3 +104,28 @@ func TestWriteError_RestrictionBody(t *testing.T) {
 		t.Errorf("none = %+v", b)
 	}
 }
+
+// GET /config は、ログインなしで読める。画面に出す決まりの数字。
+func TestConfig_Public(t *testing.T) {
+	h := NewRouter(Deps{Public: PublicConfig{FeePercent: 5, ShipDeadlineDays: 7, AutoCompleteDays: 9, ConfirmDeadlineDays: 3, MinPrice: 300, MaxPrice: 9999999}})
+	rec := do(h, http.MethodGet, "/config", "", "")
+	want := `{"fee_percent":5,"ship_deadline_days":7,"auto_complete_days":9,"confirm_deadline_days":3,"min_price":300,"max_price":9999999}` + "\n"
+	if rec.Code != http.StatusOK || rec.Body.String() != want {
+		t.Errorf("config = %d %s", rec.Code, rec.Body)
+	}
+}
+
+// 送れないメッセージは 422。本文に code・message と reason を入れる。
+func TestWriteError_MessageBlocked(t *testing.T) {
+	for _, reason := range []domain.MessageBlockReason{domain.BlockContact, domain.BlockOutsidePayment} {
+		rec := httptest.NewRecorder()
+		writeError(rec, httptest.NewRequest(http.MethodPost, "/conversations/3/messages", nil), domain.MessageBlockedError(reason))
+		var body map[string]string
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+			t.Fatal(err)
+		}
+		if rec.Code != http.StatusUnprocessableEntity || len(body) != 3 || body["code"] != "message_blocked" || body["reason"] != string(reason) || body["message"] == "" {
+			t.Errorf("%s: %d %s", reason, rec.Code, rec.Body)
+		}
+	}
+}

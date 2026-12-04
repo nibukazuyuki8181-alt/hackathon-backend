@@ -187,10 +187,15 @@ type TradeRepository interface {
 	SetPayment(ctx context.Context, userID uint64, method PaymentMethod, label string) error
 	// FindOrder は取引（見つからなければ ErrNotFound）。
 	FindOrder(ctx context.Context, id uint64) (Order, error)
-	// Receive は、購入者が受け取った（発送済みのときだけ。違えば ErrConflict）。出品者に知らせる。
+	// Receive は、購入者が受け取った（発送済みのときだけ。違えば ErrConflict）。預かった代金は出品者の売上になる。出品者に知らせる。
 	Receive(ctx context.Context, orderID, buyerID uint64) error
-	// RequestCancel は、取引のキャンセルを申請する（受け取りの前で、申請中でないとき。違えば ErrConflict）。相手に知らせる。
-	RequestCancel(ctx context.Context, orderID uint64, by Side, reason string) error
+	// RequestCancel は、取引の取り消しを申請する（受け取りの前で、申請中でないとき。違えば ErrConflict）。相手に知らせる。
+	// 購入者の申請で、未発送のまま発送の期限を過ぎていれば（CancelIsImmediate）、相手の回答を待たずに成立させる
+	// （返金、商品と探しものを募集中に戻す、双方にお知らせ）。そのとき immediate=true。
+	RequestCancel(ctx context.Context, orderID uint64, by Side, code CancelReasonCode, reason string, now time.Time) (immediate bool, err error)
+	// AutoComplete は、発送済みで取り消しの申請が出ていない取引を、受け取り済みにする（代金は出品者の売上になる）。
+	// 双方に知らせる。状態が違えば何もしない（ok=false）。
+	AutoComplete(ctx context.Context, orderID uint64) (ok bool, err error)
 	// RespondCancel は、相手の申請に答える。approve なら取引を取り消して返金済みにし、商品と探しものをまた相手を探す状態に戻す。
 	RespondCancel(ctx context.Context, orderID uint64, by Side, approve bool) error
 }

@@ -383,7 +383,7 @@ paths:
   /me/orders:
     get:
       tags: [M3 購入]
-      summary: 購入した商品・売れた商品
+      summary: 購入した商品・売れた商品。各行に payout_status（held 預かり中 / released 出品者の売上になった / refunded 購入者に返した）
       parameters:
         - { name: side, in: query, schema: { type: string, enum: [buy, sell] } }
       responses:
@@ -430,7 +430,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
     post:
       tags: [M4 DM]
-      summary: メッセージを送る
+      summary: メッセージを送る。連絡先の交換（電話番号・メールアドレス・URL・SNS の ID）と、アプリの外での支払い（振込先・送金アプリ）を含む文は保存せずに 422 message_blocked（本文に reason contact | outside_payment と、画面に出す message）
       requestBody:
         content:
           application/json:
@@ -511,7 +511,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
       tags: [M3 購入]
-      summary: 取引の画面。商品代金・販売手数料（5%）・販売利益（送料を引く前）・配送方法・送料の負担・購入日時・商品ID・配送の状況（stage と timeline）・発送先・キャンセルの状態・支払いの状態（payment_status: paid / refunded、paid_at、refunded_at。取り消しが成立すると refunded）。手数料と利益は出品者にだけ、支払い方法は購入者にだけ返す
+      summary: 取引の画面。商品代金・販売手数料（5%）・販売利益（送料を引く前）・配送方法・送料の負担・購入日時・商品ID・配送の状況（stage と timeline）・発送先・キャンセルの状態・支払いの状態（payment_status: paid / refunded、paid_at、refunded_at。取り消しが成立すると refunded）・預かった代金の状態（payout_status: held / released / refunded）・発送の期限（ship_deadline）・自動で完了する日時（auto_complete_at。未発送なら null）・取り消しの理由（cancel_reason_code。申請がなければ null。cancel.reason_code にも入る）。手数料と利益は出品者にだけ、支払い方法は購入者にだけ返す
       responses:
         "200": { description: OK }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -528,9 +528,10 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
       tags: [M3 購入]
-      summary: 取引のキャンセルを申請する（本文 {reason}。受け取りの前、申請中でないとき）。相手に知らせる。相手が相手役なら、すぐに同意する
+      summary: 取引の取り消しを申請する。本文 {reason_code: not_shipped | not_as_described | mistake | other, reason: 自由記述（任意・500文字まで）}（reason_code がなければ other）。受け取りの前（発送のあとでも可）で、申請中でないとき。相手に知らせる。購入者の申請で、未発送のまま発送の期限（ship_deadline）を過ぎていれば、相手の同意なしで成立して全額が戻る（双方に cancelled のお知らせ）。相手が相手役なら、すぐに同意する
       responses:
         "204": { description: OK }
+        "400": { description: "invalid_reason（知らない reason_code、500文字を超える）" }
         "409": { description: いまは申請できない }
 
   /orders/{id}/cancel-respond:
@@ -564,6 +565,23 @@ paths:
       summary: 支払い方法を登録する（本文 {method: card|convenience|bank|carrier, brand, last4}）。カード番号そのものは受け取らない
       responses:
         "200": { description: OK }
+
+  /config:
+    get:
+      tags: [M3 購入]
+      summary: 画面に出す決まりの数字。ログインなしで読める
+      security: []
+      responses:
+        "200": { description: "{fee_percent: 5, ship_deadline_days: 7, auto_complete_days: 9, confirm_deadline_days: 3, min_price: 300, max_price: 9999999}（期限は SHIP_DEADLINE / AUTO_COMPLETE_AFTER / APPROVAL_EXPIRY を日数に切り上げたもの）" }
+
+  /reports:
+    post:
+      tags: [M3 購入]
+      summary: 問題を報告する。本文 {target_type: order | negotiation | conversation, target_id, reason_code: not_shipped | not_as_described | suspicious | abusive | other, note: 任意（500文字まで）, block: true で相手を「今後取引しない」設定に入れる}。自分が当事者の対象だけ。block すると、その相手はマッチングの候補から外れ、2人の間で進行中の交渉は不成立になる（お知らせは「まとまりませんでした」と同じ）
+      responses:
+        "201": { description: "{id}" }
+        "400": { description: invalid_report }
+        "404": { $ref: "#/components/responses/NotFound" }
 
   /restrictions:
     get:

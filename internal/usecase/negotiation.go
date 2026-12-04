@@ -22,7 +22,24 @@ type NegotiationUsecase struct {
 
 	reviews     domain.ReviewRepository
 	users       domain.UserRepository
-	autoApprove bool // 相手役（テスト用アカウント）の買い手は自動で購入する（FEATURE_DEMO_AUTO_APPROVE）
+	autoApprove bool              // 相手役（テスト用アカウント）の買い手は自動で購入する（FEATURE_DEMO_AUTO_APPROVE）
+	terms       domain.TradeTerms // 発送の期限・自動完了までの日数
+}
+
+// WithTerms は、取引の期限（発送の期限・自動完了までの日数）を決める。決めなければ既定（7日・9日）。
+func (u *NegotiationUsecase) WithTerms(t domain.TradeTerms) *NegotiationUsecase {
+	u.terms = t
+	return u
+}
+
+// shipDeadline は、いま購入が確定したときの発送の期限。
+func (u *NegotiationUsecase) shipDeadline() time.Time {
+	return u.now().Add(u.terms.OrDefault().ShipWithin)
+}
+
+// autoCompleteAt は、いま発送したときに、受け取りの確認がなくても自動で完了する日時。
+func (u *NegotiationUsecase) autoCompleteAt() time.Time {
+	return u.now().Add(u.terms.OrDefault().AutoCompleteAfter)
 }
 
 // WithReview は、確認（購入・見送り・期限切れ）と取引に使う依存を足す。
@@ -159,7 +176,7 @@ func (u *NegotiationUsecase) autoApproveDemo(ctx context.Context, n domain.Negot
 	if err != nil || !buyer.IsDemo {
 		return
 	}
-	if _, err := u.reviews.Approve(ctx, n.ID, agreed, false); err != nil {
+	if _, err := u.reviews.Approve(ctx, n.ID, agreed, false, u.shipDeadline()); err != nil {
 		slog.WarnContext(ctx, "auto purchase failed", "negotiation_id", n.ID, "error", err)
 		return
 	}
@@ -206,7 +223,7 @@ func (u *NegotiationUsecase) Approve(ctx context.Context, user domain.User, id u
 		return 0, errBuyerOnly
 	}
 	// 相手役（テスト用アカウント）は、住所・支払い方法がなくても通す
-	orderID, err := u.reviews.Approve(ctx, id, expectedPrice, !user.IsDemo)
+	orderID, err := u.reviews.Approve(ctx, id, expectedPrice, !user.IsDemo, u.shipDeadline())
 	if err != nil {
 		return 0, purchaseError(err)
 	}
@@ -325,7 +342,7 @@ func (u *NegotiationUsecase) afterOrderDemo(ctx context.Context, negID uint64) {
 		return
 	}
 	if usr, err := u.users.FindByID(ctx, o.SellerID); err == nil && usr.IsDemo {
-		if err := u.reviews.Ship(ctx, o.ID, o.SellerID); err != nil && !errors.Is(err, domain.ErrConflict) {
+		if err := u.reviews.Ship(ctx, o.ID, o.SellerID, u.autoCompleteAt()); err != nil && !errors.Is(err, domain.ErrConflict) {
 			slog.WarnContext(ctx, "auto ship failed", "order_id", o.ID, "error", err)
 		}
 	}
@@ -361,7 +378,7 @@ func (u *NegotiationUsecase) Orders(ctx context.Context, user domain.User) ([]Or
 
 // Ship は出品者の「発送した」。
 func (u *NegotiationUsecase) Ship(ctx context.Context, user domain.User, orderID uint64) error {
-	err := u.reviews.Ship(ctx, orderID, user.ID)
+	err := u.reviews.Ship(ctx, orderID, user.ID, u.autoCompleteAt())
 	if errors.Is(err, domain.ErrConflict) {
 		return domain.NewError(domain.KindConflict, "cannot_ship", "この取引は発送の操作ができません")
 	}
