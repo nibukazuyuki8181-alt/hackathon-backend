@@ -132,7 +132,7 @@ type AgentSearching struct {
 	Title      string
 	Image      string
 	Ref        AgentRef
-	HasRequest bool // 商品からのお願いがある（A2。まだ作っていないので、いまは常に false）
+	HasRequest bool // 商品からのお願いがある（いまは、電池を内蔵する製品の「PSE マークを確かめたい」だけ）
 	Paused     bool // 打診を受けない出品・停止中の探しもの
 }
 
@@ -280,7 +280,8 @@ func BuildAgentView(userID uint64, deals []Deal, items []ItemSummary, intents []
 			v.YourTurn = append(v.YourTurn, AgentTurn{Kind: TurnSetPrice, Side: AgentSell, Title: it.Name, Image: img, Ref: AgentRef{ItemID: it.ID}})
 			continue
 		}
-		v.Searching = append(v.Searching, AgentSearching{Side: AgentSell, Title: it.Name, Image: img, Ref: AgentRef{ItemID: it.ID}, Paused: !it.AcceptOffers})
+		v.Searching = append(v.Searching, AgentSearching{Side: AgentSell, Title: it.Name, Image: img, Ref: AgentRef{ItemID: it.ID}, Paused: !it.AcceptOffers,
+			HasRequest: it.HasRequest})
 	}
 	for _, in := range intents {
 		if in.Status != IntentActive && in.Status != IntentPaused {

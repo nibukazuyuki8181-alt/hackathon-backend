@@ -11,7 +11,7 @@ import (
 )
 
 // AnalyzePromptVersion は、読み取りのプロンプトの版。
-const AnalyzePromptVersion = "analyze_item.v1"
+const AnalyzePromptVersion = "analyze_item.v2"
 
 var analyzeTmpl = template.Must(template.ParseFS(prompts.FS, AnalyzePromptVersion+".txt"))
 
@@ -25,16 +25,39 @@ func labels(keys []string) []keyLabel {
 	return out
 }
 
+// restrictionLine は、プロンプトに入れる分類1つ（code・段階・名前・例）。
+type restrictionLine struct{ Code, Level, Label, Examples string }
+
+// restrictionLines は、Gemini に選ばせる分類の一覧（言葉の照合だけの分類は入れない。forIntent なら出品だけの分類も外す）。
+func restrictionLines(forIntent bool) []restrictionLine {
+	var out []restrictionLine
+	for _, code := range domain.AIRestrictionCodes(forIntent) {
+		d, ok := domain.FindRestriction(domain.RestrictionCode(code))
+		if !ok {
+			continue // none
+		}
+		out = append(out, restrictionLine{string(d.Code), string(d.Level), d.Label, strings.Join(d.Examples, "、")})
+	}
+	return out
+}
+
+// restrictionProps は、出力の JSON Schema に足す項目（分類は enum で、決まったものからしか選べない）。
+func restrictionProps(forIntent bool) (code, certainty map[string]any) {
+	return map[string]any{"type": "string", "enum": domain.AIRestrictionCodes(forIntent)},
+		map[string]any{"type": "string", "enum": []string{domain.CertaintyClear, domain.CertaintyPossible}}
+}
+
 func analyzeSystem(categories []domain.Category) (string, error) {
 	type cat struct {
 		Name string
 		Keys []keyLabel
 	}
 	data := struct {
-		Categories []cat
-		Common     []keyLabel
-		Conditions any
-	}{Common: labels(domain.CommonAttributeKeys), Conditions: domain.Conditions}
+		Categories   []cat
+		Common       []keyLabel
+		Conditions   any
+		Restrictions []restrictionLine
+	}{Common: labels(domain.CommonAttributeKeys), Conditions: domain.Conditions, Restrictions: restrictionLines(false)}
 	for _, c := range categories {
 		data.Categories = append(data.Categories, cat{c.Name, labels(c.AttributeKeys)})
 	}
@@ -65,6 +88,7 @@ func analyzeSchema(categories []domain.Category) map[string]any {
 		conds = append(conds, string(c.Value))
 	}
 	str := map[string]any{"type": "string"}
+	restrictionCode, restrictionCertainty := restrictionProps(false)
 	return map[string]any{
 		"type": "object",
 		"properties": map[string]any{
@@ -83,11 +107,13 @@ func analyzeSchema(categories []domain.Category) map[string]any {
 			}},
 			"condition":              map[string]any{"type": "string", "enum": conds},
 			"multiple_items":         map[string]any{"type": "boolean"},
-			"prohibited":             map[string]any{"type": "boolean"},
+			"restriction_code":       restrictionCode,
+			"restriction_certainty":  restrictionCertainty,
+			"restriction_reason":     str,
 			"missing_important_keys": map[string]any{"type": "array", "items": map[string]any{"type": "string", "enum": keys}},
 			"photo_hint":             str,
 		},
-		"required": []string{"category", "name", "attributes", "condition", "multiple_items", "prohibited", "missing_important_keys", "photo_hint"},
+		"required": []string{"category", "name", "attributes", "condition", "multiple_items", "restriction_code", "restriction_certainty", "restriction_reason", "missing_important_keys", "photo_hint"},
 	}
 }
 
@@ -123,18 +149,21 @@ func (c *Client) AnalyzeItem(ctx context.Context, in domain.AnalyzeInput) (domai
 			Status string `json:"status"`
 			Source string `json:"source"`
 		} `json:"attributes"`
-		Condition     string   `json:"condition"`
-		MultipleItems bool     `json:"multiple_items"`
-		Prohibited    bool     `json:"prohibited"`
-		MissingKeys   []string `json:"missing_important_keys"`
-		PhotoHint     string   `json:"photo_hint"`
+		Condition            string   `json:"condition"`
+		MultipleItems        bool     `json:"multiple_items"`
+		RestrictionCode      string   `json:"restriction_code"`
+		RestrictionCertainty string   `json:"restriction_certainty"`
+		RestrictionReason    string   `json:"restriction_reason"`
+		MissingKeys          []string `json:"missing_important_keys"`
+		PhotoHint            string   `json:"photo_hint"`
 	}
 	if err := c.generate(ctx, system, parts, analyzeSchema(in.Categories), &out); err != nil {
 		return domain.RawAnalyzeResult{}, err
 	}
 	raw := domain.RawAnalyzeResult{
 		CategoryName: out.Category, Name: out.Name, Condition: out.Condition,
-		MultipleItems: out.MultipleItems, Prohibited: out.Prohibited, MissingKeys: out.MissingKeys, PhotoHint: out.PhotoHint,
+		MultipleItems: out.MultipleItems, MissingKeys: out.MissingKeys, PhotoHint: out.PhotoHint,
+		RestrictionCode: out.RestrictionCode, RestrictionCertainty: out.RestrictionCertainty, RestrictionReason: out.RestrictionReason,
 	}
 	for _, a := range out.Attributes {
 		raw.Attributes = append(raw.Attributes, domain.RawAttribute{Key: a.Key, Value: a.Value, Status: a.Status, Source: a.Source})

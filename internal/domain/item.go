@@ -56,6 +56,19 @@ type Item struct {
 	Version          uint32
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
+
+	// 出品禁止物のルール: 「確かめてから出品」の分類（なければ空）と、出品者が「当てはまらないことを確かめました」と答えた日時
+	// （電池を内蔵する製品は確かめを求めないので、分類だけが入る）
+	RestrictionCode        RestrictionCode
+	RestrictionConfirmedAt *time.Time
+	// HasRequest は、商品からのお願い（未確認の PSE マークを確かめたい など）が残っているか
+	HasRequest bool
+}
+
+// ItemRestriction は、出品に記録する「確かめてから出品」の分類と、確かめた日時（確かめを求めない分類なら nil）。
+type ItemRestriction struct {
+	Code        RestrictionCode
+	ConfirmedAt *time.Time
 }
 
 // ItemDetail は、出品と項目・写真をまとめたもの。
@@ -83,6 +96,7 @@ type ItemChanges struct {
 	ShippingMethod   *ShippingMethod
 	ShippingPayer    *ShippingPayer
 	AcceptOffers     *bool
+	Restriction      *ItemRestriction // 出品禁止物のルールの記録を書き換える（nil なら変えない）
 }
 
 // AffectsMatching は、マッチングをやり直す必要がある変更かどうか。

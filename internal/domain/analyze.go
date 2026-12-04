@@ -26,10 +26,11 @@ type AnalyzeResult struct {
 	Name          string
 	Condition     Condition
 	Attributes    []Attribute
-	MultipleItems bool     // 写真に商品が複数写っている
-	Prohibited    bool     // 出品禁止の商品
-	MissingKeys   []string // 撮影・入力を促す項目
-	PhotoHint     string   // 足りない項目を埋めるための撮影の案内（1文）
+	MultipleItems bool        // 写真に商品が複数写っている
+	Prohibited    bool        // 出品できない商品（Restriction.Level が block のときと同じ）
+	MissingKeys   []string    // 撮影・入力を促す項目
+	PhotoHint     string      // 足りない項目を埋めるための撮影の案内（1文）
+	Restriction   Restriction // 出品禁止物のルールの判定（AI の判定と、言葉の照合を合わせたもの）
 }
 
 // RawAnalyzeResult は、AI が返したそのままの結果。NormalizeAnalyze で検証してから使う。
@@ -39,9 +40,12 @@ type RawAnalyzeResult struct {
 	Condition     string
 	Attributes    []RawAttribute
 	MultipleItems bool
-	Prohibited    bool
 	MissingKeys   []string
 	PhotoHint     string
+	// 出品禁止物のルールの分類（決まった code か none）、確かさ（clear / possible）、何を見てそう判断したか
+	RestrictionCode      string
+	RestrictionCertainty string
+	RestrictionReason    string
 }
 
 // RawAttribute は、AI が返した項目1つ。
@@ -110,7 +114,6 @@ func NormalizeAnalyze(raw RawAnalyzeResult, categories []Category) AnalyzeResult
 		Condition:     cond,
 		Attributes:    attrs,
 		MultipleItems: raw.MultipleItems,
-		Prohibited:    raw.Prohibited,
 		MissingKeys:   missing,
 		PhotoHint:     truncate(strings.TrimSpace(raw.PhotoHint), maxPhotoHintLength),
 	}

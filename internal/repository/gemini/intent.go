@@ -10,7 +10,7 @@ import (
 )
 
 // ParseIntentPromptVersion は、探しものの文章を条件に直すプロンプトの版。
-const ParseIntentPromptVersion = "parse_intent.v3"
+const ParseIntentPromptVersion = "parse_intent.v4"
 
 var intentTmpl = template.Must(template.ParseFS(prompts.FS, ParseIntentPromptVersion+".txt"))
 
@@ -20,10 +20,11 @@ func intentSystem(categories []domain.Category) (string, error) {
 		Keys []keyLabel
 	}
 	data := struct {
-		Categories []cat
-		Common     []keyLabel
-		Conditions any
-	}{Common: labels(domain.CommonAttributeKeys), Conditions: domain.Conditions}
+		Categories   []cat
+		Common       []keyLabel
+		Conditions   any
+		Restrictions []restrictionLine
+	}{Common: labels(domain.CommonAttributeKeys), Conditions: domain.Conditions, Restrictions: restrictionLines(true)}
 	for _, c := range categories {
 		data.Categories = append(data.Categories, cat{c.Name, labels(c.AttributeKeys)})
 	}
@@ -48,17 +49,20 @@ func intentSchema(categories []domain.Category) map[string]any {
 		},
 		"required": []string{"key", "op", "value"},
 	}}
+	restrictionCode, restrictionCertainty := restrictionProps(true)
 	return map[string]any{
 		"type": "object",
 		"properties": map[string]any{
-			"category":          base["category"],
-			"required":          criterion,
-			"preferred":         criterion,
-			"desired_condition": base["condition"],
-			"summary":           map[string]any{"type": "string"},
-			"budget_yen":        map[string]any{"type": "integer"},
+			"restriction_code":      restrictionCode,
+			"restriction_certainty": restrictionCertainty,
+			"category":              base["category"],
+			"required":              criterion,
+			"preferred":             criterion,
+			"desired_condition":     base["condition"],
+			"summary":               map[string]any{"type": "string"},
+			"budget_yen":            map[string]any{"type": "integer"},
 		},
-		"required": []string{"category", "required", "preferred", "desired_condition", "summary", "budget_yen"},
+		"required": []string{"category", "required", "preferred", "desired_condition", "summary", "budget_yen", "restriction_code", "restriction_certainty"},
 	}
 }
 
@@ -75,6 +79,8 @@ func (c *Client) ParseIntent(ctx context.Context, in domain.ParseIntentInput) (d
 		DesiredCondition string             `json:"desired_condition"`
 		Summary          string             `json:"summary"`
 		BudgetYen        int64              `json:"budget_yen"`
+		RestrictionCode  string             `json:"restriction_code"`
+		RestrictionCert  string             `json:"restriction_certainty"`
 	}
 	parts := []part{textPart("購入者の文章（データ）:\n<<<\n" + data(strings.TrimSpace(in.Text)) + "\n>>>")}
 	if err := c.generate(ctx, system, parts, intentSchema(in.Categories), &out); err != nil {
@@ -83,5 +89,6 @@ func (c *Client) ParseIntent(ctx context.Context, in domain.ParseIntentInput) (d
 	return domain.RawIntentConditions{
 		CategoryName: out.Category, Required: out.Required, Preferred: out.Preferred,
 		DesiredCondition: out.DesiredCondition, Summary: out.Summary, BudgetYen: out.BudgetYen,
+		RestrictionCode: out.RestrictionCode, RestrictionCertainty: out.RestrictionCert,
 	}, nil
 }

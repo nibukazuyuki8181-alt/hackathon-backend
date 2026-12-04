@@ -19,14 +19,22 @@ type ItemRepository struct {
 // NewItemRepository を作る。
 func NewItemRepository(db *sql.DB) *ItemRepository { return &ItemRepository{db: db} }
 
-const itemColumns = "id, owner_id, category_id, name, `condition`, description, knowledge, min_price, negotiation_style, shipping_method, shipping_payer, status, accept_offers, version, created_at, updated_at"
+const itemColumns = "id, owner_id, category_id, name, `condition`, description, knowledge, min_price, negotiation_style, shipping_method, shipping_payer, status, accept_offers, version, created_at, updated_at, restriction_code, restriction_confirmed_at, " +
+	"EXISTS (SELECT 1 FROM item_notes nt WHERE nt.item_id = items.id AND nt.kind = 'request' AND nt.resolved_at IS NULL)"
 
 func scanItem(row interface{ Scan(...any) error }) (domain.Item, error) {
 	var it domain.Item
 	var cond, style, status, ship, payer string
-	var desc, knowledge sql.NullString
+	var desc, knowledge, restriction sql.NullString
 	var minPrice sql.NullInt64
-	err := row.Scan(&it.ID, &it.OwnerID, &it.CategoryID, &it.Name, &cond, &desc, &knowledge, &minPrice, &style, &ship, &payer, &status, &it.AcceptOffers, &it.Version, &it.CreatedAt, &it.UpdatedAt)
+	var confirmed sql.NullTime
+	err := row.Scan(&it.ID, &it.OwnerID, &it.CategoryID, &it.Name, &cond, &desc, &knowledge, &minPrice, &style, &ship, &payer, &status, &it.AcceptOffers, &it.Version, &it.CreatedAt, &it.UpdatedAt,
+		&restriction, &confirmed, &it.HasRequest)
+	it.RestrictionCode = domain.RestrictionCode(restriction.String)
+	if confirmed.Valid {
+		t := confirmed.Time
+		it.RestrictionConfirmedAt = &t
+	}
 	it.ShippingMethod, it.ShippingPayer = domain.ShippingMethod(ship), domain.ShippingPayer(payer)
 	it.Knowledge = knowledge.String
 	if minPrice.Valid {
@@ -52,13 +60,35 @@ func insertAttributes(ctx context.Context, tx *sql.Tx, itemID uint64, attrs []do
 	return nil
 }
 
+// syncPSERequest は、電池を内蔵する製品の「PSE マークを確かめたい」というお願い（item_notes の request）を、項目に合わせる。
+// PSE マークの項目が未確認ならお願いを出し（まだなければ）、確かめられたら片づける。項目がなければ何もしない。
+func syncPSERequest(ctx context.Context, tx *sql.Tx, itemID uint64, attrs []domain.Attribute) error {
+	for _, a := range attrs {
+		if a.Key != domain.PSEMarkKey {
+			continue
+		}
+		if a.Value != nil && a.Status != domain.StatusUnknown {
+			_, err := tx.ExecContext(ctx, `UPDATE item_notes SET resolved_at = UTC_TIMESTAMP(3) WHERE item_id = ? AND kind = 'request' AND resolved_at IS NULL
+				AND JSON_UNQUOTE(JSON_EXTRACT(body, '$.key')) = ?`, itemID, domain.PSEMarkKey)
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `INSERT INTO item_notes (item_id, kind, body)
+			SELECT ?, 'request', JSON_OBJECT('key', ?, 'reason', 'battery', 'photo', 'label') FROM DUAL
+			WHERE NOT EXISTS (SELECT 1 FROM item_notes WHERE item_id = ? AND kind = 'request' AND resolved_at IS NULL
+				AND JSON_UNQUOTE(JSON_EXTRACT(body, '$.key')) = ?)`, itemID, domain.PSEMarkKey, itemID, domain.PSEMarkKey)
+		return err
+	}
+	return nil
+}
+
 // Create は出品・項目を保存し、写真を結び付け、マッチングの job を積む。
 func (r *ItemRepository) Create(ctx context.Context, it domain.Item, attrs []domain.Attribute, imageIDs []uint64) (domain.Item, error) {
 	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx,
-			"INSERT INTO items (owner_id, category_id, name, `condition`, description, min_price, negotiation_style, shipping_method, shipping_payer, status, accept_offers) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+			"INSERT INTO items (owner_id, category_id, name, `condition`, description, min_price, negotiation_style, shipping_method, shipping_payer, status, accept_offers, restriction_code, restriction_confirmed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
 			it.OwnerID, it.CategoryID, it.Name, string(it.Condition), nullString(it.Description), it.MinPrice, string(it.NegotiationStyle),
-			string(orDefault(it.ShippingMethod, "undecided")), string(orDefault(it.ShippingPayer, domain.PayerSeller)), string(it.Status), it.AcceptOffers)
+			string(orDefault(it.ShippingMethod, "undecided")), string(orDefault(it.ShippingPayer, domain.PayerSeller)), string(it.Status), it.AcceptOffers,
+			nullString(string(it.RestrictionCode)), it.RestrictionConfirmedAt)
 		if err != nil {
 			return fmt.Errorf("insert item: %w", err)
 		}
@@ -68,6 +98,9 @@ func (r *ItemRepository) Create(ctx context.Context, it domain.Item, attrs []dom
 		}
 		it.ID = uint64(id)
 		if err := insertAttributes(ctx, tx, it.ID, attrs); err != nil {
+			return err
+		}
+		if err := syncPSERequest(ctx, tx, it.ID, attrs); err != nil {
 			return err
 		}
 		for i, imgID := range imageIDs {
@@ -156,7 +189,7 @@ func (r *ItemRepository) images(ctx context.Context, itemIDs []uint64) ([]domain
 		args[i] = id
 	}
 	rows, err := r.db.QueryContext(ctx,
-		`SELECT id, item_id, owner_id, object_name, kind, sort_order, created_at FROM item_images
+		`SELECT id, item_id, owner_id, object_name, kind, sort_order, created_at, COALESCE(restriction_code, ''), COALESCE(restriction_certainty, '') FROM item_images
 		 WHERE item_id IN (?`+strings.Repeat(",?", len(itemIDs)-1)+`) ORDER BY item_id, sort_order`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("find images: %w", err)
@@ -167,7 +200,7 @@ func (r *ItemRepository) images(ctx context.Context, itemIDs []uint64) ([]domain
 		var img domain.ItemImage
 		var itemID uint64
 		var kind string
-		if err := rows.Scan(&img.ID, &itemID, &img.OwnerID, &img.ObjectName, &kind, &img.SortOrder, &img.CreatedAt); err != nil {
+		if err := rows.Scan(&img.ID, &itemID, &img.OwnerID, &img.ObjectName, &kind, &img.SortOrder, &img.CreatedAt, &img.RestrictionCode, &img.RestrictionCertainty); err != nil {
 			return nil, err
 		}
 		img.ItemID, img.Kind = &itemID, domain.ImageKind(kind)
@@ -246,6 +279,10 @@ func (r *ItemRepository) Update(ctx context.Context, id uint64, version uint32, 
 	if ch.AcceptOffers != nil {
 		add("accept_offers", *ch.AcceptOffers)
 	}
+	if ch.Restriction != nil {
+		add("restriction_code", nullString(string(ch.Restriction.Code)))
+		add("restriction_confirmed_at", ch.Restriction.ConfirmedAt)
+	}
 	args = append(args, id, version)
 	return inTx(ctx, r.db, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, "UPDATE items SET "+strings.Join(sets, ", ")+" WHERE id = ? AND version = ?", args...)
@@ -260,6 +297,9 @@ func (r *ItemRepository) Update(ctx context.Context, id uint64, version uint32, 
 				return fmt.Errorf("replace attributes: %w", err)
 			}
 			if err := insertAttributes(ctx, tx, id, *ch.Attributes); err != nil {
+				return err
+			}
+			if err := syncPSERequest(ctx, tx, id, *ch.Attributes); err != nil {
 				return err
 			}
 		}
