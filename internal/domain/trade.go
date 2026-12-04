@@ -198,6 +198,11 @@ type TradeRepository interface {
 	// 購入者の申請で、未発送のまま発送の期限を過ぎていれば（CancelIsImmediate）、相手の回答を待たずに成立させる
 	// （返金、商品と探しものを募集中に戻す、双方にお知らせ）。そのとき immediate=true。
 	RequestCancel(ctx context.Context, orderID uint64, by Side, code CancelReasonCode, reason string, now time.Time) (immediate bool, err error)
+	// Rate は、当事者（raterID）が取引の相手を評価する。当事者でなければ ErrNotFound、
+	// まだ受け取り済みでなければ ErrNotDelivered、もう評価していれば ErrAlreadyRated。
+	Rate(ctx context.Context, orderID, raterID uint64, r Rating) error
+	// MyRating は、その人がこの取引で相手に付けた評価（まだなら nil）。相手が付けた評価は返さない。
+	MyRating(ctx context.Context, orderID, raterID uint64) (*Rating, error)
 	// AutoComplete は、発送済みで取り消しの申請が出ていない取引を、受け取り済みにする（代金は出品者の売上になる）。
 	// 双方に知らせる。状態が違えば何もしない（ok=false）。
 	AutoComplete(ctx context.Context, orderID uint64) (ok bool, err error)

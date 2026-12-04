@@ -86,17 +86,21 @@ type tradeResponse struct {
 	ShipDeadline   *time.Time `json:"ship_deadline"`
 	AutoCompleteAt *time.Time `json:"auto_complete_at"`
 	// 取り消しの申請の理由（not_shipped / not_as_described / mistake / other。申請がなければ null）
-	CancelReasonCode *string               `json:"cancel_reason_code"`
-	ShipTo           *domain.Address       `json:"ship_to"`
-	OrderedAt        time.Time             `json:"ordered_at"`
-	ItemID           uint64                `json:"item_id"`
-	NegotiationID    uint64                `json:"negotiation_id"`
-	ConversationID   uint64                `json:"conversation_id"`
-	Item             negItem               `json:"item"`
-	Partner          profileResponse       `json:"partner"`
-	PartnerIsDemo    bool                  `json:"partner_is_demo"`
-	Timeline         map[string]*time.Time `json:"timeline"`
-	Cancel           *cancelResponse       `json:"cancel"`
+	CancelReasonCode *string `json:"cancel_reason_code"`
+	// 自分が付けた評価（まだなら null）と、いま評価できるか（終わっていて、まだ自分が評価していない）。
+	// 相手が自分に付けた星・コメントは返さない
+	MyRating       *ratingResponse       `json:"my_rating"`
+	CanRate        bool                  `json:"can_rate"`
+	ShipTo         *domain.Address       `json:"ship_to"`
+	OrderedAt      time.Time             `json:"ordered_at"`
+	ItemID         uint64                `json:"item_id"`
+	NegotiationID  uint64                `json:"negotiation_id"`
+	ConversationID uint64                `json:"conversation_id"`
+	Item           negItem               `json:"item"`
+	Partner        profileResponse       `json:"partner"`
+	PartnerIsDemo  bool                  `json:"partner_is_demo"`
+	Timeline       map[string]*time.Time `json:"timeline"`
+	Cancel         *cancelResponse       `json:"cancel"`
 }
 
 type cancelResponse struct {
@@ -128,6 +132,10 @@ func (h *tradeHandler) trade(w http.ResponseWriter, r *http.Request) {
 		PartnerIsDemo: v.PartnerIsDemo, PaymentStatus: string(o.PaymentStatus), PaidAt: o.PaidAt, RefundedAt: o.RefundedAt,
 		PayoutStatus: string(o.PayoutStatus), ShipDeadline: o.ShipDeadline, AutoCompleteAt: o.AutoCompleteAt,
 		Timeline: map[string]*time.Time{"ordered": &o.CreatedAt, "shipped": v.ShippedAt, "in_transit": v.InTransitAt, "out_for_delivery": v.OutForDeliveryAt, "delivered": v.DeliveredAt}}
+	out.CanRate = v.CanRate
+	if v.MyRating != nil {
+		out.MyRating = &ratingResponse{Stars: v.MyRating.Stars, Comment: v.MyRating.Comment}
+	}
 	if v.Role == domain.SideSeller {
 		out.Fee, out.Profit = &o.Fee, &o.Profit
 	} else {
@@ -197,6 +205,34 @@ func (h *tradeHandler) respondCancel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.trades.RespondCancel(r.Context(), userFrom(r.Context()), id, req.Approve); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// ratingResponse は、自分が付けた評価。
+type ratingResponse struct {
+	Stars   uint8  `json:"stars"`
+	Comment string `json:"comment"`
+}
+
+// rate は取引の相手を評価する。本文は {"stars": 1〜5, "comment": "任意・200文字まで"}。
+func (h *tradeHandler) rate(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	var req struct {
+		Stars   int    `json:"stars"`
+		Comment string `json:"comment"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	if err := h.trades.Rate(r.Context(), userFrom(r.Context()), id, req.Stars, req.Comment); err != nil {
 		writeError(w, r, err)
 		return
 	}
