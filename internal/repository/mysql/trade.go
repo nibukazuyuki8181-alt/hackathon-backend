@@ -198,21 +198,15 @@ func (r *TradeRepository) RespondCancel(ctx context.Context, orderID uint64, by 
 			payment_status = 'refunded', refunded_at = UTC_TIMESTAMP(3) WHERE id = ?`, orderID); err != nil {
 			return fmt.Errorf("cancel order: %w", err)
 		}
-		// 商品と探しものを、また相手を探す状態に戻して、探し直す
-		if _, err := tx.ExecContext(ctx, `UPDATE items SET status = 'active', accept_offers = TRUE, version = version + 1 WHERE id = ? AND status = 'sold'`, itemID); err != nil {
-			return err
-		}
+		// 商品と探しものを、また相手を探す状態に戻して、探し直す（戻したものにだけ job を積む）
 		var intentID uint64
 		if err := tx.QueryRowContext(ctx, `SELECT m.purchase_intent_id FROM negotiations n JOIN matches m ON m.id = n.match_id WHERE n.id = ?`, negID).Scan(&intentID); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE purchase_intents SET status = 'active' WHERE id = ? AND status = 'fulfilled'`, intentID); err != nil {
+		if err := reopenItem(ctx, tx, itemID, domain.ItemSold); err != nil {
 			return err
 		}
-		if err := enqueueJob(ctx, tx, string(domain.JobMatchItem), itemID); err != nil {
-			return err
-		}
-		if err := enqueueJob(ctx, tx, string(domain.JobMatchIntent), intentID); err != nil {
+		if err := reopenIntent(ctx, tx, intentID, domain.IntentFulfilled); err != nil {
 			return err
 		}
 		return notify(ctx, tx, requester, string(domain.NotifyCancelled), orderID)

@@ -142,27 +142,6 @@ func (r *NegotiationRepository) Record(ctx context.Context, id uint64, side doma
 	})
 }
 
-// release は、終わった交渉の出品と探しものを募集中に戻し、組み合わせを閉じて、それぞれ別の相手を探し直す job を積む。
-func release(ctx context.Context, tx *sql.Tx, negID uint64) error {
-	var itemID, intentID uint64
-	if err := tx.QueryRowContext(ctx, `SELECT n.item_id, m.purchase_intent_id FROM negotiations n JOIN matches m ON m.id = n.match_id WHERE n.id = ?`, negID).Scan(&itemID, &intentID); err != nil {
-		return fmt.Errorf("release: %w", err)
-	}
-	if _, err := tx.ExecContext(ctx, `UPDATE matches m JOIN negotiations n ON n.match_id = m.id SET m.status = 'closed' WHERE n.id = ?`, negID); err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx, `UPDATE items SET status = 'active', version = version + 1 WHERE id = ? AND status = 'negotiating'`, itemID); err != nil {
-		return err
-	}
-	if _, err := tx.ExecContext(ctx, `UPDATE purchase_intents SET status = 'active' WHERE id = ? AND status = 'negotiating'`, intentID); err != nil {
-		return err
-	}
-	if err := enqueueJob(ctx, tx, string(domain.JobMatchItem), itemID); err != nil {
-		return err
-	}
-	return enqueueJob(ctx, tx, string(domain.JobMatchIntent), intentID)
-}
-
 // Fail は、交渉を不成立で終わらせる（running のときだけ）。
 func (r *NegotiationRepository) Fail(ctx context.Context, id uint64, reason string) error {
 	return inTx(ctx, r.db, func(tx *sql.Tx) error {
