@@ -115,7 +115,7 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 	jobRepo := mysql.NewJobRepository(db)
 	matcher := usecase.NewMatchUsecase(mysql.NewMatchRepository(db), mysql.NewItemRepository(db), mysql.NewIntentRepository(db),
 		mysql.NewCategoryRepository(db), jobRepo, ai, cfg.MatchCandidateLimit, cfg.MaxConcurrentNegotiations, cfg.NegotiationMaxRounds)
-	runner := worker.NewRunner(jobRepo, cfg.JobMaxAttempts)
+	runner := worker.NewRunner(jobRepo, cfg.JobMaxAttempts).WithJobTimeout(cfg.JobTimeout)
 	runner.Handle(domain.JobMatchItem, matcher.MatchItem)
 	var researcher domain.ItemResearcher
 	if cfg.ResearchEnabled {
@@ -173,6 +173,10 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Tick: handler.TickConfig{
 			Runner: runner, Budget: cfg.TickTimeBudget, UserBudget: cfg.UserRunBudget,
 			Audience: cfg.TickAudience, ServiceAccount: cfg.TickServiceAcct, AllowUnverified: cfg.Env == "local",
+			Sweep: func(ctx context.Context) error {
+				_, err := negotiator.ExpireOverdue(ctx)
+				return err
+			},
 			Seed:   func(ctx context.Context) (any, error) { return seeder.Reset(ctx) },
 			Sample: func(ctx context.Context, email string) (any, error) { return sampler.Fill(ctx, email) },
 			MailTest: func(ctx context.Context) error {

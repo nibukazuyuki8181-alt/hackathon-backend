@@ -214,5 +214,24 @@ func (u *MatchUsecase) start(ctx context.Context, cands []domain.Candidate) erro
 	return nil
 }
 
+// ErrNotYet は、job がまだ実行する時刻ではなかったとき（期限切れの job が少し早く動いた など）。
+// NotYetError で包んで、あとどれだけ待つかを伝える。
+var ErrNotYet = errors.New("not yet")
+
+// NotYetError は「まだ早い。Wait だけ待ってからやり直す」。
+type NotYetError struct{ Wait time.Duration }
+
+func (e NotYetError) Error() string        { return "not yet: wait " + e.Wait.String() }
+func (e NotYetError) Is(target error) bool { return target == ErrNotYet }
+
+// NotYetWait は、err から待つ時間を取り出す（分からなければ1分）。少なくとも1秒は待つ。
+func NotYetWait(err error) time.Duration {
+	var e NotYetError
+	if errors.As(err, &e) && e.Wait > 0 {
+		return e.Wait + time.Second
+	}
+	return time.Minute
+}
+
 // RetryLater は、上限で待たされた job をあとでやり直すための待ち時間。
 const RetryLater = 2 * time.Minute
