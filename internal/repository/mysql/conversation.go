@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 )
@@ -90,7 +91,9 @@ func (r *ConversationRepository) Messages(ctx context.Context, convID, afterID u
 	return out, rows.Err()
 }
 
-// Send はメッセージを保存し、相手のお知らせに出す（同じ会話で読んでいないお知らせがあれば、1件にまとめる）。
+// Send はメッセージを保存し、相手のお知らせに出す。
+// 同じ会話で読んでいないお知らせがあれば、新しく作らずに時刻だけ新しくする（お知らせが最初の1通で止まらないように）。
+// メールは、前に送ってから domain.MessageMailInterval が過ぎていれば、もう一度送る。
 func (r *ConversationRepository) Send(ctx context.Context, m domain.Message) (domain.Message, error) {
 	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, `INSERT INTO messages (conversation_id, sender_id, body) VALUES (?, ?, ?)`, m.ConversationID, m.SenderID, m.Body)
@@ -112,15 +115,37 @@ func (r *ConversationRepository) Send(ctx context.Context, m domain.Message) (do
 		if m.SenderID == buyer {
 			to = seller
 		}
-		var unread int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM notifications WHERE user_id = ? AND type = 'message' AND ref_id = ? AND read_at IS NULL`,
-			to, m.ConversationID).Scan(&unread); err != nil {
+		var noteID uint64
+		var emailed sql.NullTime
+		err = tx.QueryRowContext(ctx, `SELECT id, emailed_at FROM notifications WHERE user_id = ? AND type = 'message' AND ref_id = ? AND read_at IS NULL
+			ORDER BY id DESC LIMIT 1 FOR UPDATE`, to, m.ConversationID).Scan(&noteID, &emailed)
+		if errors.Is(err, sql.ErrNoRows) {
+			return notify(ctx, tx, to, string(domain.NotifyMessage), m.ConversationID)
+		}
+		if err != nil {
+			return fmt.Errorf("unread message notification: %w", err)
+		}
+		var emailedAt *time.Time
+		if emailed.Valid {
+			emailedAt = &emailed.Time
+		}
+		if !domain.ShouldMailMessageAgain(emailedAt, m.CreatedAt) {
+			_, err := tx.ExecContext(ctx, `UPDATE notifications SET created_at = UTC_TIMESTAMP(3) WHERE id = ?`, noteID)
 			return err
 		}
-		if unread > 0 {
-			return nil
+		if _, err := tx.ExecContext(ctx, `UPDATE notifications SET created_at = UTC_TIMESTAMP(3), emailed_at = NULL WHERE id = ?`, noteID); err != nil {
+			return err
 		}
-		return notify(ctx, tx, to, string(domain.NotifyMessage), m.ConversationID)
+		return enqueueJob(ctx, tx, string(domain.JobSendEmail), noteID)
 	})
 	return m, err
+}
+
+// MarkRead は、その会話の新着メッセージのお知らせを既読にする（メッセージを読み込んだとき）。
+func (r *ConversationRepository) MarkRead(ctx context.Context, convID, userID uint64) error {
+	if _, err := r.db.ExecContext(ctx, `UPDATE notifications SET read_at = UTC_TIMESTAMP(3)
+		WHERE user_id = ? AND type = 'message' AND ref_id = ? AND read_at IS NULL`, userID, convID); err != nil {
+		return fmt.Errorf("mark messages read: %w", err)
+	}
+	return nil
 }

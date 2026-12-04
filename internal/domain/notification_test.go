@@ -3,6 +3,7 @@ package domain
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestMailForLang(t *testing.T) {
@@ -26,5 +27,19 @@ func TestParseLang(t *testing.T) {
 	}
 	if l, ok := ParseLang("en"); !ok || l != LangEn {
 		t.Error("en should be accepted")
+	}
+}
+
+func TestShouldMailMessageAgain(t *testing.T) {
+	now := time.Now()
+	old, recent := now.Add(-MessageMailInterval), now.Add(-time.Minute)
+	if ShouldMailMessageAgain(nil, now) {
+		t.Error("a mail that is still queued must not be queued again")
+	}
+	if ShouldMailMessageAgain(&recent, now) {
+		t.Error("a mail sent just now must not be sent again")
+	}
+	if !ShouldMailMessageAgain(&old, now) {
+		t.Error("after the interval, mail again")
 	}
 }

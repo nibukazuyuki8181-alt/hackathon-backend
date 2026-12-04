@@ -39,7 +39,7 @@ const notificationColumns = `id, user_id, type, ref_id, read_at, emailed_at, cre
 
 // List は新しい順に返す。
 func (r *NotificationRepository) List(ctx context.Context, userID uint64, limit int) ([]domain.Notification, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT `+notificationColumns+` FROM notifications WHERE user_id = ? ORDER BY id DESC LIMIT ?`, userID, limit)
+	rows, err := r.db.QueryContext(ctx, `SELECT `+notificationColumns+` FROM notifications WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ?`, userID, limit)
 	if err != nil {
 		return nil, fmt.Errorf("list notifications: %w", err)
 	}
