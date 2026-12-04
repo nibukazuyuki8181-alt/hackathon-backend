@@ -565,6 +565,24 @@ paths:
       responses:
         "200": { description: OK }
 
+  /me/agent:
+    get:
+      tags: [X4 ホームとお知らせ]
+      summary: エージェントタブ。1回の呼び出しで、お知らせ（未読・新しい順・最大10件）、あなたの番、金額を相談中、相手を探している を返す。自分の非公開金額と相手の情報は入れない。ない値は null
+      responses:
+        "200":
+          description: |
+            {notices: [{id, type, title, negotiation_id, order_id, conversation_id, item_id, intent_id, created_at}],
+             your_turn: [{kind, side, title, image_url, price, negotiation_id, order_id, item_id, intent_id, conversation_id, deadline}],
+             negotiating: [{side, title, image_url, round, max_rounds, negotiation_id, item_id, intent_id}],
+             searching: [{side, title, image_url, item_id, intent_id, has_request, paused}]}
+            notices.type は message / agreed / sold / purchased / shipped / delivered / negotiation_failed / expired / cancel_requested / cancelled。
+            your_turn.kind は purchase（購入者）/ cancel_respond / ship（出品者）/ receive（購入者）/ set_price（金額が空欄の出品）の順。
+            side は buy（探しもの側。intent_id だけ入る）/ sell（出品側。item_id だけ入る）。
+            image_url は、出品側は自分の商品の写真、探しもの側は purchase / receive のときだけ相手の商品の写真。
+            まとまったあと購入者の手続きを待っている出品は、negotiating に出す。既読にするのは POST /notifications/read（メッセージは会話を読み込むと既読）
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
   /internal/tick:
     post:
       tags: [内部]
