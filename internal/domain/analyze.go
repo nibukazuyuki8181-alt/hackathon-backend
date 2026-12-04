@@ -169,5 +169,9 @@ func findCategory(categories []Category, name string) (Category, bool) {
 	return Category{}, false
 }
 
-// ErrAIBusy は、AI が一時的に使えない（混雑・一時的な障害）とき。少し待ってやり直せばよい。
+// ErrAIBusy は、AI が一時的に使えない（混雑・タイムアウト・通信エラー・サーバー側の障害）とき。少し待ってやり直せばよい。
 var ErrAIBusy = errorString("ai busy")
+
+// ErrAIConfig は、待っても直らない AI の呼び出しの失敗（設定の誤り: モデル名・権限・認証情報・リクエストの形）。
+// 交渉の出来とは関係がないので、交渉は閉じずに、仕事の失敗として扱う（直してから積み直せるように）。
+var ErrAIConfig = errorString("ai misconfigured")
