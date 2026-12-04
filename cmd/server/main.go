@@ -149,7 +149,9 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		return handler.Deps{}, nil, err
 	}
 	itemsUC := usecase.NewItemUsecase(mysql.NewItemRepository(db), imageRepo, mysql.NewCategoryRepository(db), cfg.DailyPostLimit, time.Now)
-	intentsUC := usecase.NewIntentUsecase(mysql.NewIntentRepository(db), mysql.NewCategoryRepository(db), ai, cfg.DailyPostLimit, time.Now)
+	usage := mysql.NewAIUsageRepository(db)
+	intentsUC := usecase.NewIntentUsecase(mysql.NewIntentRepository(db), mysql.NewCategoryRepository(db), ai, cfg.DailyPostLimit, time.Now).
+		WithAIDailyLimit(usage, cfg.AIDailyLimit)
 	imagesUC := usecase.NewImageUsecase(imageRepo, images)
 	sampler, err := usecase.NewSampleUsecase(mysql.NewUserRepository(db), mysql.NewCategoryRepository(db), imagesUC, itemsUC, intentsUC, usecase.SamplePhotos)
 	if err != nil {
@@ -163,12 +165,13 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Auth:           verifier,
 		Users:          usecase.NewUserUsecase(mysql.NewUserRepository(db), cfg.DemoEmails),
 		Images:         imagesUC,
-		Analyze:        usecase.NewAnalyzeUsecase(imageRepo, images, mysql.NewCategoryRepository(db), ai),
-		Items:          itemsUC,
-		Storage:        images,
-		Negotiations:   negotiator,
-		Notifications:  notifier,
-		Home:           home,
+		Analyze: usecase.NewAnalyzeUsecase(imageRepo, images, mysql.NewCategoryRepository(db), ai).
+			WithDailyLimit(usage, cfg.AIDailyLimit, time.Now),
+		Items:         itemsUC,
+		Storage:       images,
+		Negotiations:  negotiator,
+		Notifications: notifier,
+		Home:          home,
 		Trades: usecase.NewTradeUsecase(mysql.NewTradeRepository(db), mysql.NewReviewRepository(db), mysql.NewUserRepository(db),
 			negotiator.Profile, cfg.ShippingStep, time.Now),
 		RequireEmailVerified: cfg.RequireEmailVerified,

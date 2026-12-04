@@ -39,6 +39,9 @@ type Config struct {
 	// DailyPostLimit は、1人が1日に登録できる出品・探しものの数。
 	DailyPostLimit int
 
+	// AIDailyLimit は、1人が1日に使える写真の読み取り・文章の読み取りの回数（それぞれ。AI_DAILY_LIMIT。0 なら上限なし）。
+	AIDailyLimit int
+
 	// GCSBucket は商品写真のバケット。空ならローカルのディスク（LocalImagesDir）に置く。
 	GCSBucket      string
 	LocalImagesDir string
@@ -106,6 +109,7 @@ func Load() Config {
 		DemoEmails:        splitList(getEnv("DEMO_EMAILS", "")),
 
 		DailyPostLimit: getInt("DAILY_POST_LIMIT", 20),
+		AIDailyLimit:   getInt("AI_DAILY_LIMIT", 100),
 
 		GCSBucket:      getEnv("GCS_BUCKET", ""),
 		LocalImagesDir: getEnv("LOCAL_IMAGES_DIR", "./tmp/images"),
