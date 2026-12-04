@@ -156,16 +156,6 @@ func (r *UserRepository) SetNotifyLang(ctx context.Context, id uint64, lang doma
 	return nil
 }
 
-// RatingSummary は、受けた評価の平均と数。
-func (r *UserRepository) RatingSummary(ctx context.Context, id uint64) (float64, int, error) {
-	var avg sql.NullFloat64
-	var n int
-	if err := r.db.QueryRowContext(ctx, `SELECT AVG(stars), COUNT(*) FROM ratings WHERE ratee_id = ?`, id).Scan(&avg, &n); err != nil {
-		return 0, 0, fmt.Errorf("rating summary: %w", err)
-	}
-	return avg.Float64, n, nil
-}
-
 // CompletedTrades は、成立した取引の数。
 func (r *UserRepository) CompletedTrades(ctx context.Context, id uint64) (int, error) {
 	var n int

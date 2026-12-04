@@ -76,7 +76,6 @@ func NewRouter(d Deps) http.Handler {
 			mux.Handle("POST /negotiations/{id}/price", user(nh.changePrice))
 			mux.Handle("GET /me/orders", user(nh.orders))
 			mux.Handle("POST /orders/{id}/ship", user(nh.ship))
-			mux.Handle("POST /orders/{id}/rating", user(nh.rate))
 			if d.Trades != nil {
 				th := &tradeHandler{trades: d.Trades, storage: d.Storage, nh: nh}
 				nh.trades = d.Trades

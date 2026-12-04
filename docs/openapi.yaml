@@ -508,16 +508,6 @@ paths:
         "403": { description: 出品者ではない }
         "409": { description: まとまった状態ではない }
 
-  /orders/{id}/rating:
-    parameters: [{ $ref: "#/components/parameters/Id" }]
-    post:
-      tags: [M3 購入]
-      summary: 取引の相手を評価する（本文 {stars 1〜5, comment 200文字まで}）。当事者が1回だけ。相手役（テスト用アカウント）は取引の成立時に自動で星5を付ける
-      responses:
-        "204": { description: 評価した }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: 評価済み }
-
   /features:
     get:
       tags: [X4 ホームとお知らせ]
@@ -538,7 +528,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
       tags: [M3 購入]
-      summary: 購入者が「受け取りました」（発送済みのとき）。配達済みになり、評価できるようになる
+      summary: 購入者が「受け取りました」（発送済みのとき）。配達済みになる
       responses:
         "204": { description: OK }
 

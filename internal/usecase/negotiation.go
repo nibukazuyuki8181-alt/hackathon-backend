@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 )
@@ -251,12 +250,7 @@ func (u *NegotiationUsecase) Profile(ctx context.Context, userID uint64) (domain
 	if err != nil {
 		return domain.PublicProfile{}, err
 	}
-	avg, count, err := u.users.RatingSummary(ctx, userID)
-	if err != nil {
-		return domain.PublicProfile{}, err
-	}
-	return domain.PublicProfile{DisplayName: usr.DisplayName, Bio: usr.Bio, AvatarName: usr.AvatarName, CompletedTrades: n,
-		RatingAvg: avg, RatingCount: count}, nil
+	return domain.PublicProfile{DisplayName: usr.DisplayName, Bio: usr.Bio, AvatarName: usr.AvatarName, CompletedTrades: n}, nil
 }
 
 // ChangePrice は、まとまった金額を出品者が変える（承認の前に、メッセージで相談した結果を反映できるように）。
@@ -292,27 +286,8 @@ func (u *NegotiationUsecase) ChangePrice(ctx context.Context, user domain.User, 
 	return nil
 }
 
-// Rate は、取引の相手を評価する（星1〜5、ひとことは200文字まで、1回だけ）。
-func (u *NegotiationUsecase) Rate(ctx context.Context, user domain.User, orderID uint64, stars int, comment string) error {
-	if stars < 1 || stars > 5 {
-		return domain.NewError(domain.KindBadRequest, "invalid_stars", "評価は星1〜5で選んでください")
-	}
-	comment = strings.TrimSpace(comment)
-	if utf8.RuneCountInString(comment) > domain.MaxRatingComment {
-		return domain.NewError(domain.KindBadRequest, "comment_too_long", "ひとことは200文字以内で入力してください")
-	}
-	err := u.reviews.Rate(ctx, orderID, user.ID, uint8(stars), comment)
-	switch {
-	case errors.Is(err, domain.ErrNotFound):
-		return domain.NewError(domain.KindNotFound, "not_found", "取引が見つかりません")
-	case errors.Is(err, domain.ErrConflict):
-		return domain.NewError(domain.KindConflict, "already_rated", "この取引は評価済みです")
-	}
-	return err
-}
-
 // afterOrderDemo は、取引が成立したとき、出品者が相手役（テスト用アカウント）ならすぐに発送する
-// （来場者が配送の状況の進み方と、受け取り・評価までを試せるように）。
+// （来場者が配送の状況の進み方と、受け取りまでを試せるように）。
 func (u *NegotiationUsecase) afterOrderDemo(ctx context.Context, negID uint64) {
 	if u.reviews == nil || u.users == nil {
 		return
