@@ -126,6 +126,25 @@ type AgentNegotiating struct {
 	Ref       AgentRef
 }
 
+// TradingState は「取引中」の行の状態。
+type TradingState string
+
+const (
+	TradingAwaitingShipment    TradingState = "awaiting_shipment"     // 購入者: 発送を待っている
+	TradingAwaitingReceipt     TradingState = "awaiting_receipt"      // 出品者: 受け取りの確認を待っている
+	TradingAwaitingCancelReply TradingState = "awaiting_cancel_reply" // 取り消しを申請して、相手の回答を待っている
+)
+
+// AgentTrading は「取引中」の1行。自分がすることはなく、相手の番を待っている取引。
+type AgentTrading struct {
+	State TradingState
+	Side  AgentSide
+	Title string
+	Image string
+	Price uint32
+	Ref   AgentRef
+}
+
 // AgentSearching は「相手を探している」の1行。
 type AgentSearching struct {
 	Side       AgentSide
@@ -150,6 +169,7 @@ type AgentView struct {
 	Notices     []AgentNotice
 	YourTurn    []AgentTurn
 	Negotiating []AgentNegotiating
+	Trading     []AgentTrading
 	Searching   []AgentSearching
 }
 
@@ -211,7 +231,7 @@ type NoticeWithDeal struct {
 //   - items / intents: その人の出品と探しもの（削除したものは除く）
 //   - notices: 未読のお知らせ（新しい順）
 func BuildAgentView(userID uint64, deals []Deal, items []ItemSummary, intents []Intent, notices []NoticeWithDeal) AgentView {
-	v := AgentView{Notices: []AgentNotice{}, YourTurn: []AgentTurn{}, Negotiating: []AgentNegotiating{}, Searching: []AgentSearching{}}
+	v := AgentView{Notices: []AgentNotice{}, YourTurn: []AgentTurn{}, Negotiating: []AgentNegotiating{}, Trading: []AgentTrading{}, Searching: []AgentSearching{}}
 
 	for _, n := range notices {
 		nt, ok := noticeTypes[n.Notification.Type]
@@ -242,12 +262,18 @@ func BuildAgentView(userID uint64, deals []Deal, items []ItemSummary, intents []
 		case d.OrderStatus == OrderAwaitingShipment || d.OrderStatus == OrderShipped:
 			price := d.OrderPrice
 			turn := AgentTurn{Side: side, Title: d.title(side), Image: own, Price: &price, Ref: d.ref(side)}
+			// 自分の番でない取引は「取引中」に出す（購入のあとは、探しもの側にも商品の写真を出す）
+			waiting := func(state TradingState) {
+				v.Trading = append(v.Trading, AgentTrading{State: state, Side: side, Title: d.title(side), Image: d.ItemImage, Price: price, Ref: d.ref(side)})
+			}
 			switch {
 			case d.CancelRequestedBy != nil:
 				// 取り消しの申請が出ている間は、発送・受け取りはうながさない。答えるのは申請していない側
 				if (*d.CancelRequestedBy == SideBuyer) != (side == AgentBuy) {
 					turn.Kind = TurnCancelRespond
 					respond = append(respond, turn)
+				} else {
+					waiting(TradingAwaitingCancelReply)
 				}
 			case d.OrderStatus == OrderAwaitingShipment && side == AgentSell:
 				turn.Kind, turn.Deadline = TurnShip, d.ShipDeadline
@@ -255,6 +281,10 @@ func BuildAgentView(userID uint64, deals []Deal, items []ItemSummary, intents []
 			case d.OrderStatus == OrderShipped && side == AgentBuy:
 				turn.Kind, turn.Image, turn.Deadline = TurnReceive, d.ItemImage, d.AutoCompleteAt
 				receive = append(receive, turn)
+			case d.OrderStatus == OrderAwaitingShipment:
+				waiting(TradingAwaitingShipment)
+			default:
+				waiting(TradingAwaitingReceipt)
 			}
 		case d.Status == NegAgreed && side == AgentBuy:
 			purchase = append(purchase, AgentTurn{Kind: TurnPurchase, Side: side, Title: d.title(side), Image: d.ItemImage,

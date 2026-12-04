@@ -60,6 +60,11 @@ func (r *ReviewRepository) Approve(ctx context.Context, negID uint64, expectedPr
 		if err := check.Err(); err != nil {
 			return err
 		}
+		if addr == nil && !requireProfile {
+			// 相手役（デモ用）の買い手は住所を登録していない。出品者の発送の画面に見本の送り先を出す
+			demo := domain.DemoAddress()
+			addr = &demo
+		}
 		var shipTo any
 		if addr != nil {
 			b, _ := json.Marshal(addr)

@@ -65,6 +65,11 @@ func NormalizeAddress(a Address) (Address, error) {
 	return a, nil
 }
 
+// DemoAddress は、相手役（デモ用）の買い手の送り先。実在しない見本の住所で、発送の画面に出すだけ。
+func DemoAddress() Address {
+	return Address{RecipientName: "デモ 買い手（相手役）", PostalCode: "100-0001", Prefecture: "東京都", City: "千代田区", Street: "千代田1-1（デモ用の見本の住所です）", Phone: "03-0000-0000"}
+}
+
 // PaymentMethod は、いつも使う支払い方法。カード番号は持たない。
 type PaymentMethod string
 

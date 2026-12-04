@@ -133,7 +133,7 @@ func containsWord(s, w string) bool {
 func TestAgent_EmptyAndAuth(t *testing.T) {
 	h, token := agentRouter(&fakeDeals{}, nil, nil)
 	rec := do(h, http.MethodGet, "/me/agent", token, "")
-	if rec.Code != http.StatusOK || rec.Body.String() != `{"notices":[],"your_turn":[],"negotiating":[],"searching":[]}`+"\n" {
+	if rec.Code != http.StatusOK || rec.Body.String() != `{"notices":[],"your_turn":[],"negotiating":[],"trading":[],"searching":[]}`+"\n" {
 		t.Errorf("empty = %d %s", rec.Code, rec.Body)
 	}
 	if rec := do(h, http.MethodGet, "/me/agent", "", ""); rec.Code != http.StatusUnauthorized {
