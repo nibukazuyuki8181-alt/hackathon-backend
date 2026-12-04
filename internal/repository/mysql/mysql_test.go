@@ -275,6 +275,19 @@ func TestJobsAndStartNegotiation(t *testing.T) {
 	if _, ok, _ := jobs.Claim(ctx, []domain.JobType{domain.JobResearchItem}, time.Minute); ok {
 		t.Error("claimed the same job twice")
 	}
+	// 処理中のまま貸し出しが切れた job は取り直せる。そのときは回数に数える（いつまでも取り直され続けないように）
+	if _, err := db.Exec(`UPDATE jobs SET locked_until = UTC_TIMESTAMP(3) - INTERVAL 1 SECOND WHERE id = ?`, j1.ID); err != nil {
+		t.Fatal(err)
+	}
+	again, ok, err := jobs.Claim(ctx, []domain.JobType{domain.JobResearchItem}, time.Minute)
+	if err != nil || !ok || again.ID != j1.ID || again.Attempts != j1.Attempts+1 {
+		t.Fatalf("reclaim = %+v %v %v (first attempts %d)", again, ok, err, j1.Attempts)
+	}
+	var attempts int
+	_ = db.QueryRow(`SELECT attempts FROM jobs WHERE id = ?`, j1.ID).Scan(&attempts)
+	if attempts != j1.Attempts+1 {
+		t.Errorf("attempts in db = %d", attempts)
+	}
 	if err := jobs.Postpone(ctx, j1.ID, time.Hour); err != nil {
 		t.Fatal(err)
 	}
@@ -374,12 +387,16 @@ func TestNegotiationRecordAndRelease(t *testing.T) {
 	}
 	r := NewNegotiationRepository(db)
 	mv := domain.Move{Action: domain.ActOffer, Price: 4500, Message: "よろしく", Reason: "秘密"}
-	if err := r.Record(ctx, negID, domain.SideBuyer, mv, "b.v1", domain.Outcome{Status: domain.NegRunning, NextTurn: domain.SideSeller}, nil); err != nil {
+	if err := r.Record(ctx, negID, domain.SideBuyer, 0, mv, "b.v1", domain.Outcome{Status: domain.NegRunning, NextTurn: domain.SideSeller}, nil); err != nil {
 		t.Fatal(err)
 	}
 	// 手番が違う記録は弾く（二重実行の防止）
-	if err := r.Record(ctx, negID, domain.SideBuyer, mv, "b.v1", domain.Outcome{Status: domain.NegRunning, NextTurn: domain.SideSeller}, nil); !errors.Is(err, domain.ErrConflict) {
+	if err := r.Record(ctx, negID, domain.SideBuyer, 0, mv, "b.v1", domain.Outcome{Status: domain.NegRunning, NextTurn: domain.SideSeller}, nil); !errors.Is(err, domain.ErrConflict) {
 		t.Errorf("wrong turn: %v", err)
+	}
+	// 手番は合っていても、考えている間に交渉が進んでいた（発言の数が違う）古い1手は弾く
+	if err := r.Record(ctx, negID, domain.SideSeller, 0, mv, "s.v1", domain.Outcome{Status: domain.NegRunning, NextTurn: domain.SideBuyer}, nil); !errors.Is(err, domain.ErrConflict) {
+		t.Errorf("stale move: %v", err)
 	}
 	n, err := r.Find(ctx, negID)
 	if err != nil || len(n.Messages) != 1 || n.Messages[0].Move.Price != 4500 || n.NextTurn != domain.SideSeller || n.IntentID != in.ID {
@@ -424,7 +441,7 @@ func agreedNegotiation(t *testing.T, db *sql.DB, suffix string) (negID, itemID, 
 	}
 	p := uint32(5700)
 	exp := time.Now().Add(time.Hour)
-	if err := NewNegotiationRepository(db).Record(ctx, negID, domain.SideBuyer, domain.Move{Action: domain.ActAccept, Price: 5700, Message: "ok"}, "v1",
+	if err := NewNegotiationRepository(db).Record(ctx, negID, domain.SideBuyer, 0, domain.Move{Action: domain.ActAccept, Price: 5700, Message: "ok"}, "v1",
 		domain.Outcome{Status: domain.NegAgreed, Round: 1, Agreed: &p}, &exp); err != nil {
 		t.Fatal(err)
 	}
@@ -556,11 +573,23 @@ func TestReview_DeclineAndExpireRelease(t *testing.T) {
 	}
 
 	neg2, item2, _, _, _ := agreedNegotiation(t, db, "3")
-	if ok, _ := r.Expire(ctx, neg2, time.Now()); ok {
-		t.Error("should not expire before the deadline")
+	// 期限前は何もせず、いまの期限を返す（job を期限まで積み直せるように）
+	if ok, at, _ := r.Expire(ctx, neg2, time.Now()); ok || at == nil || time.Until(*at) < 50*time.Minute {
+		t.Errorf("should not expire before the deadline: %v %v", ok, at)
 	}
-	if ok, err := r.Expire(ctx, neg2, time.Now().Add(2*time.Hour)); err != nil || !ok {
+	if ids, _ := r.OverdueAgreed(ctx, time.Now(), 10); len(ids) != 0 {
+		t.Errorf("nothing is overdue yet: %v", ids)
+	}
+	// 期限を過ぎたのに確認待ちのままの交渉は、tick の見回りで拾える
+	if ids, _ := r.OverdueAgreed(ctx, time.Now().Add(2*time.Hour), 10); len(ids) != 1 || ids[0] != neg2 {
+		t.Errorf("overdue = %v", ids)
+	}
+	if ok, _, err := r.Expire(ctx, neg2, time.Now().Add(2*time.Hour)); err != nil || !ok {
 		t.Fatalf("expire = %v %v", ok, err)
+	}
+	// 終わった交渉は、期限前でも「まだ」とは言わない（job を積み直さない）
+	if ok, at, _ := r.Expire(ctx, neg2, time.Now()); ok || at != nil {
+		t.Errorf("already ended: %v %v", ok, at)
 	}
 	if d, _ := NewItemRepository(db).FindDetail(ctx, item2); d.Status != domain.ItemActive {
 		t.Errorf("item after expire = %s", d.Status)
@@ -604,7 +633,9 @@ func TestRedoAndConversation(t *testing.T) {
 	// 成立させて、会話を確かめる
 	p := uint32(6000)
 	exp := time.Now().Add(time.Hour)
-	_ = r.Record(ctx, negID, domain.SideBuyer, domain.Move{Action: domain.ActAccept, Price: 6000, Message: "ok"}, "v1", domain.Outcome{Status: domain.NegAgreed, Round: 2, Agreed: &p}, &exp)
+	if err := r.Record(ctx, negID, domain.SideBuyer, 1, domain.Move{Action: domain.ActAccept, Price: 6000, Message: "ok"}, "v1", domain.Outcome{Status: domain.NegAgreed, Round: 2, Agreed: &p}, &exp); err != nil {
+		t.Fatal(err)
+	}
 	if err := r.Redo(ctx, negID, domain.Instruction{}); !errors.Is(err, domain.ErrConflict) {
 		t.Errorf("second redo: %v", err)
 	}

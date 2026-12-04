@@ -129,7 +129,7 @@ func (u *NegotiationUsecase) Turn(ctx context.Context, negID uint64) error {
 		e := u.now().Add(u.expiry)
 		expires = &e
 	}
-	err = u.negs.Record(ctx, negID, side, mv, version, out, expires)
+	err = u.negs.Record(ctx, negID, side, len(n.Messages), mv, version, out, expires)
 	if errors.Is(err, domain.ErrConflict) {
 		return nil // ほかの処理が先に進めた
 	}
@@ -226,13 +226,45 @@ func (u *NegotiationUsecase) Decline(ctx context.Context, user domain.User, id u
 	return nil
 }
 
-// Expire は、購入者の承認待ちの期限（3日）を過ぎた交渉を終わらせる（expire_negotiation の job）。期限が延びていれば何もしない。
+// Expire は、購入者の承認待ちの期限（3日）を過ぎた交渉を終わらせる（expire_negotiation の job）。
+// まだ期限でなければ（job が少し早く動いた・交渉し直しで期限が延びた）、期限まで待つように job を積み直させる。
+// もう確認待ちでなければ（購入・見送り・交渉し直し中）何もしない。
 func (u *NegotiationUsecase) Expire(ctx context.Context, id uint64) error {
-	ok, err := u.reviews.Expire(ctx, id, u.now())
-	if err == nil && ok {
-		slog.InfoContext(ctx, "negotiation expired", "negotiation_id", id)
+	now := u.now()
+	ok, expiresAt, err := u.reviews.Expire(ctx, id, now)
+	if err != nil {
+		return err
 	}
-	return err
+	if ok {
+		slog.InfoContext(ctx, "negotiation expired", "negotiation_id", id)
+		return nil
+	}
+	if wait := domain.ExpiryWait(expiresAt, now); wait > 0 {
+		return NotYetError{Wait: wait}
+	}
+	return nil
+}
+
+// ExpireOverdue は、期限を過ぎたのに確認待ちのまま残っている交渉を終わらせる（tick ごとに拾う。
+// expire_negotiation の job が失われても、期限切れにならないままにしない）。終わらせた数を返す。
+func (u *NegotiationUsecase) ExpireOverdue(ctx context.Context) (int, error) {
+	now := u.now()
+	ids, err := u.reviews.OverdueAgreed(ctx, now, 50)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, id := range ids {
+		ok, _, err := u.reviews.Expire(ctx, id, now)
+		if err != nil {
+			return n, err
+		}
+		if ok {
+			n++
+			slog.InfoContext(ctx, "overdue negotiation expired", "negotiation_id", id)
+		}
+	}
+	return n, nil
 }
 
 // ReviewInfo は、取引内容の確認の画面に出す情報。

@@ -332,10 +332,11 @@ type NegotiationAgents interface {
 type NegotiationRepository interface {
 	// Find は交渉と記録を返す。見つからなければ ErrNotFound。
 	Find(ctx context.Context, id uint64) (Negotiation, error)
-	// Record は、交渉がまだ running で手番が side のときだけ、1手を記録して状態を進める（1トランザクション）。
+	// Record は、交渉がまだ running で手番が side、交渉係の発言の数が seen（この1手を考え始めたときの数）のままのときだけ、
+	// 1手を記録して状態を進める（1トランザクション）。
 	// 進んだら次の1手の job を積む。不成立なら両方を募集中に戻して、組み合わせを閉じ、マッチングの job を積み直す。
 	// 状態が変わっていれば ErrConflict。
-	Record(ctx context.Context, id uint64, side Side, mv Move, promptVersion string, out Outcome, expiresAt *time.Time) error
+	Record(ctx context.Context, id uint64, side Side, seen int, mv Move, promptVersion string, out Outcome, expiresAt *time.Time) error
 	// Fail は、交渉を不成立で終わらせる（違反の繰り返し・Gemini の失敗など）。
 	Fail(ctx context.Context, id uint64, reason string) error
 	// ListByUser は、その人が当事者の交渉（終わったものを含む）を新しい順に返す。
