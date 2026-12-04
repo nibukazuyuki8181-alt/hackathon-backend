@@ -306,7 +306,7 @@ func (r *ItemRepository) CachedKnowledge(ctx context.Context, categoryID uint32,
 	return text.String, true, nil
 }
 
-// Delete は削除済みにし、進行中の交渉を取り消して、相手の探しものを募集中に戻す。
+// Delete は削除済みにし、進行中の交渉を取り消して、相手の探しものを募集中に戻す（相手に知らせ、探し直しの job を積む）。
 func (r *ItemRepository) Delete(ctx context.Context, id uint64) error {
 	return inTx(ctx, r.db, func(tx *sql.Tx) error {
 		var status string
@@ -319,25 +319,8 @@ func (r *ItemRepository) Delete(ctx context.Context, id uint64) error {
 		if _, err := tx.ExecContext(ctx, `UPDATE items SET status = 'deleted', accept_offers = FALSE, version = version + 1 WHERE id = ?`, id); err != nil {
 			return fmt.Errorf("delete item: %w", err)
 		}
-		// 進行中の交渉の相手（探しもの）を募集中に戻し、組み合わせを閉じ、交渉を取り消す
-		if _, err := tx.ExecContext(ctx, `
-			UPDATE purchase_intents pi
-			JOIN matches m ON m.purchase_intent_id = pi.id
-			JOIN negotiations n ON n.match_id = m.id
-			SET pi.status = 'active'
-			WHERE n.item_id = ? AND n.status IN ('running','agreed') AND pi.status = 'negotiating'`, id); err != nil {
-			return fmt.Errorf("release intents: %w", err)
-		}
-		if _, err := tx.ExecContext(ctx, `
-			UPDATE matches m JOIN negotiations n ON n.match_id = m.id
-			SET m.status = 'closed'
-			WHERE n.item_id = ? AND n.status IN ('running','agreed')`, id); err != nil {
-			return fmt.Errorf("close matches: %w", err)
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE negotiations SET status = 'cancelled' WHERE item_id = ? AND status IN ('running','agreed')`, id); err != nil {
-			return fmt.Errorf("cancel negotiations: %w", err)
-		}
-		return nil
+		// 進行中の交渉を取り消し、相手（探しもの）に知らせて、募集中に戻して探し直させる
+		return cancelOpenNegotiations(ctx, tx, "n.item_id = ?", id, "n.buyer_id")
 	})
 }
 
