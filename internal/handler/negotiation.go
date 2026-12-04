@@ -47,6 +47,26 @@ type profileResponse struct {
 	Bio             string `json:"bio"`
 	AvatarURL       string `json:"avatar_url"`
 	CompletedTrades int    `json:"completed_trades"`
+	// もらった評価（公開されたものだけ）: 平均（小数1桁。0件なら null）、件数、新しい順5件
+	RatingAvg     *float64                 `json:"rating_avg"`
+	RatingCount   int                      `json:"rating_count"`
+	RecentRatings []receivedRatingResponse `json:"recent_ratings"`
+}
+
+// receivedRatingResponse は、もらった評価1件。role は評価された人のその取引での立場（seller / buyer）。評価した人の名前は入れない。
+type receivedRatingResponse struct {
+	Stars     uint8     `json:"stars"`
+	Comment   string    `json:"comment"`
+	Role      string    `json:"role"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+func toReceivedRatings(list []domain.ReceivedRating) []receivedRatingResponse {
+	out := make([]receivedRatingResponse, 0, len(list))
+	for _, r := range list {
+		out = append(out, receivedRatingResponse{Stars: r.Stars, Comment: r.Comment, Role: string(r.Role), CreatedAt: r.CreatedAt})
+	}
+	return out
 }
 
 type negReview struct {
@@ -100,7 +120,8 @@ func (h *negotiationHandler) toResponse(r *http.Request, v usecase.NegotiationVi
 }
 
 func (h *negotiationHandler) toProfile(r *http.Request, p domain.PublicProfile) profileResponse {
-	return profileResponse{DisplayName: p.DisplayName, Bio: p.Bio, AvatarURL: signedURL(r, h.storage, p.AvatarName), CompletedTrades: p.CompletedTrades}
+	return profileResponse{DisplayName: p.DisplayName, Bio: p.Bio, AvatarURL: signedURL(r, h.storage, p.AvatarName), CompletedTrades: p.CompletedTrades,
+		RatingAvg: p.RatingAvg, RatingCount: p.RatingCount, RecentRatings: toReceivedRatings(p.RecentRatings)}
 }
 
 func (h *negotiationHandler) get(w http.ResponseWriter, r *http.Request) {
