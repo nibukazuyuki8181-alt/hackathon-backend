@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -14,6 +15,12 @@ type memMatches struct {
 	started []domain.Candidate
 	busyIDs map[uint64]bool // 交渉を始められない探しもの
 	running int
+	stored  map[uint64]domain.MatchJudgement // intentID → 前の判定（一致・一致の可能性あり）
+}
+
+func (m *memMatches) StoredJudgement(_ context.Context, _, intentID uint64) (domain.MatchJudgement, bool, error) {
+	j, ok := m.stored[intentID]
+	return j, ok, nil
 }
 
 func (m *memMatches) CandidateIntents(context.Context, domain.Item, []uint32, int) ([]domain.Intent, error) {
@@ -90,5 +97,57 @@ func TestMatchItem_BlankPriceIsSkipped(t *testing.T) {
 	uc := NewMatchUsecase(m, items, &memIntents{rows: map[uint64]domain.Intent{}}, memCategories{}, nil, &fakeAI{}, 10, 5, 4)
 	if err := uc.MatchItem(context.Background(), 1); err != nil || len(m.saved) != 0 || len(m.started) != 0 {
 		t.Errorf("blank price item matched: %v %+v %+v", err, m.saved, m.started)
+	}
+}
+
+func matchFixture() (*memItems, *memMatches) {
+	min := uint32(5000)
+	items := &memItems{rows: map[uint64]domain.ItemDetail{1: {Item: domain.Item{ID: 1, OwnerID: 9, CategoryID: 1, Condition: domain.ConditionGood,
+		MinPrice: &min, Status: domain.ItemActive, AcceptOffers: true}}}}
+	intent := func(id uint64) domain.Intent {
+		return domain.Intent{ID: id, UserID: 2, MaxPrice: 6000, Status: domain.IntentActive,
+			Conditions: domain.IntentConditions{CategoryID: 1, DesiredCondition: domain.ConditionFair}}
+	}
+	return items, &memMatches{saved: map[uint64]domain.MatchJudgement{}, busyIDs: map[uint64]bool{}, stored: map[uint64]domain.MatchJudgement{},
+		intents: []domain.Intent{intent(21), intent(22), intent(23)}}
+}
+
+// 一度「一致」と判定したが交渉に進めなかった組み合わせ（相手がほかで交渉中だった など）は、
+// 次の機会に Gemini を呼び直さずに候補として使う。
+func TestMatchItem_ReusesStoredJudgement(t *testing.T) {
+	items, m := matchFixture()
+	m.stored[21] = domain.MatchJudgement{Status: domain.MatchYes, UnconfirmedKeys: []string{}, PreferredHits: 3}
+	m.stored[22] = domain.MatchJudgement{Status: domain.MatchPossible, UnconfirmedKeys: []string{"model"}}
+	calls := 0
+	ai := &fakeAI{judge: func(domain.JudgeMatchInput) domain.MatchJudgement {
+		calls++
+		return domain.MatchJudgement{Status: domain.MatchNo}
+	}}
+	uc := NewMatchUsecase(m, items, &memIntents{rows: map[uint64]domain.Intent{}}, memCategories{}, nil, ai, 10, 5, 4)
+	if err := uc.MatchItem(context.Background(), 1); err != nil {
+		t.Fatal(err)
+	}
+	if calls != 1 { // 23 だけ判定する
+		t.Errorf("gemini calls = %d, want 1", calls)
+	}
+	if len(m.started) != 1 || m.started[0].IntentID != 21 || m.started[0].PreferredHits != 3 {
+		t.Errorf("started = %+v", m.started)
+	}
+}
+
+// AI が混んでいたら、その回は最初の1件で打ち切って、あとでやり直す（残りも同じように待たされるだけなので）。
+func TestMatchItem_StopsAtFirstBusy(t *testing.T) {
+	items, m := matchFixture()
+	calls := 0
+	ai := &fakeAI{err: domain.ErrAIBusy, judge: func(domain.JudgeMatchInput) domain.MatchJudgement {
+		calls++
+		return domain.MatchJudgement{}
+	}}
+	uc := NewMatchUsecase(m, items, &memIntents{rows: map[uint64]domain.Intent{}}, memCategories{}, nil, ai, 10, 5, 4)
+	if err := uc.MatchItem(context.Background(), 1); !errors.Is(err, domain.ErrAIBusy) {
+		t.Fatalf("err = %v", err)
+	}
+	if calls != 1 || len(m.saved) != 0 || len(m.started) != 0 {
+		t.Errorf("calls=%d saved=%+v started=%+v", calls, m.saved, m.started)
 	}
 }

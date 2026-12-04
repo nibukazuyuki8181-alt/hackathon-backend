@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -31,6 +32,11 @@ func idList(ids []uint32) string {
 	return strings.Join(parts, ", ")
 }
 
+// ruledOut は「その組み合わせ（matches の行 m）は、もう候補にならない」という条件。
+// 外すのは、不一致・金額が重ならない・閉じた組み合わせと、交渉の記録がある組み合わせだけ。
+// 一致・一致の可能性ありの判定が残っている組み合わせ（相手がほかで交渉中だった など）は、候補に残す。
+const ruledOut = `(m.status IN ('no_match','no_overlap','closed') OR EXISTS (SELECT 1 FROM negotiations n WHERE n.match_id = m.id))`
+
 // demoUser は「その利用者がテスト用アカウント」という条件。テスト用アカウントどうしは組み合わせない
 // （用意した相手役のデータが、来場者を待たずに互いに売れてしまわないように）。
 func demoUser(id string) string {
@@ -45,7 +51,7 @@ func (r *MatchRepository) CandidateIntents(ctx context.Context, item domain.Item
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT `+intentColumns+` FROM purchase_intents pi
 		WHERE pi.status = 'active' AND pi.category_id IN (`+idList(categoryIDs)+`) AND pi.user_id <> ?
-		  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.item_id = ? AND m.purchase_intent_id = pi.id)
+		  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.item_id = ? AND m.purchase_intent_id = pi.id AND `+ruledOut+`)
 		  AND NOT (`+demoUser("pi.user_id")+` AND `+demoUser("?")+`)
 		ORDER BY pi.created_at, pi.id
 		LIMIT ?`, item.OwnerID, item.ID, item.OwnerID, limit)
@@ -72,7 +78,7 @@ func (r *MatchRepository) CandidateItems(ctx context.Context, intent domain.Inte
 	rows, err := r.db.QueryContext(ctx, `
 		SELECT i.id FROM items i
 		WHERE i.status = 'active' AND i.accept_offers = TRUE AND i.min_price IS NOT NULL AND i.category_id IN (`+idList(categoryIDs)+`) AND i.owner_id <> ?
-		  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.purchase_intent_id = ? AND m.item_id = i.id)
+		  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.purchase_intent_id = ? AND m.item_id = i.id AND `+ruledOut+`)
 		  AND NOT (`+demoUser("i.owner_id")+` AND `+demoUser("?")+`)
 		ORDER BY i.created_at, i.id
 		LIMIT ?`, intent.UserID, intent.ID, intent.UserID, limit)
@@ -107,13 +113,35 @@ func (r *MatchRepository) SaveMatch(ctx context.Context, itemID, intentID uint64
 		return 0, err
 	}
 	if _, err := r.db.ExecContext(ctx, `
-		INSERT INTO matches (item_id, purchase_intent_id, status, unconfirmed_keys, reason) VALUES (?, ?, ?, ?, ?)
-		ON DUPLICATE KEY UPDATE id = id`, itemID, intentID, string(j.Status), keys, nullString(j.Reason)); err != nil {
+		INSERT INTO matches (item_id, purchase_intent_id, status, unconfirmed_keys, preferred_hits, reason) VALUES (?, ?, ?, ?, ?, ?)
+		ON DUPLICATE KEY UPDATE id = id`, itemID, intentID, string(j.Status), keys, j.PreferredHits, nullString(j.Reason)); err != nil {
 		return 0, fmt.Errorf("save match: %w", err)
 	}
 	var id uint64
 	err = r.db.QueryRowContext(ctx, `SELECT id FROM matches WHERE item_id = ? AND purchase_intent_id = ?`, itemID, intentID).Scan(&id)
 	return id, err
+}
+
+// StoredJudgement は、その組み合わせに残っている「一致」「一致の可能性あり」の判定（なければ ok=false）。
+func (r *MatchRepository) StoredJudgement(ctx context.Context, itemID, intentID uint64) (domain.MatchJudgement, bool, error) {
+	var j domain.MatchJudgement
+	var status string
+	var keys []byte
+	var reason sql.NullString
+	err := r.db.QueryRowContext(ctx, `SELECT status, unconfirmed_keys, preferred_hits, reason FROM matches
+		WHERE item_id = ? AND purchase_intent_id = ? AND status IN ('match','possible')`, itemID, intentID).Scan(&status, &keys, &j.PreferredHits, &reason)
+	if errors.Is(err, sql.ErrNoRows) {
+		return j, false, nil
+	}
+	if err != nil {
+		return j, false, fmt.Errorf("stored judgement: %w", err)
+	}
+	j.Status, j.Reason = domain.MatchStatus(status), reason.String
+	_ = json.Unmarshal(keys, &j.UnconfirmedKeys)
+	if j.UnconfirmedKeys == nil {
+		j.UnconfirmedKeys = []string{}
+	}
+	return j, true, nil
 }
 
 // StartNegotiation は、出品と探しものの両方が募集中なら交渉中にし、交渉を作って最初の1手（購入者側）の job を積む。
