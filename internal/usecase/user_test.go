@@ -69,9 +69,37 @@ func TestMe_MarksDemoAddedLater(t *testing.T) {
 	if _, err := NewUserUsecase(repo, nil).Register(context.Background(), id, regInput("デモ")); err != nil {
 		t.Fatal(err)
 	}
-	me, err := NewUserUsecase(repo, []string{"demo@example.com"}).Me(context.Background(), id)
+	// メールアドレスの確認が済んでいない間は、あとから一覧に加えても印を付けない
+	uc := NewUserUsecase(repo, []string{"demo@example.com"})
+	if me, err := uc.Me(context.Background(), id); err != nil || me.IsDemo || repo.byUID["u1"].IsDemo {
+		t.Errorf("unverified me = %+v, %v", me, err)
+	}
+	id.EmailVerified = true
+	me, err := uc.Me(context.Background(), id)
 	if err != nil || !me.IsDemo || !repo.byUID["u1"].IsDemo {
 		t.Errorf("me = %+v, %v", me, err)
+	}
+}
+
+// テスト用アカウントのアドレス（DEMO_EMAILS）は、メールアドレスの確認が済むまで登録できない
+// （テスト用アカウントは自動で購入し、住所・支払い方法も求められないので、確認していないアドレスで名乗らせない）。
+func TestRegister_DemoEmailNeedsVerification(t *testing.T) {
+	repo := newFakeUsers()
+	uc := NewUserUsecase(repo, []string{"demo-buyer@example.com"})
+	id := domain.AuthIdentity{FirebaseUID: "u1", Email: "Demo-Buyer@example.com"}
+	if _, err := uc.Register(context.Background(), id, regInput("なりすまし")); codeOf(err) != "email_not_verified" || kindOf(err) != domain.KindForbidden {
+		t.Fatalf("unverified demo email: %v", err)
+	}
+	if len(repo.byUID) != 0 {
+		t.Fatal("no user should be created")
+	}
+	// ふつうのアドレスは、確認の前でも登録できる（いままでどおり）
+	if _, err := uc.Register(context.Background(), domain.AuthIdentity{FirebaseUID: "u2", Email: "someone@example.com"}, regInput("ふつう")); err != nil {
+		t.Errorf("normal email: %v", err)
+	}
+	id.EmailVerified = true
+	if u, err := uc.Register(context.Background(), id, regInput("デモ")); err != nil || !u.IsDemo {
+		t.Errorf("verified demo email = %+v, %v", u, err)
 	}
 }
 
@@ -129,7 +157,7 @@ func TestMe_NotRegistered(t *testing.T) {
 func TestRegister_CreatesOnceAndMarksDemo(t *testing.T) {
 	repo := newFakeUsers()
 	uc := NewUserUsecase(repo, []string{"Demo-Buyer@example.com"})
-	id := domain.AuthIdentity{FirebaseUID: "u1", Email: "demo-buyer@example.com"}
+	id := domain.AuthIdentity{FirebaseUID: "u1", Email: "demo-buyer@example.com", EmailVerified: true}
 
 	u, err := uc.Register(context.Background(), id, regInput("  たろう  "))
 	if err != nil {

@@ -53,7 +53,7 @@ func (r *NegotiationRepository) Find(ctx context.Context, id uint64) (domain.Neg
 	if err != nil {
 		return n, fmt.Errorf("find negotiation: %w", err)
 	}
-	rows, err := r.db.QueryContext(ctx, `SELECT id, role, action, price, message, reason, prompt_version, created_at
+	rows, err := r.db.QueryContext(ctx, `SELECT id, role, action, price, ask_key, message, reason, prompt_version, created_at
 		FROM negotiation_messages WHERE negotiation_id = ? AND role IN ('buyer_agent','seller_agent') ORDER BY id`, id)
 	if err != nil {
 		return n, fmt.Errorf("find messages: %w", err)
@@ -63,15 +63,15 @@ func (r *NegotiationRepository) Find(ctx context.Context, id uint64) (domain.Neg
 		var m domain.NegotiationMessage
 		var role, action string
 		var price sql.NullInt64
-		var msg, reason, pv sql.NullString
-		if err := rows.Scan(&m.ID, &role, &action, &price, &msg, &reason, &pv, &m.CreatedAt); err != nil {
+		var ask, msg, reason, pv sql.NullString
+		if err := rows.Scan(&m.ID, &role, &action, &price, &ask, &msg, &reason, &pv, &m.CreatedAt); err != nil {
 			return n, err
 		}
 		m.Side = domain.SideBuyer
 		if role == "seller_agent" {
 			m.Side = domain.SideSeller
 		}
-		m.Move = domain.Move{Action: domain.MoveAction(action), Price: uint32(price.Int64), Message: msg.String, Reason: reason.String}
+		m.Move = domain.Move{Action: domain.MoveAction(action), Price: uint32(price.Int64), AskKey: ask.String, Message: msg.String, Reason: reason.String}
 		m.PromptVersion = pv.String
 		n.Messages = append(n.Messages, m)
 	}
@@ -101,8 +101,13 @@ func (r *NegotiationRepository) Record(ctx context.Context, id uint64, side doma
 		if mv.Price > 0 {
 			price = mv.Price
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO negotiation_messages (negotiation_id, role, action, price, message, reason, prompt_version)
-			VALUES (?, ?, ?, ?, ?, ?, ?)`, id, roleOf[side], string(mv.Action), price, truncateStr(mv.Message, 500), truncateStr(mv.Reason, 500), promptVersion); err != nil {
+		// 質問（ask）のときは、聞いた項目も残す（次の1手を考える交渉係に、何を聞かれたのかを伝える）
+		var askKey any
+		if mv.Action == domain.ActAsk && mv.AskKey != "" {
+			askKey = truncateStr(mv.AskKey, 50)
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO negotiation_messages (negotiation_id, role, action, price, ask_key, message, reason, prompt_version)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, id, roleOf[side], string(mv.Action), price, askKey, truncateStr(mv.Message, 500), truncateStr(mv.Reason, 500), promptVersion); err != nil {
 			return fmt.Errorf("insert message: %w", err)
 		}
 		var next2 any

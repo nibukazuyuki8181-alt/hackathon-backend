@@ -394,12 +394,23 @@ func TestNegotiationRecordAndRelease(t *testing.T) {
 	if err := r.Record(ctx, negID, domain.SideBuyer, 0, mv, "b.v1", domain.Outcome{Status: domain.NegRunning, NextTurn: domain.SideSeller}, nil); !errors.Is(err, domain.ErrConflict) {
 		t.Errorf("wrong turn: %v", err)
 	}
+	// 質問（ask）の項目は保存され、次の1手を考えるときに読める
+	ask := domain.Move{Action: domain.ActAsk, AskKey: "model", Message: "型番を教えてください"}
+	if err := r.Record(ctx, negID, domain.SideSeller, 1, domain.Move{Action: domain.ActCounter, Price: 6500, Message: "よろしく"}, "s.v1", domain.Outcome{Status: domain.NegRunning, Round: 1, NextTurn: domain.SideBuyer}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Record(ctx, negID, domain.SideBuyer, 2, ask, "b.v1", domain.Outcome{Status: domain.NegRunning, Round: 1, NextTurn: domain.SideSeller}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := r.Find(ctx, negID); len(got.Messages) != 3 || got.Messages[2].Move.AskKey != "model" || got.Messages[0].Move.AskKey != "" {
+		t.Errorf("ask_key not stored: %+v", got.Messages)
+	}
 	// 手番は合っていても、考えている間に交渉が進んでいた（発言の数が違う）古い1手は弾く
 	if err := r.Record(ctx, negID, domain.SideSeller, 0, mv, "s.v1", domain.Outcome{Status: domain.NegRunning, NextTurn: domain.SideBuyer}, nil); !errors.Is(err, domain.ErrConflict) {
 		t.Errorf("stale move: %v", err)
 	}
 	n, err := r.Find(ctx, negID)
-	if err != nil || len(n.Messages) != 1 || n.Messages[0].Move.Price != 4500 || n.NextTurn != domain.SideSeller || n.IntentID != in.ID {
+	if err != nil || len(n.Messages) != 3 || n.Messages[0].Move.Price != 4500 || n.NextTurn != domain.SideSeller || n.IntentID != in.ID {
 		t.Fatalf("find = %+v, %v", n, err)
 	}
 	if err := r.Fail(ctx, negID, "test"); err != nil {
