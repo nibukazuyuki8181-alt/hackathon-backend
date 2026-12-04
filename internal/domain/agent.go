@@ -123,6 +123,7 @@ type AgentNegotiating struct {
 	Image     string
 	Round     int
 	MaxRounds int
+	Agreed    bool // 金額がまとまり、購入者の手続きを待っている（出品側にだけ出る）
 	Ref       AgentRef
 }
 
@@ -292,7 +293,7 @@ func BuildAgentView(userID uint64, deals []Deal, items []ItemSummary, intents []
 		case d.Status == NegRunning, d.Status == NegAgreed:
 			// まとまったあとの出品側は、購入者の手続きを待つだけ（することはない）。相談中と同じ並びに出す
 			v.Negotiating = append(v.Negotiating, AgentNegotiating{Side: side, Title: d.title(side), Image: own,
-				Round: d.Round, MaxRounds: d.MaxRounds, Ref: d.ref(side)})
+				Round: d.Round, MaxRounds: d.MaxRounds, Agreed: d.Status == NegAgreed, Ref: d.ref(side)})
 		}
 	}
 	v.YourTurn = append(append(append(append(v.YourTurn, purchase...), respond...), ship...), receive...)
