@@ -3,7 +3,9 @@ package usecase
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
 	"errors"
+	"hash/crc32"
 	"image"
 	"image/color"
 	"image/png"
@@ -160,5 +162,46 @@ func TestPickForAnalyze_BalancesKinds(t *testing.T) {
 	}
 	if got[0].Kind != domain.ImageMain || got[1].Kind != domain.ImageLabel {
 		t.Errorf("order = %v, %v", got[0].Kind, got[1].Kind)
+	}
+}
+
+// pngHeader は、縦横の大きさだけが書かれた PNG の先頭（中身はない）。大きさの確かめは、ここまでしか読まない。
+func pngHeader(w, h uint32) []byte {
+	ihdr := make([]byte, 0, 17)
+	ihdr = append(ihdr, "IHDR"...)
+	ihdr = binary.BigEndian.AppendUint32(ihdr, w)
+	ihdr = binary.BigEndian.AppendUint32(ihdr, h)
+	ihdr = append(ihdr, 8, 6, 0, 0, 0) // 8bit RGBA
+	out := []byte("\x89PNG\r\n\x1a\n")
+	out = binary.BigEndian.AppendUint32(out, 13)
+	out = append(out, ihdr...)
+	return binary.BigEndian.AppendUint32(out, crc32.ChecksumIEEE(ihdr))
+}
+
+// 小さなファイルでも、展開すると巨大になる画像は、展開する前に断る（メモリを使い切らないように）。
+func TestUpload_RejectsHugeDimensions(t *testing.T) {
+	st := &memStorage{files: map[string][]byte{}}
+	up := NewImageUsecase(&memImages{}, st)
+	ctx := context.Background()
+	huge := pngHeader(50000, 50000) // 25億画素。ファイルは数十バイト
+	if _, err := up.Upload(ctx, domain.User{ID: 1}, domain.ImageMain, huge); codeOf(err) != "image_too_many_pixels" {
+		t.Errorf("huge item photo: %v", err)
+	}
+	if _, err := up.UploadAvatar(ctx, domain.User{ID: 1}, huge); codeOf(err) != "image_too_many_pixels" {
+		t.Errorf("huge avatar: %v", err)
+	}
+	if len(st.files) != 0 {
+		t.Error("nothing should be stored")
+	}
+	// 上限ちょうどは大きさの確かめを通り、1画素でも超えると断る
+	if err := checkPixels(pngHeader(8000, 5000)); err != nil {
+		t.Errorf("40M pixels should pass the size check: %v", err)
+	}
+	if err := checkPixels(pngHeader(8000, 5001)); !errors.Is(err, errTooManyPixels) {
+		t.Errorf("over the limit: %v", err)
+	}
+	// ふつうの写真はそのまま通る
+	if _, err := up.Upload(ctx, domain.User{ID: 1}, domain.ImageMain, pngBytes(3200, 1600)); err != nil {
+		t.Errorf("normal photo: %v", err)
 	}
 }

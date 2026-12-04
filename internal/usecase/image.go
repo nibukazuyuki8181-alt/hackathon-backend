@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"image"
 	_ "image/gif" // 読み込める形式を登録する
@@ -23,6 +24,9 @@ const (
 	MaxUploadBytes = 10 << 20
 	// maxImageSide は、保存する写真の長い辺の上限（px）。読み取りと表示にはこれで足りる。
 	maxImageSide = 1600
+	// MaxImagePixels は、読み込む写真の画素数（縦×横）の上限。
+	// 小さなファイルでも、展開すると巨大になる画像（数万×数万 px）でメモリを使い切らないように、展開する前に確かめる。
+	MaxImagePixels = 40_000_000
 	// SignedURLTTL は、写真を見られるURLの有効期限。
 	SignedURLTTL = time.Hour
 )
@@ -44,6 +48,8 @@ type UploadedImage struct {
 	URL string
 }
 
+var errImageTooManyPixels = domain.NewError(domain.KindBadRequest, "image_too_many_pixels", "写真が大きすぎます（縦×横が4000万画素まで）。小さくしてから選んでください")
+
 var errBadImage = domain.NewError(domain.KindBadRequest, "invalid_image", "写真を読み込めませんでした。JPEG・PNG・WebP の写真を選んでください")
 
 // Upload は写真を保存する。いったん画像として読み込み、JPEG に書き直すので、
@@ -56,6 +62,9 @@ func (u *ImageUsecase) Upload(ctx context.Context, user domain.User, kind domain
 		return UploadedImage{}, domain.NewError(domain.KindBadRequest, "image_too_large", "写真は10MBまでです")
 	}
 	clean, err := reencode(data)
+	if errors.Is(err, errTooManyPixels) {
+		return UploadedImage{}, errImageTooManyPixels
+	}
 	if err != nil {
 		return UploadedImage{}, errBadImage
 	}
@@ -75,8 +84,28 @@ func (u *ImageUsecase) Upload(ctx context.Context, user domain.User, kind domain
 	return UploadedImage{ID: img.ID, URL: url}, nil
 }
 
-// reencode は画像を読み込み、大きすぎれば縮小して JPEG に書き直す。
+var errTooManyPixels = errors.New("too many pixels")
+
+// checkPixels は、画像を展開する前に、ヘッダーだけ読んで縦横の大きさを確かめる。
+func checkPixels(data []byte) error {
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	if cfg.Width <= 0 || cfg.Height <= 0 {
+		return fmt.Errorf("empty image")
+	}
+	if int64(cfg.Width)*int64(cfg.Height) > MaxImagePixels {
+		return errTooManyPixels
+	}
+	return nil
+}
+
+// reencode は画像を読み込み、大きすぎれば縮小して JPEG に書き直す。画素数が上限を超える画像は、展開せずに断る。
 func reencode(data []byte) ([]byte, error) {
+	if err := checkPixels(data); err != nil {
+		return nil, err
+	}
 	src, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
 		return nil, err
@@ -111,6 +140,9 @@ func (u *ImageUsecase) UploadAvatar(ctx context.Context, user domain.User, data 
 		return "", domain.NewError(domain.KindBadRequest, "image_too_large", "写真は10MBまでです")
 	}
 	clean, err := reencode(data)
+	if errors.Is(err, errTooManyPixels) {
+		return "", errImageTooManyPixels
+	}
 	if err != nil {
 		return "", errBadImage
 	}
