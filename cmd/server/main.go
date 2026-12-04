@@ -176,7 +176,7 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Storage:       images,
 		Negotiations:  negotiator,
 		Notifications: notifier,
-		Agent:         usecase.NewAgentUsecase(mysql.NewAgentRepository(db), mysql.NewItemRepository(db), mysql.NewIntentRepository(db)),
+		Agent:         usecase.NewAgentUsecase(mysql.NewAgentRepository(db), mysql.NewItemRepository(db), mysql.NewIntentRepository(db), time.Now),
 		Home:          home,
 		Trades:        trades,
 		Reports:       usecase.NewReportUsecase(mysql.NewReportRepository(db)),

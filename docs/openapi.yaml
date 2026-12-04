@@ -511,7 +511,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
       tags: [M3 購入]
-      summary: 取引の画面。商品代金・販売手数料（5%）・販売利益（送料を引く前）・配送方法・送料の負担・購入日時・商品ID・配送の状況（stage と timeline）・発送先・キャンセルの状態・支払いの状態（payment_status: paid / refunded、paid_at、refunded_at。取り消しが成立すると refunded）・預かった代金の状態（payout_status: held / released / refunded）・発送の期限（ship_deadline）・自動で完了する日時（auto_complete_at。未発送なら null）・取り消しの理由（cancel_reason_code。申請がなければ null。cancel.reason_code にも入る）。手数料と利益は出品者にだけ、支払い方法は購入者にだけ返す
+      summary: 取引の画面。商品代金・販売手数料（5%）・販売利益（送料を引く前）・配送方法・送料の負担・購入日時・商品ID・配送の状況（stage と timeline）・発送先・キャンセルの状態・支払いの状態（payment_status: paid / refunded、paid_at、refunded_at。取り消しが成立すると refunded）・預かった代金の状態（payout_status: held / released / refunded）・発送の期限（ship_deadline）・自動で完了する日時（auto_complete_at。未発送なら null）・取り消しの理由（cancel_reason_code。申請がなければ null。cancel.reason_code にも入る）。評価: my_rating（自分が付けた {stars, comment}。まだなら null）、can_rate（終わっていて、受け付け中で、まだ自分が評価していない）、partner_rating（相手が自分に付けた {stars, comment}。公開前・未評価なら null）。partner に rating_avg（小数1桁。0件なら null）・rating_count・recent_ratings（公開済みの新しい順5件 [{stars, comment, role, created_at}]）。手数料と利益は出品者にだけ、支払い方法は購入者にだけ返す
       responses:
         "200": { description: OK }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -523,6 +523,25 @@ paths:
       summary: 購入者が「受け取りました」（発送済みのとき）。配達済みになる
       responses:
         "204": { description: OK }
+
+  /orders/{id}/rating:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [M3 購入]
+      summary: 取引の相手を評価する。本文 {stars: 1〜5, comment: 任意・200文字まで}。取引が終わったあと（delivered。自動完了を含む）の14日間に、当事者がそれぞれ1回だけ。相手が相手役なら、相手役からも星5が付く。評価が公開されるのは、両方が評価し終えたときか、受け取りから14日たったとき（それまで相手の評価は見えない）
+      responses:
+        "204": { description: 評価した }
+        "400": { description: "invalid_rating（星が 1〜5 でない、コメントが200文字を超える）" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "not_delivered（まだ終わっていない）/ already_rated / rating_closed（受け取りから14日を過ぎた）" }
+        "422": { description: "message_blocked（コメントに連絡先・アプリ外の支払い。本文に reason と message）" }
+
+  /me/ratings:
+    get:
+      tags: [M1 認証]
+      summary: 自分がもらった公開済みの評価の一覧（新しい順、最大50件）
+      responses:
+        "200": { description: "[{stars, comment, role: seller | buyer（自分のその取引での立場）, item_name, created_at}]" }
 
   /orders/{id}/cancel-request:
     parameters: [{ $ref: "#/components/parameters/Id" }]

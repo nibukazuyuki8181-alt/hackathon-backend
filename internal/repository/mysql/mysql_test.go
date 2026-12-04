@@ -1533,6 +1533,33 @@ func TestRatings(t *testing.T) {
 	if got, _ := users.ReceivedRatings(ctx, sellerID, publicBefore, 1); len(got) != 1 {
 		t.Errorf("limit: %+v", got)
 	}
+	// エージェントタブ用: 終わった取引のうち、まだ自分が評価していないもの（受け取りが since 以降）
+	ag := NewAgentRepository(db)
+	o5, s5, b5 := deliver("rt5")
+	since := domain.PublicBefore(now)
+	for _, uid := range []uint64{s5, b5} {
+		d, err := ag.UnratedDeals(ctx, uid, since)
+		if err != nil || len(d) != 1 || d[0].OrderID != o5 || d[0].OrderStatus != domain.OrderDelivered || d[0].DeliveredAt == nil || d[0].OrderPrice != 5700 {
+			t.Fatalf("unrated deals of %d = %+v %v", uid, d, err)
+		}
+	}
+	// 評価すると、その人の分だけ消える。相手の分は残る
+	if err := tr.Rate(ctx, o5, b5, domain.Rating{Stars: 5}, now); err != nil {
+		t.Fatal(err)
+	}
+	if d, _ := ag.UnratedDeals(ctx, b5, since); len(d) != 0 {
+		t.Errorf("rated deals must not be listed: %+v", d)
+	}
+	if d, _ := ag.UnratedDeals(ctx, s5, since); len(d) != 1 {
+		t.Errorf("the partner still has to rate: %+v", d)
+	}
+	// 受け取りから14日を過ぎたものは出さない。終わった取引は、ふつうの「進行中」には出ない
+	if d, _ := ag.UnratedDeals(ctx, s5, now.Add(time.Hour)); len(d) != 0 {
+		t.Errorf("deals delivered before 'since' must not be listed: %+v", d)
+	}
+	if d, _ := ag.ActiveDeals(ctx, s5); len(d) != 0 {
+		t.Errorf("a delivered deal is not active: %+v", d)
+	}
 	// 評価のない人は、0件（空の並び）
 	if got, err := users.ReceivedRatings(ctx, third, publicBefore, 5); err != nil || got == nil || len(got) != 0 {
 		t.Errorf("no ratings = %+v %v", got, err)

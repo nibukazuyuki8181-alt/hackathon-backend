@@ -24,6 +24,7 @@ const (
 	TurnShip          TurnKind = "ship"           // 発送（出品者）
 	TurnReceive       TurnKind = "receive"        // 受け取り（購入者）
 	TurnCancelRespond TurnKind = "cancel_respond" // 取り消しの申請に答える
+	TurnRate          TurnKind = "rate"           // 終わった取引の相手を評価する（受け取りから14日以内）
 	TurnSetPrice      TurnKind = "set_price"      // 金額が空欄の出品（必須にする前のもの）の金額を決める
 	TurnRequest       TurnKind = "request"        // 商品からのお願い（A2。まだ作っていないので、いまは出ない）
 )
@@ -53,6 +54,7 @@ type Deal struct {
 	CancelRequestedBy *Side
 	ShipDeadline      *time.Time // 発送の期限
 	AutoCompleteAt    *time.Time // 受け取りの確認がなくても自動で完了する日時
+	DeliveredAt       *time.Time // 受け取った（取引が終わった）日時
 }
 
 // IntentTitleLength は、探しものの名前にまとめがないとき、文章の先頭から使う文字数。
@@ -324,10 +326,43 @@ func BuildAgentView(userID uint64, deals []Deal, items []ItemSummary, intents []
 	return v
 }
 
+// WithRateTurns は、「あなたの番」に評価（rate）を足す。
+// unrated は、その人が当事者の、終わった取引のうち、まだ自分が評価していないもの。
+// 評価の受け付け中（受け取りから14日以内）のものだけを出す。並びは受け取り（receive）のあと、金額を決める（set_price）の前。
+// 写真は、どちらの側にも商品の写真を出す。期限は、評価の受け付けが終わる日時。
+func (v AgentView) WithRateTurns(userID uint64, unrated []Deal, now time.Time) AgentView {
+	var rate []AgentTurn
+	for _, d := range unrated {
+		side, ok := d.sideOf(userID)
+		if !ok || d.OrderStatus != OrderDelivered || !RatingOpen(d.DeliveredAt, now) {
+			continue
+		}
+		price, until := d.OrderPrice, d.DeliveredAt.Add(RateWindow)
+		rate = append(rate, AgentTurn{Kind: TurnRate, Side: side, Title: d.title(side), Image: d.ItemImage, Price: &price, Ref: d.ref(side), Deadline: &until})
+	}
+	if len(rate) == 0 {
+		return v
+	}
+	at := len(v.YourTurn)
+	for i, t := range v.YourTurn {
+		if t.Kind == TurnSetPrice {
+			at = i
+			break
+		}
+	}
+	turns := make([]AgentTurn, 0, len(v.YourTurn)+len(rate))
+	turns = append(append(append(turns, v.YourTurn[:at]...), rate...), v.YourTurn[at:]...)
+	v.YourTurn = turns
+	return v
+}
+
 // AgentRepository は、エージェントタブに出す交渉・取引の読み出し。
 type AgentRepository interface {
 	// ActiveDeals は、その人が当事者の、進行中の交渉（running / agreed）と、終わっていない取引（発送待ち・発送済み）。新しい順。
 	ActiveDeals(ctx context.Context, userID uint64) ([]Deal, error)
+	// UnratedDeals は、その人が当事者の、終わった（受け取り済みの）取引のうち、まだ自分が評価していないもの。
+	// 受け取りが since 以降のものだけ。新しい順。
+	UnratedDeals(ctx context.Context, userID uint64, since time.Time) ([]Deal, error)
 	// UnreadNotices は、types の未読のお知らせを新しい順に最大 limit 件と、それぞれが指す交渉・取引。
 	UnreadNotices(ctx context.Context, userID uint64, types []NotificationType, limit int) ([]NoticeWithDeal, error)
 }
