@@ -38,6 +38,7 @@ type Deps struct {
 func NewRouter(d Deps) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", health)
+	mux.HandleFunc("GET /restrictions", restrictions)
 
 	if d.Auth != nil && d.Users != nil {
 		auth := requireAuth(d.Auth)

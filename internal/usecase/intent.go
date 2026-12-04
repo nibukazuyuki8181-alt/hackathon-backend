@@ -56,7 +56,23 @@ func (u *IntentUsecase) Parse(ctx context.Context, user domain.User, text string
 		slog.ErrorContext(ctx, "parse intent failed", "user_id", user.ID, "error", err)
 		return domain.ParsedIntent{}, errParseFailed
 	}
-	return domain.NormalizeIntent(raw, cats), nil
+	parsed := domain.NormalizeIntent(raw, cats)
+	// 出品禁止物のルール: 探しものには block だけを使う（AI の判定と、文章・まとめの言葉の照合）
+	parsed.Restriction = domain.DecideIntent(raw.RestrictionCode, raw.RestrictionCertainty, domain.CheckText(text, parsed.Conditions.Summary))
+	return parsed, nil
+}
+
+// checkIntentRestriction は、取引できないものを探す登録を断る（422 prohibited_intent）。
+// 文章と、条件（まとめ・値）の言葉を照らす。
+func checkIntentRestriction(text string, c domain.IntentConditions) error {
+	texts := []string{text, c.Summary}
+	for _, cr := range append(append([]domain.Criterion{}, c.Required...), c.Preferred...) {
+		texts = append(texts, cr.Label+" "+cr.Value)
+	}
+	if r := domain.DecideIntent("", "", domain.CheckText(texts...)); r.Blocked() {
+		return domain.RestrictionError(domain.ErrProhibitedIntent, r)
+	}
+	return nil
 }
 
 func (u *IntentUsecase) category(ctx context.Context, id uint32) (domain.Category, error) {
@@ -100,6 +116,10 @@ func (u *IntentUsecase) Create(ctx context.Context, user domain.User, in CreateI
 	if err != nil {
 		return domain.Intent{}, err
 	}
+	conditions := domain.NormalizeConditions(cat, in.Conditions)
+	if err := checkIntentRestriction(in.Text, conditions); err != nil {
+		return domain.Intent{}, err
+	}
 	if u.dailyLimit > 0 {
 		n, err := u.intents.CountCreatedSince(ctx, user.ID, u.now().Add(-24*time.Hour))
 		if err != nil {
@@ -110,7 +130,7 @@ func (u *IntentUsecase) Create(ctx context.Context, user domain.User, in CreateI
 		}
 	}
 	created, err := u.intents.Create(ctx, domain.Intent{
-		UserID: user.ID, OriginalText: strings.TrimSpace(in.Text), Conditions: domain.NormalizeConditions(cat, in.Conditions),
+		UserID: user.ID, OriginalText: strings.TrimSpace(in.Text), Conditions: conditions,
 		MaxPrice: price, NegotiationStyle: style, Status: domain.IntentActive,
 	})
 	if err != nil {
@@ -178,6 +198,20 @@ func (u *IntentUsecase) Update(ctx context.Context, user domain.User, id uint64,
 		ch.NegotiationStyle = in.NegotiationStyle
 	}
 	ch.Paused = in.Paused
+
+	// 文章か条件を変えるときは、出品禁止物のルールをもう一度当てはめる
+	if ch.OriginalText != nil || ch.Conditions != nil {
+		text, conditions := it.OriginalText, it.Conditions
+		if ch.OriginalText != nil {
+			text = *ch.OriginalText
+		}
+		if ch.Conditions != nil {
+			conditions = *ch.Conditions
+		}
+		if err := checkIntentRestriction(text, conditions); err != nil {
+			return domain.Intent{}, err
+		}
+	}
 
 	touches := ch.OriginalText != nil || ch.Conditions != nil || ch.MaxPrice != nil || ch.NegotiationStyle != nil
 	switch it.Status {

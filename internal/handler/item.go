@@ -118,7 +118,8 @@ func (h *itemHandler) analyzeItem(w http.ResponseWriter, r *http.Request) {
 		"condition":      res.Condition,
 		"attributes":     toAttributes(res.Attributes),
 		"multiple_items": res.MultipleItems,
-		"prohibited":     res.Prohibited,
+		"prohibited":     res.Prohibited, // restriction.level が block のときと同じ
+		"restriction":    toRestrictionBody(res.Restriction),
 		"missing_keys":   missing,
 		"photo_hint":     res.PhotoHint,
 	})

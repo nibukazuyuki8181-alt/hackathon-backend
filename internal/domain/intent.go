@@ -70,8 +70,9 @@ type Intent struct {
 
 // ParsedIntent は、文章から作った条件と、文章に書かれていた金額（「これ以下なら買う」の下書き）。
 type ParsedIntent struct {
-	Conditions IntentConditions
-	BudgetHint *uint32
+	Conditions  IntentConditions
+	BudgetHint  *uint32
+	Restriction Restriction // 出品禁止物のルールの判定（探しものには block だけを使う）
 }
 
 // RawIntentConditions は AI が返したそのままの条件。NormalizeIntent で検証してから使う。
@@ -82,6 +83,9 @@ type RawIntentConditions struct {
 	DesiredCondition string
 	Summary          string
 	BudgetYen        int64
+	// 出品禁止物のルールの分類（決まった code か none）と確かさ（clear / possible）
+	RestrictionCode      string
+	RestrictionCertainty string
 }
 
 // ParseIntentInput は、探しものの文章から条件を作るときの入力。

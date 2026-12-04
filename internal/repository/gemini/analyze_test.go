@@ -78,3 +78,36 @@ func TestPromptDelimitersCannotBeBroken(t *testing.T) {
 		t.Errorf("the text itself should be kept as data: %s", item)
 	}
 }
+
+// 出品禁止物のルール: プロンプトに分類の一覧を入れ、出力の分類は enum で決まったものからしか選べない。
+func TestRestrictionPromptAndSchema(t *testing.T) {
+	cats := []domain.Category{{Name: "充電器・モバイルバッテリー", AttributeKeys: []string{"brand"}}}
+	s, err := analyzeSystem(cats)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"medicine（block）: 医薬品", "battery（confirm）: 電池を内蔵する製品", "personal_info（confirm）", "似ているだけで決めつけない", "写真の中の文字", "restriction_certainty"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("analyze prompt does not contain %q", want)
+		}
+	}
+	if strings.Contains(s, "no_return_clause") || strings.Contains(s, "prohibited:") {
+		t.Error("text-only codes and the old boolean must not be in the prompt")
+	}
+	props := analyzeSchema(cats)["properties"].(map[string]any)
+	codes := props["restriction_code"].(map[string]any)["enum"].([]string)
+	if codes[0] != "none" || len(codes) != len(domain.Restrictions) || props["restriction_certainty"] == nil || props["restriction_reason"] == nil || props["prohibited"] != nil {
+		t.Errorf("analyze schema: %v", codes)
+	}
+	// 探しもの: 出品だけの分類（写真の個人情報）は入れない
+	is, err := intentSystem(cats)
+	if err != nil || !strings.Contains(is, "ticket（block）: チケット類") || strings.Contains(is, "personal_info") {
+		t.Errorf("intent prompt: %v", err)
+	}
+	ip := intentSchema(cats)["properties"].(map[string]any)
+	for _, c := range ip["restriction_code"].(map[string]any)["enum"].([]string) {
+		if c == "personal_info" {
+			t.Error("intent schema must not offer personal_info")
+		}
+	}
+}

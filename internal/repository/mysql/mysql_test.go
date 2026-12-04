@@ -1097,3 +1097,65 @@ func TestAgentRepository(t *testing.T) {
 		t.Errorf("finished deals should not be listed: %+v", deals)
 	}
 }
+
+// 出品禁止物のルールの記録: 写真に残した AI の判定、出品の分類と確かめた日時、PSE マークのお願い。
+func TestRestrictionRecords(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	owner, _ := NewUserRepository(db).Create(ctx, domain.User{FirebaseUID: "rs", Email: "rs@x", DisplayName: "o", Role: domain.RoleUser})
+	other, _ := NewUserRepository(db).Create(ctx, domain.User{FirebaseUID: "rs2", Email: "rs2@x", DisplayName: "x", Role: domain.RoleUser})
+	imgs := NewItemImageRepository(db)
+	i1, _ := imgs.Create(ctx, domain.ItemImage{OwnerID: owner.ID, ObjectName: "r1.jpg", Kind: domain.ImageMain})
+	i2, _ := imgs.Create(ctx, domain.ItemImage{OwnerID: owner.ID, ObjectName: "r2.jpg", Kind: domain.ImageLabel})
+	// ほかの人の写真には書けない
+	if err := imgs.SetRestriction(ctx, other.ID, []uint64{i1.ID}, "weapon", "clear"); err != nil {
+		t.Fatal(err)
+	}
+	if err := imgs.SetRestriction(ctx, owner.ID, []uint64{i1.ID, i2.ID}, "battery", "clear"); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := imgs.FindOwned(ctx, owner.ID, []uint64{i1.ID, i2.ID})
+	if code, cert := domain.ImageRestriction(got); code != "battery" || cert != "clear" {
+		t.Fatalf("image restriction = %q %q (%+v)", code, cert, got)
+	}
+
+	r := NewItemRepository(db)
+	now := time.Now().UTC().Truncate(time.Second)
+	attrs := domain.WithPSEMark(nil, nil)
+	it, err := r.Create(ctx, domain.Item{OwnerID: owner.ID, CategoryID: 106, Name: "充電器", Condition: domain.ConditionGood, MinPrice: u32(3000),
+		NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true, RestrictionCode: "brand", RestrictionConfirmedAt: &now}, attrs, []uint64{i1.ID, i2.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, _ := r.FindDetail(ctx, it.ID)
+	if d.RestrictionCode != "brand" || d.RestrictionConfirmedAt == nil || !d.RestrictionConfirmedAt.Equal(now) {
+		t.Errorf("recorded = %q %v", d.RestrictionCode, d.RestrictionConfirmedAt)
+	}
+	if code, _ := domain.ImageRestriction(d.Images); code != "battery" {
+		t.Errorf("the AI verdict must stay on the item's photos: %+v", d.Images)
+	}
+	// PSE マークが未確認の間は、商品からのお願いが残る。一覧でも分かる
+	if !d.HasRequest {
+		t.Error("an unconfirmed PSE mark should leave a request")
+	}
+	if list, _ := r.ListByOwner(ctx, owner.ID); len(list) != 1 || !list[0].HasRequest {
+		t.Errorf("list = %+v", list)
+	}
+	// 確かめられたら、お願いは片づく。分類の記録も書き換えられる
+	yes, src := "あり", domain.SourceUser
+	confirmed := []domain.Attribute{{Key: domain.PSEMarkKey, Value: &yes, Status: domain.StatusUserConfirmed, Source: &src}}
+	if err := r.Update(ctx, it.ID, d.Version, domain.ItemChanges{Attributes: &confirmed, Restriction: &domain.ItemRestriction{Code: domain.CodeBattery}}, false); err != nil {
+		t.Fatal(err)
+	}
+	d, _ = r.FindDetail(ctx, it.ID)
+	if d.HasRequest || d.RestrictionCode != domain.CodeBattery || d.RestrictionConfirmedAt != nil {
+		t.Errorf("after confirming = request %v, %q %v", d.HasRequest, d.RestrictionCode, d.RestrictionConfirmedAt)
+	}
+	// ふつうの出品には、何も残らない
+	i3, _ := imgs.Create(ctx, domain.ItemImage{OwnerID: owner.ID, ObjectName: "r3.jpg", Kind: domain.ImageMain})
+	plain, _ := r.Create(ctx, domain.Item{OwnerID: owner.ID, CategoryID: 106, Name: "ケーブル", Condition: domain.ConditionGood, MinPrice: u32(500),
+		NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true}, nil, []uint64{i3.ID})
+	if p, _ := r.FindDetail(ctx, plain.ID); p.RestrictionCode != "" || p.RestrictionConfirmedAt != nil || p.HasRequest {
+		t.Errorf("plain item = %+v", p.Item)
+	}
+}
