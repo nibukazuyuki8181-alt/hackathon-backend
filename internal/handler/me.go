@@ -28,6 +28,9 @@ type meResponse struct {
 	NotifyLang  string `json:"notify_lang"` // お知らせのメールの言語（ja / en）
 	// 成立した取引の数
 	CompletedTrades int `json:"completed_trades"`
+	// 自分がもらった評価（公開されたものだけ）の平均（小数1桁。0件なら null）と件数
+	RatingAvg   *float64 `json:"rating_avg"`
+	RatingCount int      `json:"rating_count"`
 	// 本人の情報（本人にだけ返す。取引の相手には返さない）
 	FamilyName    string     `json:"family_name"`
 	GivenName     string     `json:"given_name"`
@@ -47,6 +50,9 @@ func (h *meHandler) toMe(r *http.Request, u domain.User) meResponse {
 	}
 	if trades, err := h.users.CompletedTrades(r.Context(), u.ID); err == nil {
 		out.CompletedTrades = trades
+	}
+	if avg, count, err := h.users.RatingSummary(r.Context(), u.ID); err == nil {
+		out.RatingAvg, out.RatingCount = avg, count
 	}
 	return out
 }
@@ -172,4 +178,27 @@ func (h *meHandler) avatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, h.toMe(r, u))
+}
+
+// myRatingResponse は、自分がもらった評価1件（本人向け。商品名つき）。
+type myRatingResponse struct {
+	Stars     uint8     `json:"stars"`
+	Comment   string    `json:"comment"`
+	Role      string    `json:"role"`
+	ItemName  string    `json:"item_name"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// ratings は、自分がもらった公開済みの評価の一覧（新しい順、最大50件）。
+func (h *meHandler) ratings(w http.ResponseWriter, r *http.Request) {
+	list, err := h.users.Ratings(r.Context(), userFrom(r.Context()))
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	out := make([]myRatingResponse, 0, len(list))
+	for _, rt := range list {
+		out = append(out, myRatingResponse{Stars: rt.Stars, Comment: rt.Comment, Role: string(rt.Role), ItemName: rt.ItemName, CreatedAt: rt.CreatedAt})
+	}
+	writeJSON(w, http.StatusOK, out)
 }

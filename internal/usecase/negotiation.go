@@ -328,7 +328,18 @@ func (u *NegotiationUsecase) Profile(ctx context.Context, userID uint64) (domain
 	if err != nil {
 		return domain.PublicProfile{}, err
 	}
-	return domain.PublicProfile{DisplayName: usr.DisplayName, Bio: usr.Bio, AvatarName: usr.AvatarName, CompletedTrades: n}, nil
+	// もらった評価は、公開されたものだけ（その取引で両方が評価したか、受け付けが終わったもの）
+	publicBefore := domain.PublicBefore(u.now())
+	avg, count, err := u.users.RatingSummary(ctx, userID, publicBefore)
+	if err != nil {
+		return domain.PublicProfile{}, err
+	}
+	recent, err := u.users.ReceivedRatings(ctx, userID, publicBefore, domain.RecentRatingsLimit)
+	if err != nil {
+		return domain.PublicProfile{}, err
+	}
+	return domain.PublicProfile{DisplayName: usr.DisplayName, Bio: usr.Bio, AvatarName: usr.AvatarName, CompletedTrades: n,
+		RatingAvg: domain.RatingAverage(avg, count), RatingCount: count, RecentRatings: recent}, nil
 }
 
 // afterOrderDemo は、取引が成立したとき、出品者が相手役（テスト用アカウント）ならすぐに発送する

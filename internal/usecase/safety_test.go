@@ -19,12 +19,14 @@ type memTrades struct {
 	ratings                map[uint64]domain.Rating // 評価した人 → 付けた評価
 }
 
-func (m *memTrades) Rate(_ context.Context, id, rater uint64, r domain.Rating) error {
+func (m *memTrades) Rate(_ context.Context, id, rater uint64, r domain.Rating, now time.Time) error {
 	switch {
 	case id != m.order.ID || (rater != m.order.BuyerID && rater != m.order.SellerID):
 		return domain.ErrNotFound
 	case m.order.Status != domain.OrderDelivered:
 		return domain.ErrNotDelivered
+	case !domain.RatingOpen(m.order.DeliveredAt, now):
+		return domain.ErrRatingClosed
 	}
 	if _, done := m.ratings[rater]; done {
 		return domain.ErrAlreadyRated
@@ -35,7 +37,7 @@ func (m *memTrades) Rate(_ context.Context, id, rater uint64, r domain.Rating) e
 	m.ratings[rater] = r
 	return nil
 }
-func (m *memTrades) MyRating(_ context.Context, _, rater uint64) (*domain.Rating, error) {
+func (m *memTrades) RatingBy(_ context.Context, _, rater uint64) (*domain.Rating, error) {
 	if r, ok := m.ratings[rater]; ok {
 		return &r, nil
 	}

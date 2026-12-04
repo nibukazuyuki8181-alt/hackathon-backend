@@ -88,9 +88,10 @@ type tradeResponse struct {
 	// 取り消しの申請の理由（not_shipped / not_as_described / mistake / other。申請がなければ null）
 	CancelReasonCode *string `json:"cancel_reason_code"`
 	// 自分が付けた評価（まだなら null）と、いま評価できるか（終わっていて、まだ自分が評価していない）。
-	// 相手が自分に付けた星・コメントは返さない
-	MyRating       *ratingResponse       `json:"my_rating"`
-	CanRate        bool                  `json:"can_rate"`
+	MyRating *ratingResponse `json:"my_rating"`
+	CanRate  bool            `json:"can_rate"`
+	// この取引で相手が自分に付けた評価（公開前・未評価なら null。公開は、両方が評価し終えたときか、受け取りから14日たったとき）
+	PartnerRating  *ratingResponse       `json:"partner_rating"`
 	ShipTo         *domain.Address       `json:"ship_to"`
 	OrderedAt      time.Time             `json:"ordered_at"`
 	ItemID         uint64                `json:"item_id"`
@@ -135,6 +136,9 @@ func (h *tradeHandler) trade(w http.ResponseWriter, r *http.Request) {
 	out.CanRate = v.CanRate
 	if v.MyRating != nil {
 		out.MyRating = &ratingResponse{Stars: v.MyRating.Stars, Comment: v.MyRating.Comment}
+	}
+	if v.PartnerRating != nil {
+		out.PartnerRating = &ratingResponse{Stars: v.PartnerRating.Stars, Comment: v.PartnerRating.Comment}
 	}
 	if v.Role == domain.SideSeller {
 		out.Fee, out.Profit = &o.Fee, &o.Profit
@@ -211,7 +215,7 @@ func (h *tradeHandler) respondCancel(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ratingResponse は、自分が付けた評価。
+// ratingResponse は、評価1件（星とひとこと）。
 type ratingResponse struct {
 	Stars   uint8  `json:"stars"`
 	Comment string `json:"comment"`

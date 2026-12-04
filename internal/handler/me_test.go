@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/usecase"
@@ -25,7 +26,12 @@ func (fakeVerifier) VerifyIDToken(_ context.Context, token string) (domain.AuthI
 	return domain.AuthIdentity{FirebaseUID: uid, Email: uid + "@example.com", EmailVerified: strings.HasPrefix(uid, "v")}, nil
 }
 
-type memUsers struct{ m map[string]domain.User }
+type memUsers struct {
+	m map[string]domain.User
+	// もらった評価（公開されたもの）
+	ratingAvg float64
+	received  []domain.ReceivedRating
+}
 
 func (f *memUsers) FindByFirebaseUID(_ context.Context, uid string) (domain.User, error) {
 	u, ok := f.m[uid]
@@ -54,6 +60,12 @@ func (f *memUsers) UpdateProfile(context.Context, uint64, *string, *string, *str
 	return nil
 }
 func (f *memUsers) CompletedTrades(context.Context, uint64) (int, error) { return 0, nil }
+func (f *memUsers) RatingSummary(context.Context, uint64, time.Time) (float64, int, error) {
+	return f.ratingAvg, len(f.received), nil
+}
+func (f *memUsers) ReceivedRatings(context.Context, uint64, time.Time, int) ([]domain.ReceivedRating, error) {
+	return f.received, nil
+}
 
 func newTestRouter() http.Handler {
 	return NewRouter(Deps{

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -1392,55 +1393,149 @@ func TestReportsAndBlocks(t *testing.T) {
 	}
 }
 
-// 評価: 取引が終わったあと（自動完了を含む）に、当事者がそれぞれ1回だけ。自分が付けた評価だけを読める。
+// 評価: 取引が終わったあと（自動完了を含む）の14日間に、当事者がそれぞれ1回だけ。
+// 公開されるのは、両方が評価し終えたときか、受け取りから14日たったとき。平均・件数・一覧は公開済みだけ。
 func TestRatings(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()
-	rv, tr := NewReviewRepository(db), NewTradeRepository(db)
+	rv, tr, users := NewReviewRepository(db), NewTradeRepository(db), NewUserRepository(db)
+	now := time.Now()
+	publicBefore := domain.PublicBefore(now)
+	// deliver は、まとまった交渉を購入・発送・受け取りまで進める
+	deliver := func(suffix string) (orderID, sellerID, buyerID uint64) {
+		negID, _, _, sellerID, buyerID := agreedNegotiation(t, db, suffix)
+		orderID, err := rv.Approve(ctx, negID, 5700, false, shipBy())
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = rv.Ship(ctx, orderID, sellerID, autoAt())
+		if ok, err := tr.AutoComplete(ctx, orderID); err != nil || !ok { // 自動完了で終わった取引も評価できる
+			t.Fatal(err)
+		}
+		return orderID, sellerID, buyerID
+	}
+	summary := func(id uint64) (float64, int) {
+		avg, n, err := users.RatingSummary(ctx, id, publicBefore)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return avg, n
+	}
+
 	negID, _, _, sellerID, buyerID := agreedNegotiation(t, db, "rt1")
 	orderID, err := rv.Approve(ctx, negID, 5700, false, shipBy())
 	if err != nil {
 		t.Fatal(err)
 	}
-	five := domain.Rating{Stars: 5, Comment: "丁寧でした"}
+	five := domain.Rating{Stars: 5, Comment: "丁寧な梱包でした"}
 	// 終わる前（発送待ち・発送済み）は評価できない
-	if err := tr.Rate(ctx, orderID, buyerID, five); !errors.Is(err, domain.ErrNotDelivered) {
+	if err := tr.Rate(ctx, orderID, buyerID, five, now); !errors.Is(err, domain.ErrNotDelivered) {
 		t.Errorf("before shipping: %v", err)
 	}
 	_ = rv.Ship(ctx, orderID, sellerID, autoAt())
-	if err := tr.Rate(ctx, orderID, buyerID, five); !errors.Is(err, domain.ErrNotDelivered) {
+	if err := tr.Rate(ctx, orderID, buyerID, five, now); !errors.Is(err, domain.ErrNotDelivered) {
 		t.Errorf("before delivery: %v", err)
 	}
-	// 自動完了で終わった取引も評価できる
-	if ok, err := tr.AutoComplete(ctx, orderID); err != nil || !ok {
+	if err := tr.Receive(ctx, orderID, buyerID); err != nil {
 		t.Fatal(err)
 	}
-	if err := tr.Rate(ctx, orderID, 999999, five); !errors.Is(err, domain.ErrNotFound) {
+	if err := tr.Rate(ctx, orderID, 999999, five, now); !errors.Is(err, domain.ErrNotFound) {
 		t.Errorf("outsider: %v", err)
 	}
-	if err := tr.Rate(ctx, 999999, buyerID, five); !errors.Is(err, domain.ErrNotFound) {
+	if err := tr.Rate(ctx, 999999, buyerID, five, now); !errors.Is(err, domain.ErrNotFound) {
 		t.Errorf("missing order: %v", err)
 	}
-	if mine, err := tr.MyRating(ctx, orderID, buyerID); err != nil || mine != nil {
-		t.Errorf("not rated yet: %+v %v", mine, err)
-	}
-	if err := tr.Rate(ctx, orderID, buyerID, five); err != nil {
+	if err := tr.Rate(ctx, orderID, buyerID, five, now); err != nil {
 		t.Fatal(err)
 	}
-	if err := tr.Rate(ctx, orderID, buyerID, domain.Rating{Stars: 1}); !errors.Is(err, domain.ErrAlreadyRated) {
+	if err := tr.Rate(ctx, orderID, buyerID, domain.Rating{Stars: 1}, now); !errors.Is(err, domain.ErrAlreadyRated) {
 		t.Errorf("second rating: %v", err)
 	}
-	// 自分が付けた評価だけ読める。相手はまだ評価していない
-	if mine, _ := tr.MyRating(ctx, orderID, buyerID); mine == nil || mine.Stars != 5 || mine.Comment != "丁寧でした" {
+	if mine, _ := tr.RatingBy(ctx, orderID, buyerID); mine == nil || mine.Stars != 5 || mine.Comment != "丁寧な梱包でした" {
 		t.Errorf("my rating = %+v", mine)
 	}
-	if theirs, _ := tr.MyRating(ctx, orderID, sellerID); theirs != nil {
+	if theirs, _ := tr.RatingBy(ctx, orderID, sellerID); theirs != nil {
 		t.Errorf("the seller has not rated: %+v", theirs)
 	}
-	if err := tr.Rate(ctx, orderID, sellerID, domain.Rating{Stars: 4}); err != nil {
+
+	// 片方だけのとき: まだ公開されない（平均・件数・一覧に数えない）
+	if _, n := summary(sellerID); n != 0 {
+		t.Errorf("one-sided rating must stay hidden: count = %d", n)
+	}
+	if list, _ := users.ReceivedRatings(ctx, sellerID, publicBefore, 5); len(list) != 0 {
+		t.Errorf("one-sided rating must not be listed: %+v", list)
+	}
+	// 両方そろうと公開される。どちらの評価も、評価された人のものとして出る
+	if err := tr.Rate(ctx, orderID, sellerID, domain.Rating{Stars: 4}, now); err != nil {
 		t.Fatal(err)
 	}
-	if mine, _ := tr.MyRating(ctx, orderID, sellerID); mine == nil || mine.Stars != 4 || mine.Comment != "" {
-		t.Errorf("seller's rating = %+v", mine)
+	if avg, n := summary(sellerID); avg != 5 || n != 1 {
+		t.Errorf("seller summary = %v %d", avg, n)
 	}
+	if avg, n := summary(buyerID); avg != 4 || n != 1 {
+		t.Errorf("buyer summary = %v %d", avg, n)
+	}
+	got, _ := users.ReceivedRatings(ctx, sellerID, publicBefore, 5)
+	if len(got) != 1 || got[0].Stars != 5 || got[0].Comment != "丁寧な梱包でした" || got[0].Role != domain.SideSeller || got[0].ItemName != "充電器" || got[0].CreatedAt.IsZero() {
+		t.Errorf("seller's received ratings = %+v", got)
+	}
+	if got, _ := users.ReceivedRatings(ctx, buyerID, publicBefore, 5); len(got) != 1 || got[0].Role != domain.SideBuyer || got[0].Comment != "" {
+		t.Errorf("buyer's received ratings = %+v", got)
+	}
+
+	// 別の取引で、購入者だけが評価した（星1）。受け付け中は見えず、14日たつと見える
+	order2, seller2, buyer2 := deliver("rt2")
+	if err := tr.Rate(ctx, order2, buyer2, domain.Rating{Stars: 1, Comment: "届くのが遅かったです"}, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, n := summary(seller2); n != 0 {
+		t.Errorf("hidden while the other side can still rate: %d", n)
+	}
+	if _, err := db.Exec(`UPDATE orders SET delivered_at = ? WHERE id = ?`, now.Add(-domain.RateWindow-time.Hour).UTC(), order2); err != nil {
+		t.Fatal(err)
+	}
+	if avg, n := summary(seller2); avg != 1 || n != 1 {
+		t.Errorf("public after 14 days: %v %d", avg, n)
+	}
+	if got, _ := users.ReceivedRatings(ctx, seller2, publicBefore, 5); len(got) != 1 || got[0].Stars != 1 {
+		t.Errorf("listed after 14 days: %+v", got)
+	}
+	// 受け付けが終わったあとは、評価できない（相手の評価を見てから付けることはできない）
+	if err := tr.Rate(ctx, order2, seller2, five, now); !errors.Is(err, domain.ErrRatingClosed) {
+		t.Errorf("rating after 14 days: %v", err)
+	}
+
+	// 平均は公開済みだけ: 同じ出品者が、公開済みの星5と星2、未公開の星1をもらう → 平均 3.5・2件
+	var third, thirdItem uint64
+	for i, stars := range []uint8{2, 1} {
+		// 新しい購入者との取引を作る（出品者は sellerID に付け替える）
+		o, s, b := deliver(fmt.Sprintf("rt%d", 3+i))
+		if _, err := db.Exec(`UPDATE orders SET seller_id = ? WHERE id = ?`, sellerID, o); err != nil {
+			t.Fatal(err)
+		}
+		if err := tr.Rate(ctx, o, b, domain.Rating{Stars: stars}, now); err != nil {
+			t.Fatal(err)
+		}
+		if i == 0 { // 1件目だけ、出品者も評価して公開する
+			if err := tr.Rate(ctx, o, sellerID, domain.Rating{Stars: 5}, now); err != nil {
+				t.Fatal(err)
+			}
+		}
+		third, thirdItem = s, o
+	}
+	if avg, n := summary(sellerID); avg != 3.5 || n != 2 {
+		t.Errorf("average counts public ratings only: %v %d", avg, n)
+	}
+	// 新しい順。件数の上限が効く
+	if got, _ := users.ReceivedRatings(ctx, sellerID, publicBefore, 5); len(got) != 2 || got[0].Stars != 2 || got[1].Stars != 5 {
+		t.Errorf("newest first: %+v", got)
+	}
+	if got, _ := users.ReceivedRatings(ctx, sellerID, publicBefore, 1); len(got) != 1 {
+		t.Errorf("limit: %+v", got)
+	}
+	// 評価のない人は、0件（空の並び）
+	if got, err := users.ReceivedRatings(ctx, third, publicBefore, 5); err != nil || got == nil || len(got) != 0 {
+		t.Errorf("no ratings = %+v %v", got, err)
+	}
+	_ = thirdItem
 }

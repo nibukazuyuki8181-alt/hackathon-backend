@@ -63,6 +63,11 @@ type UserRepository interface {
 	SetEmailNotify(ctx context.Context, id uint64, on bool) error
 	// SetNotifyLang は、お知らせのメールの言語を変える。
 	SetNotifyLang(ctx context.Context, id uint64, lang Lang) error
+	// RatingSummary は、もらった評価のうち公開されたものの平均と件数。
+	// 公開されたもの＝その取引で両方が評価したか、受け取りが publicBefore より前（受け付けが終わった）。
+	RatingSummary(ctx context.Context, id uint64, publicBefore time.Time) (avg float64, count int, err error)
+	// ReceivedRatings は、もらった評価のうち公開されたものを新しい順に最大 limit 件。
+	ReceivedRatings(ctx context.Context, id uint64, publicBefore time.Time, limit int) ([]ReceivedRating, error)
 	// CompletedTrades は、成立した取引の数（購入と売却の合計）。
 	CompletedTrades(ctx context.Context, id uint64) (int, error)
 }
@@ -76,6 +81,9 @@ type PublicProfile struct {
 	Bio             string
 	AvatarName      string
 	CompletedTrades int
+	RatingAvg       *float64         // もらった評価（公開されたもの）の平均。小数1桁。0件なら nil
+	RatingCount     int              // もらった評価（公開されたもの）の件数
+	RecentRatings   []ReceivedRating // 公開された評価の新しい順5件
 }
 
 // Lang は、お知らせのメールの言語。
