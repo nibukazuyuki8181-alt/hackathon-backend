@@ -98,7 +98,6 @@ func NewRouter(d Deps) http.Handler {
 		}
 		if d.Home != nil {
 			hh := &homeHandler{home: d.Home}
-			mux.Handle("GET /street", user(hh.street))
 			mux.Handle("GET /features", user(hh.features))
 		}
 		if d.Conversations != nil {

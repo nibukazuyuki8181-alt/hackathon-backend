@@ -20,7 +20,7 @@
 - テスト用アカウント（DEMO_EMAILS）どうしはマッチングしない。デモ用の相手役（partner-seller / partner-buyer。Firebase には作らず、ログインできない）と、その出品239件・探しもの107件。全97分類に出品と「なんでも」の探しもの。scripts/gen_seed_demo.py で作り、`/internal/seed` で作り直す。ログイン画面の「デモ用アカウントで試す」は普通の利用者として動く
 - 〜.example のアドレスにはメールを送らない
 - 会員登録（POST /me）では、ニックネーム・氏名・フリガナ・生年月日・利用規約への同意（agree_terms）・メール通知の希望（email_notify）を受け取る。氏名と生年月日は本人の画面にだけ返す。メールアドレスの確認（Firebase の email_verified）が済んでいない人は、GET/POST /me 以外を 403 email_not_verified にする（REQUIRE_EMAIL_VERIFIED）
-- ホームの「足あと」（GET /street）は、テーブルを持たずに items・purchase_intents・negotiations・orders から作る。分類の名前だけを返し、だれの取引か・商品名・金額は出さない。特集（GET /features）は internal/usecase/features.json を季節ごとに入れ替える
+- 特集（GET /features）は internal/usecase/features.json を季節ごとに入れ替える。探している人の数は、募集中の探しものを分類ごとに数える（足あと GET /street は 12/4 にやめた）
 - 出品すると、まず下調べ（research_item）をする。商品が特定できれば（型番・書名など）、Gemini が Google 検索で公開情報を調べて要約し（items.knowledge）、一致の判定と交渉係に渡す。漠然とした探しもの（「中学生が読めるハッピーエンドの小説」）にも合わせられる。同じカテゴリ・同じ名前は30日間使い回す。相手役の出品の下調べ（research_seed）は、ほかの job がないときだけ進める。FEATURE_RESEARCH / RESEARCH_SEARCH で止められる
 - 外部サービス（Gemini、メール、画像、ログイン、時刻、jobs の呼び出し元）はインターフェース越しにし、設定値・プロンプト・機能フラグはコードの外に出して、デモ直前まで調整できるようにする
 - Gemini は `location=global` で呼ぶ。標準は `gemini-3.5-flash`、軽い判定は `gemini-3.1-flash-lite`（技術検証で確認済み。gemini-2.5系はこのプロジェクトでは使えない）

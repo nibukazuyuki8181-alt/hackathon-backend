@@ -2,35 +2,12 @@ package handler
 
 import (
 	"net/http"
-	"strconv"
-	"time"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/usecase"
 )
 
 type homeHandler struct {
 	home *usecase.HomeUsecase
-}
-
-type streetResponse struct {
-	Kind     string    `json:"kind"`
-	Category string    `json:"category"`
-	At       time.Time `json:"at"`
-}
-
-// street は「街のようす」（ホームに流すアプリ全体の出来事）。だれの取引か・商品名・金額は返さない。
-func (h *homeHandler) street(w http.ResponseWriter, r *http.Request) {
-	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
-	list, err := h.home.Street(r.Context(), limit)
-	if err != nil {
-		writeError(w, r, err)
-		return
-	}
-	out := make([]streetResponse, 0, len(list))
-	for _, e := range list {
-		out = append(out, streetResponse{Kind: string(e.Kind), Category: e.Category, At: e.At})
-	}
-	writeJSON(w, http.StatusOK, out)
 }
 
 type featureCategoryResponse struct {

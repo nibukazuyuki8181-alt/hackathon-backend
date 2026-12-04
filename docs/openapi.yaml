@@ -518,14 +518,6 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { description: 評価済み }
 
-  /street:
-    get:
-      tags: [X4 ホームとお知らせ]
-      summary: ホームの「足あと」。アプリ全体の出来事（出品・探しもの・出会った・まとまった・成立・まとまらなかった）を新しい順に。分類の名前だけで、だれの取引か・商品名・金額は返さない。相手役の出品・探しものの登録は入れない
-      parameters: [{ name: limit, in: query, schema: { type: integer, default: 30, maximum: 100 } }]
-      responses:
-        "200": { description: "[{kind, category, at}]" }
-
   /features:
     get:
       tags: [X4 ホームとお知らせ]
