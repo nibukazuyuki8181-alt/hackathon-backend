@@ -157,6 +157,17 @@ func (u *UserUsecase) UpdateProfile(ctx context.Context, user domain.User, displ
 	return u.users.FindByID(ctx, user.ID)
 }
 
+// RatingSummary は、自分がもらった評価（公開されたもの）の平均（小数1桁。0件なら nil）と件数。
+func (u *UserUsecase) RatingSummary(ctx context.Context, id uint64) (*float64, int, error) {
+	avg, count, err := u.users.RatingSummary(ctx, id, domain.PublicBefore(u.now()))
+	return domain.RatingAverage(avg, count), count, err
+}
+
+// Ratings は、自分がもらった評価（公開されたもの）の一覧。新しい順、最大50件。
+func (u *UserUsecase) Ratings(ctx context.Context, user domain.User) ([]domain.ReceivedRating, error) {
+	return u.users.ReceivedRatings(ctx, user.ID, domain.PublicBefore(u.now()), domain.MyRatingsLimit)
+}
+
 // CompletedTrades は、成立した取引の数（マイページに出す）。
 func (u *UserUsecase) CompletedTrades(ctx context.Context, id uint64) (int, error) {
 	return u.users.CompletedTrades(ctx, id)

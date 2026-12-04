@@ -5,12 +5,17 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 )
 
 type fakeUsers struct {
 	byUID map[string]domain.User
+	// もらった評価（公開されたもの）
+	ratingAvg   float64
+	ratingCount int
+	received    []domain.ReceivedRating
 }
 
 func newFakeUsers() *fakeUsers { return &fakeUsers{byUID: map[string]domain.User{}} }
@@ -129,6 +134,15 @@ func (f *fakeUsers) UpdateProfile(_ context.Context, id uint64, name, bio, avata
 	return nil
 }
 func (f *fakeUsers) CompletedTrades(context.Context, uint64) (int, error) { return 0, nil }
+func (f *fakeUsers) RatingSummary(context.Context, uint64, time.Time) (float64, int, error) {
+	return f.ratingAvg, f.ratingCount, nil
+}
+func (f *fakeUsers) ReceivedRatings(_ context.Context, _ uint64, _ time.Time, limit int) ([]domain.ReceivedRating, error) {
+	if len(f.received) > limit {
+		return f.received[:limit], nil
+	}
+	return f.received, nil
+}
 
 func codeOf(err error) string {
 	var de *domain.Error

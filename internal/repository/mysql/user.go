@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 )
@@ -161,4 +162,44 @@ func (r *UserRepository) CompletedTrades(ctx context.Context, id uint64) (int, e
 	var n int
 	err := r.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM orders WHERE buyer_id = ? OR seller_id = ?`, id, id).Scan(&n)
 	return n, err
+}
+
+// publicRating は「評価 rt（その取引 o）は公開されている」という条件:
+// その取引で相手も評価し終えたか、受け取りが ? より前（評価の受け付けが終わった）。
+const publicRating = `(EXISTS (SELECT 1 FROM ratings r2 WHERE r2.order_id = rt.order_id AND r2.rater_id <> rt.rater_id)
+	OR o.delivered_at IS NULL OR o.delivered_at < ?)`
+
+// RatingSummary は、もらった評価のうち公開されたものの平均と件数。
+func (r *UserRepository) RatingSummary(ctx context.Context, id uint64, publicBefore time.Time) (float64, int, error) {
+	var avg sql.NullFloat64
+	var n int
+	if err := r.db.QueryRowContext(ctx, `SELECT AVG(rt.stars), COUNT(*) FROM ratings rt JOIN orders o ON o.id = rt.order_id
+		WHERE rt.ratee_id = ? AND `+publicRating, id, publicBefore.UTC()).Scan(&avg, &n); err != nil {
+		return 0, 0, fmt.Errorf("rating summary: %w", err)
+	}
+	return avg.Float64, n, nil
+}
+
+// ReceivedRatings は、もらった評価のうち公開されたものを新しい順に返す。
+func (r *UserRepository) ReceivedRatings(ctx context.Context, id uint64, publicBefore time.Time, limit int) ([]domain.ReceivedRating, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT rt.stars, rt.comment, IF(o.seller_id = rt.ratee_id, 'seller', 'buyer'), i.name, rt.created_at
+		FROM ratings rt JOIN orders o ON o.id = rt.order_id JOIN items i ON i.id = o.item_id
+		WHERE rt.ratee_id = ? AND `+publicRating+`
+		ORDER BY rt.created_at DESC, rt.id DESC LIMIT ?`, id, publicBefore.UTC(), limit)
+	if err != nil {
+		return nil, fmt.Errorf("received ratings: %w", err)
+	}
+	defer rows.Close()
+	out := []domain.ReceivedRating{}
+	for rows.Next() {
+		var rt domain.ReceivedRating
+		var comment sql.NullString
+		var role string
+		if err := rows.Scan(&rt.Stars, &comment, &role, &rt.ItemName, &rt.CreatedAt); err != nil {
+			return nil, err
+		}
+		rt.Comment, rt.Role = comment.String, domain.Side(role)
+		out = append(out, rt)
+	}
+	return out, rows.Err()
 }

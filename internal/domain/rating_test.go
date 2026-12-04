@@ -27,14 +27,50 @@ func TestNormalizeRating(t *testing.T) {
 }
 
 func TestCanRate(t *testing.T) {
+	now := time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
+	recent, old := now.Add(-time.Hour), now.Add(-RateWindow-time.Second)
 	mine := &Rating{Stars: 4}
 	for _, s := range []OrderStatus{OrderAwaitingShipment, OrderShipped, OrderCancelled} {
-		if CanRate(s, nil) {
+		if CanRate(s, nil, &recent, now) {
 			t.Errorf("%s: not finished yet", s)
 		}
 	}
-	if !CanRate(OrderDelivered, nil) || CanRate(OrderDelivered, mine) {
+	if !CanRate(OrderDelivered, nil, &recent, now) || CanRate(OrderDelivered, mine, &recent, now) {
 		t.Error("delivered and not yet rated by me")
+	}
+	// 受け取りから14日たつと、評価の受け付けは終わる
+	if CanRate(OrderDelivered, nil, &old, now) || CanRate(OrderDelivered, nil, nil, now) {
+		t.Error("closed after 14 days")
+	}
+}
+
+// 公開のタイミング: 両方が評価し終えたとき、または受け取りから14日たったとき。
+func TestRatingPublic(t *testing.T) {
+	now := time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
+	at := func(d time.Duration) *time.Time { v := now.Add(-d); return &v }
+	cases := []struct {
+		name      string
+		both      bool
+		delivered *time.Time
+		want      bool
+	}{
+		{"片方だけ・受け付け中 → 見えない", false, at(time.Hour), false},
+		{"片方だけ・14日ちょうど → まだ受け付け中", false, at(RateWindow), false},
+		{"片方だけ・14日を過ぎた → 見える", false, at(RateWindow + time.Second), true},
+		{"両方そろった → すぐ見える", true, at(time.Hour), true},
+		{"両方そろった・14日を過ぎた", true, at(RateWindow + time.Hour), true},
+	}
+	for _, c := range cases {
+		if got := RatingPublic(c.both, c.delivered, now); got != c.want {
+			t.Errorf("%s: got %v", c.name, got)
+		}
+		// 受け付け中かどうかは、公開の条件と表裏になる（片方だけのとき）
+		if !c.both && RatingOpen(c.delivered, now) == c.want {
+			t.Errorf("%s: open and public must be opposite", c.name)
+		}
+	}
+	if !PublicBefore(now).Equal(now.Add(-RateWindow)) {
+		t.Error("PublicBefore")
 	}
 }
 
@@ -47,17 +83,5 @@ func TestRatingAverage(t *testing.T) {
 	}
 	if v := RatingAverage(5, 1); v == nil || *v != 5 {
 		t.Errorf("5 -> %v", v)
-	}
-}
-
-// エージェントタブで評価をうながすのは、受け取りから14日以内だけ。
-func TestShouldPromptRating(t *testing.T) {
-	now := time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
-	at := func(d time.Duration) *time.Time { v := now.Add(-d); return &v }
-	if !ShouldPromptRating(at(time.Hour), now) || !ShouldPromptRating(at(14*24*time.Hour), now) {
-		t.Error("within 14 days")
-	}
-	if ShouldPromptRating(at(14*24*time.Hour+time.Second), now) || ShouldPromptRating(nil, now) {
-		t.Error("after 14 days, or never delivered")
 	}
 }

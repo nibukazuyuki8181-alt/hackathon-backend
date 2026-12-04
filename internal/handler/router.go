@@ -52,6 +52,7 @@ func NewRouter(d Deps) http.Handler {
 
 		user := func(h http.HandlerFunc) http.Handler { return auth(requireUser(d.Users, d.RequireEmailVerified)(h)) }
 		mux.Handle("PATCH /me", user(me.update))
+		mux.Handle("GET /me/ratings", user(me.ratings))
 		if d.Images != nil {
 			mux.Handle("POST /me/avatar", user(me.avatar))
 		}

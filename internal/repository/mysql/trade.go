@@ -269,12 +269,13 @@ func (r *TradeRepository) RespondCancel(ctx context.Context, orderID uint64, by 
 	})
 }
 
-// Rate は、当事者が取引の相手を評価する（受け取り済みの取引で、1人1回だけ）。
-func (r *TradeRepository) Rate(ctx context.Context, orderID, raterID uint64, rating domain.Rating) error {
+// Rate は、当事者が取引の相手を評価する（受け取り済みで、受け付け中の取引に、1人1回だけ）。
+func (r *TradeRepository) Rate(ctx context.Context, orderID, raterID uint64, rating domain.Rating, now time.Time) error {
 	return inTx(ctx, r.db, func(tx *sql.Tx) error {
 		var buyer, seller uint64
 		var status string
-		err := tx.QueryRowContext(ctx, `SELECT buyer_id, seller_id, status FROM orders WHERE id = ? FOR UPDATE`, orderID).Scan(&buyer, &seller, &status)
+		var delivered sql.NullTime
+		err := tx.QueryRowContext(ctx, `SELECT buyer_id, seller_id, status, delivered_at FROM orders WHERE id = ? FOR UPDATE`, orderID).Scan(&buyer, &seller, &status, &delivered)
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && raterID != buyer && raterID != seller) {
 			return domain.ErrNotFound
 		}
@@ -283,6 +284,13 @@ func (r *TradeRepository) Rate(ctx context.Context, orderID, raterID uint64, rat
 		}
 		if status != string(domain.OrderDelivered) {
 			return domain.ErrNotDelivered
+		}
+		var deliveredAt *time.Time
+		if delivered.Valid {
+			deliveredAt = &delivered.Time
+		}
+		if !domain.RatingOpen(deliveredAt, now) {
+			return domain.ErrRatingClosed
 		}
 		ratee := seller
 		if raterID == seller {
@@ -300,8 +308,8 @@ func (r *TradeRepository) Rate(ctx context.Context, orderID, raterID uint64, rat
 	})
 }
 
-// MyRating は、その人がこの取引で相手に付けた評価（まだなら nil）。
-func (r *TradeRepository) MyRating(ctx context.Context, orderID, raterID uint64) (*domain.Rating, error) {
+// RatingBy は、raterID の人がこの取引で相手に付けた評価（まだなら nil）。
+func (r *TradeRepository) RatingBy(ctx context.Context, orderID, raterID uint64) (*domain.Rating, error) {
 	var rating domain.Rating
 	var comment sql.NullString
 	err := r.db.QueryRowContext(ctx, `SELECT stars, comment FROM ratings WHERE order_id = ? AND rater_id = ?`, orderID, raterID).Scan(&rating.Stars, &comment)
@@ -309,7 +317,7 @@ func (r *TradeRepository) MyRating(ctx context.Context, orderID, raterID uint64)
 		return nil, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("my rating: %w", err)
+		return nil, fmt.Errorf("rating: %w", err)
 	}
 	rating.Comment = comment.String
 	return &rating, nil
