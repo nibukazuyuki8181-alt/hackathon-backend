@@ -15,6 +15,8 @@ const (
 	UsageTranscribeVoice AIUsageKind = "transcribe_voice"
 	// UsageHelpAsk は、使い方の質問（POST /help/ask）。
 	UsageHelpAsk AIUsageKind = "help_ask"
+	// UsageReplySuggest は、返信アシスト（POST /conversations/{id}/reply-suggestions）。
+	UsageReplySuggest AIUsageKind = "reply_suggest"
 )
 
 // AIUsageRepository は、AI の呼び出しの回数（1人・1種類・1日ごと）。
@@ -42,3 +44,6 @@ var ErrVoiceDailyLimit = NewError(KindTooManyRequests, "ai_daily_limit", "今日
 
 // ErrHelpDailyLimit は、使い方の質問の1日の上限に達したとき（status と code は ErrAIDailyLimit と同じ。文だけ変える）。
 var ErrHelpDailyLimit = NewError(KindTooManyRequests, "ai_daily_limit", "今日の質問の回数の上限に達しました。使い方のページを見るか、明日もう一度お試しください")
+
+// ErrReplyDailyLimit は、返信アシストの1日の上限に達したとき（status と code は ErrAIDailyLimit と同じ。文だけ変える）。
+var ErrReplyDailyLimit = NewError(KindTooManyRequests, "ai_daily_limit", "今日の返信アシストの回数の上限に達しました。ご自分で入力してください")

@@ -29,6 +29,8 @@ type Deps struct {
 	Voice *usecase.VoiceUsecase
 	// Help は、使い方を AI に聞く口（POST /help/ask）。nil なら呼び出し口を作らない。
 	Help *usecase.HelpUsecase
+	// Replies は、返信アシスト（POST /conversations/{id}/reply-suggestions）。nil なら呼び出し口を作らない。
+	Replies *usecase.ReplyUsecase
 	// Public は、ログインなしで読める設定（GET /config）
 	Public PublicConfig
 	// RequireEmailVerified なら、メールアドレスの確認が済んでいない人はアプリの機能を使えない（GET/POST /me は使える）
@@ -130,12 +132,15 @@ func NewRouter(d Deps) http.Handler {
 			mux.Handle("GET /features", user(hh.features))
 		}
 		if d.Conversations != nil {
-			ch := &conversationHandler{convs: d.Conversations, storage: d.Storage}
+			ch := &conversationHandler{convs: d.Conversations, replies: d.Replies, storage: d.Storage}
 			mux.Handle("GET /conversations", user(ch.list))
 			mux.Handle("GET /conversations/{id}", user(ch.get))
 			mux.Handle("GET /conversations/{id}/messages", user(ch.messages))
 			mux.Handle("POST /conversations/{id}/messages", user(ch.send))
 			mux.Handle("GET /conversations/{id}/partner", user(ch.partner))
+			if d.Replies != nil {
+				mux.Handle("POST /conversations/{id}/reply-suggestions", user(ch.replySuggestions))
+			}
 		}
 		if d.Intents != nil {
 			ih := &intentHandler{intents: d.Intents}
