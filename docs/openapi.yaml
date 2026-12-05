@@ -25,6 +25,7 @@ tags:
   - name: X4 ホームとお知らせ
   - name: X5 音声入力
   - name: X6 使い方を聞く
+  - name: X7 返信アシスト
   - name: A2 商品からのお願い
   - name: 管理
   - name: 内部
@@ -108,7 +109,7 @@ paths:
   /items/analyze:
     post:
       tags: [M5 読み取り]
-      summary: 写真と説明文から項目を読み取る（Gemini）。返り値に、出品禁止物のルールの判定 restriction {level（block/confirm/none）, code, label, message, ask} を足す（none のとき、ほかは空文字）。prohibited は level が block のときだけ true。電池を内蔵する製品（battery）は止めず、項目に pse_mark（未確認）を足して missing_keys に入れる。1人1日 AI_DAILY_LIMIT 回まで（超えると 429 ai_daily_limit）
+      summary: 写真と説明文から項目を読み取る（Gemini）。返り値に、出品禁止物のルールの判定 restriction {level（block/confirm/none）, code, label, message, ask} を足す（none のとき、ほかは空文字）。prohibited は level が block のときだけ true。電池を内蔵する製品（battery）は止めず、項目に pse_mark（未確認）を足して missing_keys に入れる。1人1日 AI_DAILY_LIMIT 回まで（超えると 429 ai_daily_limit）。同じ1回の Gemini の呼び出しで、説明文の下書き generated_description も作る（プロンプトは prompts/analyze_item.v4.txt）
       requestBody:
         content:
           application/json:
@@ -248,7 +249,7 @@ paths:
   /help/ask:
     post:
       tags: [X6 使い方を聞く]
-      summary: アプリの使い方を AI に聞く（Gemini）。アプリの使い方と決まりをまとめた文書（prompts/help_guide.v1.txt）だけを根拠に、2〜5文で答える。文書にないこと・アプリと関係ないことは known=false で「分かりません」と使い方のページの案内を返す。利用者ごとの情報（非公開の金額、出品、取引など）は渡していないので答えない。質問も答えも保存しない（DB・ログのどこにも残さない）。1人1日 AI_DAILY_LIMIT 回まで（写真・文章の読み取り、音声入力とは別に数える。超えると 429 ai_daily_limit）
+      summary: アプリの使い方を AI に聞く（Gemini）。アプリの使い方と決まりをまとめた文書（prompts/help_guide.v2.txt）だけを根拠に、2〜5文で答える。文書にないこと・アプリと関係ないことは known=false で「分かりません」と使い方のページの案内を返す。利用者ごとの情報（非公開の金額、出品、取引など）は渡していないので答えない。質問も答えも保存しない（DB・ログのどこにも残さない）。1人1日 AI_DAILY_LIMIT 回まで（写真・文章の読み取り、音声入力とは別に数える。超えると 429 ai_daily_limit）
       requestBody:
         required: true
         content:
@@ -282,7 +283,7 @@ paths:
                   links:
                     type: array
                     maxItems: 2
-                    description: 答えに関係する画面（0〜2件。なければ空の配列）。path は決まった一覧（/guide・/help・/help/restrictions・/help/safety・/legal・/sell/new・/want/new・/agent・/notifications・/orders・/mypage・/mypage/address・/mypage/payment・/mypage/settings/language）のどれか。known=false のときは、少なくとも使い方（/guide）が入る
+                    description: 答えに関係する画面（0〜2件。なければ空の配列）。path は決まった一覧（/guide・/help・/help/restrictions・/help/safety・/legal・/sell/new・/want/new・/wants・/sells・/todos・/notifications・/orders・/mypage・/mypage/profile・/mypage/address・/mypage/payment・/mypage/settings/language）のどれか。known=false のときは、少なくとも使い方（/guide）が入る
                     items:
                       type: object
                       required: [label, path]
@@ -500,6 +501,70 @@ paths:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/Conversation" } }
 
+  /conversations/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [M4 DM]
+      summary: メッセージの画面の見出し（当事者のみ。当事者でなければ 404）。相手の名前とアイコン（partner_avatar_url）、まとまった金額（price）、取引の段階（stage）を返す
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Conversation" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /conversations/{id}/partner:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      tags: [M4 DM]
+      summary: メッセージの相手のプロフィール（当事者のみ。当事者でなければ 404。終わった会話でも見られる）。交渉・取引の画面の partner と同じ形。氏名・メールアドレス・住所などは返さない
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  display_name: { type: string }
+                  bio: { type: string }
+                  avatar_url: { type: string, description: なければ空文字 }
+                  completed_trades: { type: integer, description: 成立した取引の数（購入と売却の合計） }
+                  rating_avg: { type: [number, "null"], description: もらった評価（公開されたもの）の平均。小数1桁。0件なら null }
+                  rating_count: { type: integer }
+                  recent_ratings:
+                    type: array
+                    description: 公開された評価の新しい順5件（評価した人の名前は入らない）
+                    items:
+                      type: object
+                      properties:
+                        stars: { type: integer, minimum: 1, maximum: 5 }
+                        comment: { type: string }
+                        role: { type: string, enum: [buyer, seller], description: 評価された人のその取引での立場 }
+                        created_at: { type: string, format: date-time }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /conversations/{id}/reply-suggestions:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [X7 返信アシスト]
+      summary: "返信アシスト（Gemini。本文なし）。直近のメッセージ（最大10通）・商品名・まとまった金額・取引の段階・発送の期限・呼んだ人の立場から、呼んだ人が次に送る返信の文案を 2〜3 個返す（まだ1通もなければ最初のあいさつ）。文案は各120字ほど・改行なし。事実（追跡番号・住所など）は作らない。Go で、送ると止められる文案（連絡先の交換・アプリの外での支払い）を捨て、改行を空白に直し、200字で切り、重複を除く。自動では送らない。メッセージも文案も保存しない（DB・ログのどこにも残さない）。1人1日 AI_DAILY_LIMIT 回まで（別枠 reply_suggest。超えると 429 ai_daily_limit）"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [suggestions]
+                properties:
+                  suggestions: { type: array, minItems: 1, maxItems: 3, items: { type: string, maxLength: 200 }, description: 文案（ふつうは 2〜3 個。送れない文案を捨てた結果、1個のこともある。0個なら 503） }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: 終わった会話（code=conversation_closed。メッセージの送信と同じ）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { description: 1日の回数の上限に達した（code=ai_daily_limit）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "503": { description: 文案を作れなかった（code=suggest_failed。Gemini の混雑・失敗、または出せる文案が1つも残らなかった。自分で入力できる）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
   /conversations/{id}/messages:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
@@ -597,7 +662,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
       tags: [M3 購入]
-      summary: 取引の画面。商品代金・販売手数料（5%）・販売利益（送料を引く前）・配送方法・送料の負担・購入日時・商品ID・配送の状況（stage と timeline）・発送先・キャンセルの状態・支払いの状態（payment_status: paid / refunded、paid_at、refunded_at。取り消しが成立すると refunded）・預かった代金の状態（payout_status: held / released / refunded）・発送の期限（ship_deadline）・自動で完了する日時（auto_complete_at。未発送なら null）・取り消しの理由（cancel_reason_code。申請がなければ null。cancel.reason_code にも入る）。評価: my_rating（自分が付けた {stars, comment}。まだなら null）、can_rate（終わっていて、受け付け中で、まだ自分が評価していない）、partner_rating（相手が自分に付けた {stars, comment}。公開前・未評価なら null）。partner に rating_avg（小数1桁。0件なら null）・rating_count・recent_ratings（公開済みの新しい順5件 [{stars, comment, role, created_at}]）。手数料と利益は出品者にだけ、支払い方法は購入者にだけ返す
+      summary: "取引の画面。商品代金・販売手数料（5%）・販売利益（送料を引く前）・配送方法・送料の負担・購入日時・商品ID・配送の状況（stage と timeline）・発送先・キャンセルの状態・支払いの状態（payment_status: paid / refunded、paid_at、refunded_at。取り消しが成立すると refunded）・預かった代金の状態（payout_status: held / released / refunded）・発送の期限（ship_deadline）・自動で完了する日時（auto_complete_at。未発送なら null）・取り消しの理由（cancel_reason_code。申請がなければ null。cancel.reason_code にも入る）。評価: my_rating（自分が付けた {stars, comment}。まだなら null）、can_rate（終わっていて、受け付け中で、まだ自分が評価していない）、partner_rating（相手が自分に付けた {stars, comment}。公開前・未評価なら null）。partner に rating_avg（小数1桁。0件なら null）・rating_count・recent_ratings（公開済みの新しい順5件 [{stars, comment, role, created_at}]）。手数料と利益は出品者にだけ、支払い方法は購入者にだけ返す"
       responses:
         "200": { description: OK }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -614,7 +679,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
       tags: [M3 購入]
-      summary: 取引の相手を評価する。本文 {stars: 1〜5, comment: 任意・200文字まで}。取引が終わったあと（delivered。自動完了を含む）の14日間に、当事者がそれぞれ1回だけ。相手が相手役なら、相手役からも星5が付く。評価が公開されるのは、両方が評価し終えたときか、受け取りから14日たったとき（それまで相手の評価は見えない）
+      summary: "取引の相手を評価する。本文 {stars: 1〜5, comment: 任意・200文字まで}。取引が終わったあと（delivered。自動完了を含む）の14日間に、当事者がそれぞれ1回だけ。相手が相手役なら、相手役からも星5が付く。評価が公開されるのは、両方が評価し終えたときか、受け取りから14日たったとき（それまで相手の評価は見えない）"
       responses:
         "204": { description: 評価した }
         "400": { description: "invalid_rating（星が 1〜5 でない、コメントが200文字を超える）" }
@@ -633,7 +698,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
       tags: [M3 購入]
-      summary: 取引の取り消しを申請する。本文 {reason_code: not_shipped | not_as_described | mistake | other, reason: 自由記述（任意・500文字まで）}（reason_code がなければ other）。受け取りの前（発送のあとでも可）で、申請中でないとき。相手に知らせる。購入者の申請で、未発送のまま発送の期限（ship_deadline）を過ぎていれば、相手の同意なしで成立して全額が戻る（双方に cancelled のお知らせ）。相手が相手役なら、すぐに同意する
+      summary: "取引の取り消しを申請する。本文 {reason_code: not_shipped | not_as_described | mistake | other, reason: 自由記述（任意・500文字まで）}（reason_code がなければ other）。受け取りの前（発送のあとでも可）で、申請中でないとき。相手に知らせる。購入者の申請で、未発送のまま発送の期限（ship_deadline）を過ぎていれば、相手の同意なしで成立して全額が戻る（双方に cancelled のお知らせ）。相手が相手役なら、すぐに同意する"
       responses:
         "204": { description: OK }
         "400": { description: "invalid_reason（知らない reason_code、500文字を超える）" }
@@ -667,7 +732,7 @@ paths:
         "200": { description: OK }
     put:
       tags: [M1 認証]
-      summary: 支払い方法を登録する（本文 {method: card|convenience|bank|carrier, brand, last4}）。カード番号そのものは受け取らない
+      summary: "支払い方法を登録する（本文 {method: card|convenience|bank|carrier, brand, last4}）。カード番号そのものは受け取らない"
       responses:
         "200": { description: OK }
 
@@ -682,7 +747,7 @@ paths:
   /reports:
     post:
       tags: [M3 購入]
-      summary: 問題を報告する。本文 {target_type: order | negotiation | conversation, target_id, reason_code: not_shipped | not_as_described | suspicious | abusive | other, note: 任意（500文字まで）, block: true で相手を「今後取引しない」設定に入れる}。自分が当事者の対象だけ。block すると、その相手はマッチングの候補から外れ、2人の間で進行中の交渉は不成立になる（お知らせは「まとまりませんでした」と同じ）
+      summary: "問題を報告する。本文 {target_type: order | negotiation | conversation, target_id, reason_code: not_shipped | not_as_described | suspicious | abusive | other, note: 任意（500文字まで）, block: true で相手を「今後取引しない」設定に入れる}。自分が当事者の対象だけ。block すると、その相手はマッチングの候補から外れ、2人の間で進行中の交渉は不成立になる（お知らせは「まとまりませんでした」と同じ）"
       responses:
         "201": { description: "{id}" }
         "400": { description: invalid_report }
@@ -692,12 +757,12 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
       tags: [M2 出品]
-      summary: 出品した商品に、あとから写真を足す（商品からのお願いに写真で答える）。本文 {image_ids: [POST /items/images の image_id]}（1回に8枚まで、合計20枚まで）。足した写真だけを、いまの商品名・カテゴリ・説明を文脈にして読み取り、いま未確認か推定の項目だけを、写真からはっきり読めた値で埋める（確かめた値・すでに読めている値は書き換えない。商品名・カテゴリ・状態・金額は変えない）。項目が変わったら、お願いを片づけて探し直す。読み取りは AI_DAILY_LIMIT の analyze の枠に数える
+      summary: "出品した商品に、あとから写真を足す（商品からのお願いに写真で答える）。本文 {image_ids: [POST /items/images の image_id]}（1回に8枚まで、合計20枚まで）。足した写真だけを、いまの商品名・カテゴリ・説明を文脈にして読み取り、いま未確認か推定の項目だけを、写真からはっきり読めた値で埋める（確かめた値・すでに読めている値は書き換えない。商品名・カテゴリ・状態・金額は変えない）。項目が変わったら、お願いを片づけて探し直す。読み取りは AI_DAILY_LIMIT の analyze の枠に数える"
       responses:
         "200": { description: "{item: GET /items/{id} と同じ形, filled: [今回確認済みになった項目のキー], conflicts: [{key, current, photo}], analyzed: 読み取れたか（Gemini の混雑・失敗、1日の上限のときは false。写真は足してある）}" }
         "400": { description: "too_many_images（1回に9枚以上・合計が20枚を超える）/ invalid_images（空・重複・ない写真・他人の写真・すでに出品に使われている写真）" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: "negotiating（金額がまとまって購入者の手続きを待っている間。相談中（交渉が running）なら足せる: 判定は消さず探し直しもしないが、次の1手から交渉係に新しい項目が渡り、review.unconfirmed から確認済みの項目が外れる）/ item_unavailable（売れた・削除した）" }
+        "409": { description: "negotiating（金額がまとまって購入者の手続きを待っている間。相談中（交渉が running）なら足せる: 探し直しはしない（交渉に進まなかった組み合わせの判定だけを消す）が、次の1手から交渉係に新しい項目が渡り、review.unconfirmed から確認済みの項目が外れる）/ item_unavailable（売れた・削除した）" }
         "422": { description: "prohibited_item（足した写真で「出品できないもの」と判定。写真は足さない。本文に restriction）" }
 
   /restrictions:
@@ -711,7 +776,7 @@ paths:
   /me/agent:
     get:
       tags: [X4 ホームとお知らせ]
-      summary: エージェントタブ。1回の呼び出しで、お知らせ（未読・新しい順・最大10件）、あなたの番、金額を相談中、相手を探している を返す。自分の非公開金額と相手の情報は入れない。ない値は null
+      summary: 「探す」「売る」タブ・やることリスト・お知らせ用。1回の呼び出しで、お知らせ（未読・新しい順・最大10件）、やること（your_turn）、金額を相談中、相手を探している を返す。自分の非公開金額と相手の情報は入れない。ない値は null
       responses:
         "200":
           description: |
@@ -857,6 +922,7 @@ components:
         prohibited: { type: boolean, description: 出品禁止の商品 }
         missing_keys: { type: array, items: { type: string }, description: 撮影・入力を促す項目 }
         photo_hint: { type: string, description: 足りない項目を埋めるための撮影の案内（1文。足りていれば空） }
+        generated_description: { type: string, maxLength: 2000, description: "AI が写真と入力から作った説明文の下書き（80〜200字ほど、です・ます調）。出品者が確かめて直して使う。写真と入力から分かることだけを書き、金額・連絡先・返品に応じない記載・誇張は書かない。出品できないもの（prohibited）のとき、Go の検査（出品できない分類の言葉・メッセージで止める連絡先やアプリ外の支払い・金額）に通らないとき、作れなかったときは空文字" }
 
     ItemCreate:
       type: object
@@ -906,6 +972,7 @@ components:
             min_price: { type: [integer, "null"], description: 🔒 本人のみ。null は、必須にする前に空欄で登録された出品だけ（金額を決めるまで相手を探さない） }
             negotiation_style: { $ref: "#/components/schemas/NegotiationStyle" }
             negotiation_id: { type: [integer, "null"] }
+            conversation_id: { type: [integer, "null"], description: "この出品の、いま有効なやりとり（金額がまとまった相手とのメッセージ）。確認待ち・交渉し直し中か、成立した取引（取り消されたものは除く）の、いちばん新しい会話。なければ null（まとまる前・まとまらずに終わった・取り消された）" }
 
     ItemRequest:
       type: object
@@ -963,6 +1030,7 @@ components:
         negotiation_style: { $ref: "#/components/schemas/NegotiationStyle" }
         status: { type: string, enum: [active, negotiating, paused, fulfilled], description: 画面の文は FE の文言ファイルで作る }
         negotiation_id: { type: [integer, "null"] }
+        conversation_id: { type: [integer, "null"], description: "この探しものの、いま有効なやりとり（OwnItem の conversation_id と同じ決まり）。一覧（GET /me/intents）でも返す。なければ null" }
 
     NegotiationProgress:
       type: object
@@ -1021,6 +1089,8 @@ components:
         stage: { type: string, enum: [reviewing, ordered, closed], description: "reviewing: 金額がまとまり確認待ち（交渉し直し中も含む）/ ordered: 取引が成立 / closed: まとまらずに終わった（読むだけ。送ると 409）" }
         role: { type: string, enum: [buyer, seller] }
         partner_name: { type: string }
+        partner_avatar_url: { type: string, description: 相手のアイコンの URL（なければ空文字） }
+        price: { type: [integer, "null"], description: "まとまった金額（円）。取引が成立していればその金額、確認待ちなら合意した金額。交渉し直し中・まとまらずに終わった会話は null" }
         item: { type: object, properties: { name: { type: string }, image_url: { type: string } } }
         last: { oneOf: [{ $ref: "#/components/schemas/Message" }, { type: "null" }] }
 
