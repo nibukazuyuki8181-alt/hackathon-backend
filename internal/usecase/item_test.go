@@ -60,6 +60,31 @@ func (m *memItems) Update(_ context.Context, id uint64, version uint32, ch domai
 	}
 	return nil
 }
+
+// AddImages は、本物と同じ決まりで写真を足す（募集中だけ・合計20枚まで）。項目があれば置きかえて、探し直しを数える。
+func (m *memItems) AddImages(_ context.Context, id, owner uint64, imageIDs []uint64, attrs *[]domain.Attribute) error {
+	d, ok := m.rows[id]
+	switch {
+	case !ok || d.OwnerID != owner:
+		return domain.ErrNotFound
+	case d.Status == domain.ItemNegotiating:
+		return domain.ErrItemNegotiating
+	case d.Status != domain.ItemActive:
+		return domain.ErrItemUnavailable
+	case len(d.Images)+len(imageIDs) > domain.MaxItemImageCount:
+		return domain.ErrTooManyImages
+	}
+	for _, imgID := range imageIDs {
+		d.Images = append(d.Images, domain.ItemImage{ID: imgID, OwnerID: owner})
+	}
+	if attrs != nil {
+		d.Attributes = *attrs
+		m.rematch++
+	}
+	d.Version++
+	m.rows[id] = d
+	return nil
+}
 func (m *memItems) Delete(_ context.Context, id uint64) error {
 	d := m.rows[id]
 	d.Status = domain.ItemDeleted
