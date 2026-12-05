@@ -23,6 +23,7 @@ tags:
   - name: X1 探しもの
   - name: X3 交渉
   - name: X4 ホームとお知らせ
+  - name: X5 音声入力
   - name: A2 商品からのお願い
   - name: 管理
   - name: 内部
@@ -209,6 +210,39 @@ paths:
         "204": { description: OK }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  /voice/transcribe:
+    post:
+      tags: [X5 音声入力]
+      summary: 録音した音声を文字にする（Gemini）。話された言葉をそのまま返す（要約・返事はしない。前後の空白を除き、500文字で切る）。録音も文章も保存しない（DB・Cloud Storage・ログのどこにも残さない）。1人1日 AI_DAILY_LIMIT 回まで（写真・文章の読み取りとは別に数える。超えると 429 ai_daily_limit）
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: 録音（2MBまで）。部分の Content-Type は audio/mp4・audio/m4a・audio/aac・audio/webm・audio/ogg・audio/wav・audio/mpeg（「;codecs=opus」などが付いていてもよい）。空か application/octet-stream のときは、中身の先頭で判定する
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [text]
+                properties:
+                  text: { type: string, maxLength: 500, description: 話された言葉（空にはならない） }
+        "400": { description: "録音を受け付けられない（code=invalid_audio: 種類が違う・空・file がない・読めない / code=audio_too_large: 2MB を超える）", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { description: 聞き取れる言葉がなかった（code=no_speech）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "429": { description: 1日の回数の上限に達した（code=ai_daily_limit）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "503": { description: 文字にできなかった（code=transcribe_failed。Gemini の混雑・失敗。文字で入力できる）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /intents/parse:
     post:

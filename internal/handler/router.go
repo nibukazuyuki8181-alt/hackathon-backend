@@ -25,6 +25,8 @@ type Deps struct {
 	Trades         *usecase.TradeUsecase
 	Agent          *usecase.AgentUsecase
 	Reports        *usecase.ReportUsecase
+	// Voice は、音声入力の書き起こし（POST /voice/transcribe）。nil なら呼び出し口を作らない。
+	Voice *usecase.VoiceUsecase
 	// Public は、ログインなしで読める設定（GET /config）
 	Public PublicConfig
 	// RequireEmailVerified なら、メールアドレスの確認が済んでいない人はアプリの機能を使えない（GET/POST /me は使える）
@@ -98,6 +100,10 @@ func NewRouter(d Deps) http.Handler {
 				mux.Handle("GET /me/payment", user(th.payment))
 				mux.Handle("PUT /me/payment", user(th.setPayment))
 			}
+		}
+		if d.Voice != nil {
+			vh := &voiceHandler{voice: d.Voice}
+			mux.Handle("POST /voice/transcribe", user(vh.transcribe))
 		}
 		if d.Reports != nil {
 			rh := &reportHandler{reports: d.Reports}
