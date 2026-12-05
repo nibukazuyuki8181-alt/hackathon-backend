@@ -841,6 +841,8 @@ paths:
                   removed_intents: { type: integer }
                   items: { type: integer }
                   intents: { type: integer }
+                  images: { type: integer, description: 写真を付けた出品の数 }
+                  missing_images: { type: integer, description: 写真が保存先になかったので写真なしで作った出品の数 }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "409": { description: テスト用アカウントがまだ一度もログインしていない }
 

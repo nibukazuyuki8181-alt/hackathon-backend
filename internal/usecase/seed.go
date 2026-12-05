@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 )
@@ -37,6 +38,8 @@ type seedItem struct {
 	MinPrice    *uint32           `json:"min_price"`
 	Style       string            `json:"style"`
 	Attributes  map[string]string `json:"attributes"`
+	// Image は、用意してある商品写真の保存先の名前（seed/items/…）。なければ写真なしで出品する。
+	Image string `json:"image"`
 }
 
 type seedIntent struct {
@@ -63,22 +66,38 @@ type SeedUsers interface {
 var demoAddress = domain.Address{RecipientName: "テスト用の買い手", PostalCode: "100-0000", Prefecture: "東京都", City: "テスト市",
 	Street: "見本町1-2-3", Building: "wanted テスト用", Phone: "03-0000-0000"}
 
+// SeedImagePrefix は、相手役の出品の写真を置く場所。利用者がアップロードした写真（items/…）とは分けてある。
+// 写真は前もって保存先に置いておく（入れ直しでは作らないし、消さない）。
+const SeedImagePrefix = "seed/items/"
+
+// SeedImages は、用意した写真が保存先にあるかを確かめる。
+type SeedImages interface {
+	Exists(ctx context.Context, name string) (bool, error)
+}
+
 // SeedUsecase は、テスト用アカウントの出品・探しものを入れ直す。
 type SeedUsecase struct {
 	users      SeedUsers
 	items      domain.ItemRepository
+	images     domain.ItemImageRepository
+	storage    SeedImages
 	intents    domain.IntentRepository
 	categories domain.CategoryRepository
 	data       seedData
 }
 
 // NewSeedUsecase を作る。
-func NewSeedUsecase(users SeedUsers, items domain.ItemRepository, intents domain.IntentRepository, categories domain.CategoryRepository) (*SeedUsecase, error) {
+func NewSeedUsecase(users SeedUsers, items domain.ItemRepository, images domain.ItemImageRepository, storage SeedImages, intents domain.IntentRepository, categories domain.CategoryRepository) (*SeedUsecase, error) {
 	var d seedData
 	if err := json.Unmarshal(demoSeedJSON, &d); err != nil {
 		return nil, fmt.Errorf("seed data: %w", err)
 	}
-	return &SeedUsecase{users: users, items: items, intents: intents, categories: categories, data: d}, nil
+	for _, it := range d.Items {
+		if it.Image != "" && !strings.HasPrefix(it.Image, SeedImagePrefix) {
+			return nil, fmt.Errorf("seed data: image of %q must be under %s", it.Name, SeedImagePrefix)
+		}
+	}
+	return &SeedUsecase{users: users, items: items, images: images, storage: storage, intents: intents, categories: categories, data: d}, nil
 }
 
 // SeedResult は入れ直した結果。
@@ -87,10 +106,15 @@ type SeedResult struct {
 	RemovedIntents int `json:"removed_intents"`
 	Items          int `json:"items"`
 	Intents        int `json:"intents"`
+	// Images は、写真を付けた出品の数。MissingImages は、写真が保存先になかったので写真なしで作った出品の数
+	Images        int `json:"images"`
+	MissingImages int `json:"missing_images"`
 }
 
 // Reset は、相手役の売り手・買い手（テスト用アカウント。なければ作る）の、売れていない出品と探しものを
 // 取り下げ（進行中の交渉は取り消す）、用意したデータを入れ直す。
+// 出品の写真は、保存先に置いてあるものを指す行（item_images）を作るだけ。写真そのものは作らないし、消さない
+// （取り下げた出品の行も残るので、売れた・取り下げた出品の写真もそのまま見られる）。
 func (u *SeedUsecase) Reset(ctx context.Context) (SeedResult, error) {
 	var res SeedResult
 	seller, err := u.partner(ctx, u.data.Seller)
@@ -108,6 +132,19 @@ func (u *SeedUsecase) Reset(ctx context.Context) (SeedResult, error) {
 	byName := map[string]domain.Category{}
 	for _, c := range cats {
 		byName[c.Name] = c
+	}
+
+	// 写真が保存先にあるかを、取り下げる前に確かめる（確かめられなければ、何も変えずにやめる）
+	hasImage := map[string]bool{}
+	for _, s := range u.data.Items {
+		if s.Image == "" {
+			continue
+		}
+		ok, err := u.storage.Exists(ctx, s.Image)
+		if err != nil {
+			return res, fmt.Errorf("seed: image %q: %w", s.Image, err)
+		}
+		hasImage[s.Image] = ok
 	}
 
 	// 先に取り下げる
@@ -159,7 +196,20 @@ func (u *SeedUsecase) Reset(ctx context.Context) (SeedResult, error) {
 		if !it.Condition.Valid() || !it.NegotiationStyle.Valid() {
 			return res, fmt.Errorf("seed: bad item %q", s.Name)
 		}
-		if _, err := u.items.Create(ctx, it, domain.NormalizeAttributes(cat, attrs), nil); err != nil {
+		var imageIDs []uint64
+		switch {
+		case s.Image == "":
+		case hasImage[s.Image]:
+			img, err := u.images.Create(ctx, domain.ItemImage{OwnerID: seller.ID, ObjectName: s.Image, Kind: domain.ImageMain})
+			if err != nil {
+				return res, err
+			}
+			imageIDs = []uint64{img.ID}
+			res.Images++
+		default:
+			res.MissingImages++
+		}
+		if _, err := u.items.Create(ctx, it, domain.NormalizeAttributes(cat, attrs), imageIDs); err != nil {
 			return res, err
 		}
 		res.Items++

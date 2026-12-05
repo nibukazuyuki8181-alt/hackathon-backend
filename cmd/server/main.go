@@ -90,7 +90,11 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		db.Close()
 		return handler.Deps{}, nil, err
 	}
-	var images domain.ImageStorage
+	// 写真の保存先。デモ用データの入れ直しでは、用意した写真があるかも確かめる
+	var images interface {
+		domain.ImageStorage
+		usecase.SeedImages
+	}
 	localDir := ""
 	if cfg.GCSBucket != "" {
 		if images, err = storage.NewGCS(ctx, cfg.GCSBucket); err != nil {
@@ -141,7 +145,7 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 	if cfg.SMTPHost != "" {
 		mailer = &mail.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser, Password: cfg.SMTPPassword, From: cfg.MailFrom}
 	}
-	seeder, err := usecase.NewSeedUsecase(seedUsers{mysql.NewUserRepository(db), mysql.NewTradeRepository(db)}, mysql.NewItemRepository(db), mysql.NewIntentRepository(db), mysql.NewCategoryRepository(db))
+	seeder, err := usecase.NewSeedUsecase(seedUsers{mysql.NewUserRepository(db), mysql.NewTradeRepository(db)}, mysql.NewItemRepository(db), imageRepo, images, mysql.NewIntentRepository(db), mysql.NewCategoryRepository(db))
 	if err != nil {
 		db.Close()
 		return handler.Deps{}, nil, err
