@@ -11,6 +11,7 @@ import (
 
 type conversationHandler struct {
 	convs   *usecase.ConversationUsecase
+	replies *usecase.ReplyUsecase // 返信アシスト（nil なら、その口を作らない）
 	storage domain.ImageStorage
 }
 
@@ -143,4 +144,19 @@ func (h *conversationHandler) partner(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, toProfileResponse(r, h.storage, p))
+}
+
+// replySuggestions は、返信の文案を 2〜3 個返す（本文なし）。メッセージも文案も保存しない。
+func (h *conversationHandler) replySuggestions(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	suggestions, err := h.replies.Suggest(r.Context(), userFrom(r.Context()), id)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"suggestions": suggestions})
 }

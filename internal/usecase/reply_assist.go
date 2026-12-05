@@ -1,0 +1,86 @@
+package usecase
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"time"
+
+	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
+)
+
+// ReplyUsecase は、返信アシスト。メッセージも文案も保存しない（ログにも出さない）。
+type ReplyUsecase struct {
+	convs domain.ConversationRepository
+	ai    domain.ReplySuggester
+
+	usage      domain.AIUsageRepository // nil なら回数を数えない
+	dailyLimit int                      // 1人が1日に頼める回数（0 以下なら上限なし）
+	now        func() time.Time
+}
+
+// NewReplyUsecase を作る。
+func NewReplyUsecase(convs domain.ConversationRepository, ai domain.ReplySuggester) *ReplyUsecase {
+	return &ReplyUsecase{convs: convs, ai: ai, now: time.Now}
+}
+
+// WithDailyLimit は、1人あたりの1日の回数に上限を付ける（AI_DAILY_LIMIT。読み取り・音声入力・使い方の質問とは別に数える）。
+func (u *ReplyUsecase) WithDailyLimit(usage domain.AIUsageRepository, limit int, now func() time.Time) *ReplyUsecase {
+	u.usage, u.dailyLimit, u.now = usage, limit, now
+	return u
+}
+
+var errSuggestFailed = domain.NewError(domain.KindUnavailable, "suggest_failed", "文案を作れませんでした。ご自分で入力するか、時間をおいてもう一度お試しください")
+
+// Suggest は、会話の当事者に、次に送る返信の文案を 2〜3 個返す（まだ1通もなければ、最初のあいさつ）。
+// 当事者でなければ「見つからない」、終わった会話なら送信と同じ 409 conversation_closed。
+// 文案は domain.NormalizeReplySuggestions を通す（送れない文案は捨てる）。1つも残らなければ 503 suggest_failed。
+func (u *ReplyUsecase) Suggest(ctx context.Context, user domain.User, id uint64) ([]string, error) {
+	c, err := u.convs.Find(ctx, id)
+	if errors.Is(err, domain.ErrNotFound) || (err == nil && c.BuyerID != user.ID && c.SellerID != user.ID) {
+		return nil, errConvNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	if !c.Open() {
+		return nil, errConvClosed
+	}
+	msgs, err := u.convs.RecentMessages(ctx, id, domain.MaxReplyContextMessages)
+	if err != nil {
+		return nil, err
+	}
+	role := domain.SideBuyer
+	if c.SellerID == user.ID {
+		role = domain.SideSeller
+	}
+	in := domain.ReplyInput{Role: role, ItemName: c.ItemName, Price: c.Price, Stage: domain.ReplyStageOf(c), Now: u.now(),
+		Lang: domain.HelpLang(string(user.NotifyLang)), Messages: domain.ReplyContext(msgs, user.ID)}
+	switch in.Stage {
+	case domain.ReplyCancelRequested:
+		in.CancelRequestedBy = c.CancelRequestedBy
+	case domain.ReplyAwaitingShipment:
+		in.ShipDeadline = c.ShipDeadline
+	}
+
+	// 入力を確かめたあと、Gemini を呼ぶ前に数える
+	switch err := checkAIUsage(ctx, u.usage, user.ID, domain.UsageReplySuggest, u.dailyLimit, u.now); {
+	case err == domain.ErrAIDailyLimit:
+		return nil, domain.ErrReplyDailyLimit
+	case err != nil:
+		return nil, err
+	}
+
+	raw, err := u.ai.SuggestReplies(ctx, in)
+	if err != nil {
+		// ログには、失敗の理由と件数だけを出す（メッセージと文案は出さない）
+		slog.ErrorContext(ctx, "reply suggest failed", "user_id", user.ID, "conversation_id", id, "messages", len(in.Messages), "stage", string(in.Stage), "error", err)
+		return nil, errSuggestFailed
+	}
+	out := domain.NormalizeReplySuggestions(raw)
+	if len(out) == 0 {
+		slog.WarnContext(ctx, "reply suggest: no usable suggestion", "user_id", user.ID, "conversation_id", id, "raw", len(raw))
+		return nil, errSuggestFailed
+	}
+	return out, nil
+}
