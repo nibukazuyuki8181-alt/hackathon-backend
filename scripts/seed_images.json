@@ -1,0 +1,502 @@
+[
+ {
+  "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン",
+  "name": "iPhone 13 128GB",
+  "image": "seed/items/v1/5dae3bd7b5a6ea82.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン",
+  "name": "iPhone 12 64GB",
+  "image": "seed/items/v1/065917329fddb1e3.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > スマホ・タブレット > タブレット",
+  "name": "iPad（第9世代）64GB",
+  "image": "seed/items/v1/03780cc66f8587ee.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートウォッチ",
+  "name": "Apple Watch SE 40mm",
+  "image": "seed/items/v1/fc17a4bc942750eb.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器",
+  "name": "Anker Nano II 65W",
+  "image": "seed/items/v1/51858218e66a69e1.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器",
+  "name": "Anker 735 Charger 65W",
+  "image": "seed/items/v1/69043eec0e4223ea.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > モバイルバッテリー",
+  "name": "Anker PowerCore 10000",
+  "image": "seed/items/v1/c3a124899c3d770d.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > ケーブル・アダプタ",
+  "name": "USB-C to USB-C ケーブル 1m（100W）",
+  "image": "seed/items/v1/116f1fffd910a2ec.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > スマホケース・保護フィルム",
+  "name": "iPhone 13 用 クリアケース",
+  "image": "seed/items/v1/b72f3ec03a9ac84c.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
+  "name": "AirPods Pro（第2世代）",
+  "image": "seed/items/v1/7a2af06cf3fdb796.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
+  "name": "AirPods（第3世代）",
+  "image": "seed/items/v1/c9f4f7529160aceb.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > オーディオ > ヘッドホン",
+  "name": "Sony WH-1000XM4",
+  "image": "seed/items/v1/223de99e35b5aa85.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > オーディオ > スピーカー",
+  "name": "JBL Flip 6",
+  "image": "seed/items/v1/5f521792801281a3.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > カメラ > デジタル一眼",
+  "name": "Canon EOS Kiss X9 レンズキット",
+  "image": "seed/items/v1/f63254050ab510c4.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > カメラ > ミラーレス一眼",
+  "name": "Sony α6400 レンズキット",
+  "image": "seed/items/v1/341c8cd40fbb7222.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > カメラ > コンパクトデジタルカメラ",
+  "name": "Sony Cyber-shot RX100",
+  "image": "seed/items/v1/8b491f573dfacce1.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > カメラ > レンズ",
+  "name": "Canon EF 50mm F1.8 STM",
+  "image": "seed/items/v1/289672c7e2b47f35.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > カメラ > アクションカメラ",
+  "name": "GoPro HERO9 Black",
+  "image": "seed/items/v1/bc8b21113fde3234.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > PC・周辺機器 > ノートPC",
+  "name": "MacBook Air M1 256GB",
+  "image": "seed/items/v1/c7e44fb82cfd7c59.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > PC・周辺機器 > デスクトップPC",
+  "name": "Mac mini M1 256GB",
+  "image": "seed/items/v1/43abea8e87fd8395.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > PC・周辺機器 > モニター",
+  "name": "Dell 24インチ モニター",
+  "image": "seed/items/v1/04317b63772fdb30.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > PC・周辺機器 > キーボード",
+  "name": "Logicool K380",
+  "image": "seed/items/v1/26121fde912bc29c.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > PC・周辺機器 > マウス",
+  "name": "Logicool MX Master 3",
+  "image": "seed/items/v1/13868b8b1f7a238d.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > PC・周辺機器 > その他の周辺機器",
+  "name": "Webカメラ Logicool C920",
+  "image": "seed/items/v1/07b1be61b9adb073.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > 生活家電 > キッチン家電",
+  "name": "象印 電気ケトル 1.0L",
+  "image": "seed/items/v1/393355f7596ba398.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > 生活家電 > 掃除機",
+  "name": "Dyson V8 Slim",
+  "image": "seed/items/v1/5f2f4002cd8f5d6e.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > 生活家電 > 美容家電",
+  "name": "Panasonic ナノケア ドライヤー",
+  "image": "seed/items/v1/3d470eed83e87c6f.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > 生活家電 > 照明",
+  "name": "白のデスクライト",
+  "image": "seed/items/v1/0e9cd077e6395f41.jpg"
+ },
+ {
+  "category": "家電・スマホ・カメラ > 生活家電 > その他の生活家電",
+  "name": "加湿器 3L",
+  "image": "seed/items/v1/8be58fa4b4af33ce.jpg"
+ },
+ {
+  "category": "ゲーム・おもちゃ > ゲーム > ゲーム機本体",
+  "name": "Nintendo Switch（有機ELモデル）",
+  "image": "seed/items/v1/cb6fe9dbd67659e7.jpg"
+ },
+ {
+  "category": "ゲーム・おもちゃ > ゲーム > ゲームソフト",
+  "name": "マリオカート8 デラックス",
+  "image": "seed/items/v1/f4aea35b47b1e6a2.jpg"
+ },
+ {
+  "category": "ゲーム・おもちゃ > ゲーム > コントローラー・周辺機器",
+  "name": "Nintendo Switch Proコントローラー",
+  "image": "seed/items/v1/71aede5c1e56832e.jpg"
+ },
+ {
+  "category": "ゲーム・おもちゃ > おもちゃ > フィギュア",
+  "name": "ねんどろいど",
+  "image": "seed/items/v1/8bf3c4c9f9f6805c.jpg"
+ },
+ {
+  "category": "ゲーム・おもちゃ > おもちゃ > プラモデル",
+  "name": "ガンプラ HG 未組立",
+  "image": "seed/items/v1/98482a2b234523cd.jpg"
+ },
+ {
+  "category": "ゲーム・おもちゃ > おもちゃ > ぬいぐるみ",
+  "name": "ポケモン ピカチュウ ぬいぐるみ",
+  "image": "seed/items/v1/d2a948b5b8307387.jpg"
+ },
+ {
+  "category": "ゲーム・おもちゃ > おもちゃ > ボードゲーム・カードゲーム",
+  "name": "カタン スタンダード",
+  "image": "seed/items/v1/26ae5c8054d0a863.jpg"
+ },
+ {
+  "category": "ゲーム・おもちゃ > おもちゃ > その他のおもちゃ",
+  "name": "ルービックキューブ",
+  "image": "seed/items/v1/b79d18dbe826aece.jpg"
+ },
+ {
+  "category": "本・音楽・映像 > 本 > 小説",
+  "name": "コンビニ人間",
+  "image": "seed/items/v1/7c6a4c3ad997d8ad.jpg"
+ },
+ {
+  "category": "本・音楽・映像 > 本 > 漫画",
+  "name": "ONE PIECE 1〜30巻セット",
+  "image": "seed/items/v1/6acadacd0bd8ba15.jpg"
+ },
+ {
+  "category": "本・音楽・映像 > 本 > 実用書・ビジネス書",
+  "name": "7つの習慣",
+  "image": "seed/items/v1/73778912bbe6f02d.jpg"
+ },
+ {
+  "category": "本・音楽・映像 > 本 > 参考書・教科書",
+  "name": "線形代数入門",
+  "image": "seed/items/v1/4f440c07722f4e98.jpg"
+ },
+ {
+  "category": "本・音楽・映像 > 本 > 絵本・児童書",
+  "name": "はらぺこあおむし",
+  "image": "seed/items/v1/13cd20a31b37eb43.jpg"
+ },
+ {
+  "category": "本・音楽・映像 > 本 > 雑誌",
+  "name": "BRUTUS 最新号",
+  "image": "seed/items/v1/a4fe748b02617c96.jpg"
+ },
+ {
+  "category": "本・音楽・映像 > 音楽 > CD",
+  "name": "ベストアルバム CD",
+  "image": "seed/items/v1/83155f8453906add.jpg"
+ },
+ {
+  "category": "本・音楽・映像 > 音楽 > レコード",
+  "name": "LPレコード",
+  "image": "seed/items/v1/78f030c47d2c1ced.jpg"
+ },
+ {
+  "category": "本・音楽・映像 > 音楽 > 楽器",
+  "name": "YAMAHA アコースティックギター",
+  "image": "seed/items/v1/9e6c46b6b2997a4e.jpg"
+ },
+ {
+  "category": "本・音楽・映像 > 映像 > DVD",
+  "name": "ジブリ DVD",
+  "image": "seed/items/v1/73aa0b92ca55d58b.jpg"
+ },
+ {
+  "category": "本・音楽・映像 > 映像 > ブルーレイ",
+  "name": "映画 ブルーレイ",
+  "image": "seed/items/v1/6f3e81f5e76df9d3.jpg"
+ },
+ {
+  "category": "ファッション > メンズ服 > トップス",
+  "name": "ユニクロ オックスフォードシャツ",
+  "image": "seed/items/v1/2491b4c06594cd79.jpg"
+ },
+ {
+  "category": "ファッション > メンズ服 > アウター",
+  "name": "ノースフェイス マウンテンライトジャケット",
+  "image": "seed/items/v1/b299795223a6a0bd.jpg"
+ },
+ {
+  "category": "ファッション > メンズ服 > パンツ",
+  "name": "リーバイス 501",
+  "image": "seed/items/v1/41730c27e256cbd7.jpg"
+ },
+ {
+  "category": "ファッション > メンズ服 > スーツ",
+  "name": "スーツ 上下セット",
+  "image": "seed/items/v1/a3426cfd1859c5f0.jpg"
+ },
+ {
+  "category": "ファッション > メンズ服 > その他のメンズ服",
+  "name": "ルームウェア 上下",
+  "image": "seed/items/v1/6c5a1e26113eef1f.jpg"
+ },
+ {
+  "category": "ファッション > レディース服 > トップス",
+  "name": "ブラウス",
+  "image": "seed/items/v1/f39dfdaf632d5982.jpg"
+ },
+ {
+  "category": "ファッション > レディース服 > アウター",
+  "name": "トレンチコート",
+  "image": "seed/items/v1/668c22fb91564d27.jpg"
+ },
+ {
+  "category": "ファッション > レディース服 > ワンピース",
+  "name": "ロングワンピース",
+  "image": "seed/items/v1/857f804c0e4d4125.jpg"
+ },
+ {
+  "category": "ファッション > レディース服 > スカート",
+  "name": "プリーツスカート",
+  "image": "seed/items/v1/de4e891770764c8f.jpg"
+ },
+ {
+  "category": "ファッション > レディース服 > パンツ",
+  "name": "ワイドパンツ",
+  "image": "seed/items/v1/3fbd81a15c51b93f.jpg"
+ },
+ {
+  "category": "ファッション > レディース服 > その他のレディース服",
+  "name": "パジャマ 上下",
+  "image": "seed/items/v1/09330646448fadb0.jpg"
+ },
+ {
+  "category": "ファッション > 靴 > スニーカー",
+  "name": "ナイキ エアフォース1",
+  "image": "seed/items/v1/e19d576d8b709b5a.jpg"
+ },
+ {
+  "category": "ファッション > 靴 > 革靴",
+  "name": "リーガル ストレートチップ",
+  "image": "seed/items/v1/78afa2d9deeaa26f.jpg"
+ },
+ {
+  "category": "ファッション > 靴 > ブーツ",
+  "name": "ショートブーツ",
+  "image": "seed/items/v1/c08a261c612b9548.jpg"
+ },
+ {
+  "category": "ファッション > 靴 > サンダル",
+  "name": "ビルケンシュトック アリゾナ",
+  "image": "seed/items/v1/832e93fb111ccaf6.jpg"
+ },
+ {
+  "category": "ファッション > 靴 > その他の靴",
+  "name": "スリッポン",
+  "image": "seed/items/v1/5152873e922211c4.jpg"
+ },
+ {
+  "category": "ファッション > バッグ > リュック",
+  "name": "黒のリュック 25L",
+  "image": "seed/items/v1/1d227f958582b7c7.jpg"
+ },
+ {
+  "category": "ファッション > バッグ > ショルダーバッグ",
+  "name": "革のショルダーバッグ",
+  "image": "seed/items/v1/401b5c31a2ec40bf.jpg"
+ },
+ {
+  "category": "ファッション > バッグ > トートバッグ",
+  "name": "L.L.Bean トートバッグ",
+  "image": "seed/items/v1/2a04e04a6ff21ab6.jpg"
+ },
+ {
+  "category": "ファッション > バッグ > ハンドバッグ",
+  "name": "コーチ ハンドバッグ",
+  "image": "seed/items/v1/9bdd3fc57e10f068.jpg"
+ },
+ {
+  "category": "ファッション > バッグ > その他のバッグ",
+  "name": "ボストンバッグ",
+  "image": "seed/items/v1/821efc1a0706d7fc.jpg"
+ },
+ {
+  "category": "ファッション > 財布・小物 > 財布",
+  "name": "ポーター 二つ折り財布",
+  "image": "seed/items/v1/29d804d6b2ba1adb.jpg"
+ },
+ {
+  "category": "ファッション > 財布・小物 > 帽子",
+  "name": "ニューエラ キャップ",
+  "image": "seed/items/v1/918c7396c5a56e54.jpg"
+ },
+ {
+  "category": "ファッション > 財布・小物 > ベルト",
+  "name": "レザーベルト",
+  "image": "seed/items/v1/21ec2f04ee258307.jpg"
+ },
+ {
+  "category": "ファッション > 財布・小物 > その他の小物",
+  "name": "キーケース",
+  "image": "seed/items/v1/edae640b746cde59.jpg"
+ },
+ {
+  "category": "ファッション > 時計・アクセサリー > 腕時計",
+  "name": "CASIO チープカシオ",
+  "image": "seed/items/v1/4bec6c4eaed336e9.jpg"
+ },
+ {
+  "category": "ファッション > 時計・アクセサリー > アクセサリー",
+  "name": "シルバーネックレス",
+  "image": "seed/items/v1/bbb84874466c471f.jpg"
+ },
+ {
+  "category": "コスメ・美容 > スキンケア",
+  "name": "化粧水 未開封",
+  "image": "seed/items/v1/5f7a5d245108e1b0.jpg"
+ },
+ {
+  "category": "コスメ・美容 > メイク",
+  "name": "リップ 未使用",
+  "image": "seed/items/v1/8fbba0beb7517f30.jpg"
+ },
+ {
+  "category": "コスメ・美容 > 香水",
+  "name": "香水 50ml",
+  "image": "seed/items/v1/bac29333b467b6af.jpg"
+ },
+ {
+  "category": "コスメ・美容 > ヘアケア",
+  "name": "シャンプー＆トリートメント 未開封",
+  "image": "seed/items/v1/35727118ce9aea53.jpg"
+ },
+ {
+  "category": "インテリア・生活 > 家具 > 机・テーブル",
+  "name": "IKEA デスク 120cm",
+  "image": "seed/items/v1/9943b981be3b0ed9.jpg"
+ },
+ {
+  "category": "インテリア・生活 > 家具 > 椅子",
+  "name": "オフィスチェア",
+  "image": "seed/items/v1/4ca68d8939675d54.jpg"
+ },
+ {
+  "category": "インテリア・生活 > 家具 > 収納",
+  "name": "カラーボックス 3段",
+  "image": "seed/items/v1/cb4eb4483c5ad248.jpg"
+ },
+ {
+  "category": "インテリア・生活 > 家具 > ベッド・寝具",
+  "name": "掛け布団 シングル",
+  "image": "seed/items/v1/732d59bd59385501.jpg"
+ },
+ {
+  "category": "インテリア・生活 > 家具 > その他の家具",
+  "name": "姿見ミラー",
+  "image": "seed/items/v1/aa3c5a42d96cada2.jpg"
+ },
+ {
+  "category": "インテリア・生活 > キッチン・食器 > 食器",
+  "name": "イッタラ ティーマ プレート",
+  "image": "seed/items/v1/9630b062945994d7.jpg"
+ },
+ {
+  "category": "インテリア・生活 > キッチン・食器 > 調理器具",
+  "name": "ティファール フライパンセット",
+  "image": "seed/items/v1/a9d72d18608b1bd2.jpg"
+ },
+ {
+  "category": "インテリア・生活 > キッチン・食器 > その他のキッチン用品",
+  "name": "保存容器セット",
+  "image": "seed/items/v1/243c6a2736b4550e.jpg"
+ },
+ {
+  "category": "インテリア・生活 > 日用品・雑貨 > 文房具",
+  "name": "LAMY サファリ 万年筆",
+  "image": "seed/items/v1/51bf862516e65517.jpg"
+ },
+ {
+  "category": "インテリア・生活 > 日用品・雑貨 > インテリア雑貨",
+  "name": "アロマディフューザー",
+  "image": "seed/items/v1/11eeb7e6ed025c9d.jpg"
+ },
+ {
+  "category": "インテリア・生活 > 日用品・雑貨 > その他の日用品",
+  "name": "折りたたみ傘",
+  "image": "seed/items/v1/3b124daa0f8cb4e9.jpg"
+ },
+ {
+  "category": "スポーツ・アウトドア > スポーツ > トレーニング用品",
+  "name": "ダンベル 5kg×2",
+  "image": "seed/items/v1/cd59892ee3e89d3c.jpg"
+ },
+ {
+  "category": "スポーツ・アウトドア > スポーツ > 球技",
+  "name": "サッカーボール 5号",
+  "image": "seed/items/v1/7828bb56b7c395b4.jpg"
+ },
+ {
+  "category": "スポーツ・アウトドア > スポーツ > ゴルフ",
+  "name": "ゴルフクラブ ドライバー",
+  "image": "seed/items/v1/64d19dc3510be285.jpg"
+ },
+ {
+  "category": "スポーツ・アウトドア > スポーツ > ウェア",
+  "name": "ランニングウェア 上下",
+  "image": "seed/items/v1/f4599bc182540ce6.jpg"
+ },
+ {
+  "category": "スポーツ・アウトドア > スポーツ > その他のスポーツ用品",
+  "name": "ランニングシューズ",
+  "image": "seed/items/v1/7248d075ec47a183.jpg"
+ },
+ {
+  "category": "スポーツ・アウトドア > アウトドア > キャンプ用品",
+  "name": "コールマン テント 2人用",
+  "image": "seed/items/v1/ed3c00649e6f2815.jpg"
+ },
+ {
+  "category": "スポーツ・アウトドア > アウトドア > 釣り具",
+  "name": "シマノ スピニングリール",
+  "image": "seed/items/v1/b1d7d32c21685a1d.jpg"
+ },
+ {
+  "category": "スポーツ・アウトドア > アウトドア > 自転車",
+  "name": "クロスバイク 700C",
+  "image": "seed/items/v1/c3c7a6ef521007fc.jpg"
+ },
+ {
+  "category": "スポーツ・アウトドア > アウトドア > その他のアウトドア用品",
+  "name": "ヘッドライト",
+  "image": "seed/items/v1/bd7e86d525c0c739.jpg"
+ },
+ {
+  "category": "その他",
+  "name": "ステッカーセット",
+  "image": "seed/items/v1/b71732820e33fd85.jpg"
+ }
+]

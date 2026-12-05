@@ -1,6 +1,9 @@
 # デモ用の相手役データ（seed_demo.json）を作る。分類ごとに、出品（安めの品・定番の品）と「なんでも」の探しものを置く。
 # 使い方: python3 scripts/gen_seed_demo.py internal/usecase/seed_demo.json
-import json, sys
+# 出品の写真は scripts/seed_images.json（分類・商品名 → 保存先の名前）から付ける。写真そのものは Cloud Storage の seed/items/ に置いてある
+# （scripts/gen_seed_images.py で作る）。ここに載っていない出品は、写真なしになる。
+import json, os, sys
+IMG = {(e['category'], e['name']): e['image'] for e in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'seed_images.json')))}
 E='家電・スマホ・カメラ > '; G='ゲーム・おもちゃ > '; B='本・音楽・映像 > '; F='ファッション > '; C='コスメ・美容'; I='インテリア・生活 > '; S='スポーツ・アウトドア > '
 # (分類, [(商品名, 状態, これ以上なら売る, 進め方, {項目})], (探しものの文章, まとめ, これ以下なら買う))
 D = [
@@ -398,7 +401,7 @@ D += [
 ]
 # 中分類・大分類でまとめた探しもの（来場者の品が、ぴったりの分類でなくても見つかるように）
 MID = [
- (E+'スマホ周辺機器・充電器', 'スマホの周辺機器なら何でも', 'スマホ周辺機器', 10000),
+ (E+'スマホ周辺機器・充電器', 'スマホの周辺機器ならなんでも', 'スマホ周辺機器', 10000),
  (E+'オーディオ', 'イヤホンかヘッドホンかスピーカー', 'オーディオ', 30000),
  (E+'カメラ', 'カメラかレンズ', 'カメラ', 80000),
  (E+'PC・周辺機器', 'パソコンか周辺機器', 'PC・周辺機器', 80000),
@@ -416,6 +419,7 @@ for path, its, (text, summary, maxp) in D:
         if minp: it['min_price']=minp
         it['attributes'].setdefault('damage','目立った傷なし' if cond in ('new','like_new','good') else '使用感あり')
         it['attributes'].setdefault('accessories','なし')
+        if (path,n) in IMG: it['image']=IMG.pop((path,n))  # 同じ分類・同じ名前の出品が2つあれば、最初の1つにだけ付ける
         items.append(it)
     intents.append({'category':path,'text':text,'summary':summary,'condition':'poor','max_price':maxp,'style':'quick','required':[],'preferred':[]})
 for path,text,summary,maxp in MID:

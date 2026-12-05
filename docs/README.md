@@ -17,7 +17,7 @@
 - 出品した商品ごと・探しものごとにエージェントが付き、価格を交渉する。金額の範囲、往復数、状態の遷移、取引の成立はすべて Go（domain の純粋な関数）が決める
 - 「これ以上なら売る」「これ以下なら買う」の金額と、探しものの原文は、本人向けのAPIにしか出さない。相手側のエージェントのプロンプトにも入れない
 - マッチング・交渉の1発言・期限切れ・メール送信は jobs テーブルに積み、Cloud Scheduler が1分ごとに呼ぶ `/internal/tick` と、画面の定期更新のついでに処理する
-- テスト用アカウント（DEMO_EMAILS）どうしはマッチングしない。デモ用の相手役（partner-seller / partner-buyer。Firebase には作らず、ログインできない）と、その出品239件・探しもの107件。全97分類に出品と「なんでも」の探しもの。scripts/gen_seed_demo.py で作り、`/internal/seed` で作り直す。ログイン画面の「デモ用アカウントで試す」は普通の利用者として動く
+- テスト用アカウント（DEMO_EMAILS）どうしはマッチングしない。デモ用の相手役（partner-seller / partner-buyer。Firebase には作らず、ログインできない）と、その出品239件・探しもの107件。全97分類に出品と「なんでも」の探しもの。scripts/gen_seed_demo.py で作り、`/internal/seed` で作り直す。相手役の出品のうち100件には、AI で作った商品写真を付けている。写真は商品写真のバケットの `seed/items/` に置いてあり（リポジトリには入れない。scripts/gen_seed_images.py で作り、scripts/seed_images.json にどの出品の写真かを書く）、作り直しでは写真を指す行（item_images）を作るだけで、写真そのものは作らないし消さない。保存先に写真がなければ、その出品は写真なしで作る。ログイン画面の「デモ用アカウントで試す」は普通の利用者として動く
 - 〜.example のアドレスにはメールを送らない
 - 会員登録（POST /me）では、ニックネーム・氏名・フリガナ・生年月日・利用規約への同意（agree_terms）・メール通知の希望（email_notify）を受け取る。氏名と生年月日は本人の画面にだけ返す。メールアドレスの確認（Firebase の email_verified）が済んでいない人は、GET/POST /me 以外を 403 email_not_verified にする（REQUIRE_EMAIL_VERIFIED）
 - 特集（GET /features）は internal/usecase/features.json を季節ごとに入れ替える。探している人の数は、募集中の探しものを分類ごとに数える（足あと GET /street は 12/4 にやめた）
