@@ -11,6 +11,8 @@ type AIUsageKind string
 const (
 	UsageAnalyzeItem AIUsageKind = "analyze_item" // 写真の読み取り（POST /items/analyze）
 	UsageParseIntent AIUsageKind = "parse_intent" // 探しものの文章の読み取り（POST /intents/parse）
+	// UsageTranscribeVoice は、音声入力の書き起こし（POST /voice/transcribe）。
+	UsageTranscribeVoice AIUsageKind = "transcribe_voice"
 )
 
 // AIUsageRepository は、AI の呼び出しの回数（1人・1種類・1日ごと）。
@@ -32,3 +34,6 @@ func UsageDay(now time.Time) time.Time {
 
 // ErrAIDailyLimit は、AI を使う口（写真の読み取り・文章の読み取り）の1日の上限に達したとき。
 var ErrAIDailyLimit = NewError(KindTooManyRequests, "ai_daily_limit", "今日の読み取りの回数の上限に達しました。明日もう一度お試しください")
+
+// ErrVoiceDailyLimit は、音声入力の1日の上限に達したとき（status と code は ErrAIDailyLimit と同じ。文だけ変える）。
+var ErrVoiceDailyLimit = NewError(KindTooManyRequests, "ai_daily_limit", "今日の音声入力の回数の上限に達しました。文字で入力してください")
