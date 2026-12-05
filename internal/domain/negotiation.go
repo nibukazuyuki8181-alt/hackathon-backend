@@ -220,6 +220,19 @@ func CheckMove(in RefereeInput, mv Move) string {
 	return ""
 }
 
+// StaleAccept は、accept された提示が、もう有効でないか。
+// 交渉の途中で、出品者が「これ以上なら売る」を上げた・購入者が「これ以下なら買う」を下げたとき、
+// 前に出した提示が、いまの本人の範囲から外れていることがある。その提示では合意させない（交渉を終わらせる）。
+func StaleAccept(in RefereeInput, mv Move) bool {
+	if mv.Action != ActAccept {
+		return false
+	}
+	if in.Side == SideBuyer {
+		return mv.Price < in.MinPrice // 出品者の前の提示が、いまの下限を下回っている
+	}
+	return mv.Price > in.MaxPrice // 購入者の前の提示が、いまの上限を上回っている
+}
+
 // Outcome は、1手を記録したあとの交渉の行き先。
 type Outcome struct {
 	Status   NegotiationStatus
@@ -314,7 +327,7 @@ type NegotiationRepository interface {
 	Find(ctx context.Context, id uint64) (Negotiation, error)
 	// Record は、交渉がまだ running で手番が side、交渉係の発言の数が seen（この1手を考え始めたときの数）のままのときだけ、
 	// 1手を記録して状態を進める（1トランザクション）。
-	// 進んだら次の1手の job を積む。不成立なら両方を募集中に戻して、組み合わせを閉じ、マッチングの job を積み直す。
+	// 進んだら次の1手の job を積む。不成立なら組み合わせを閉じ、空いた枠で次の相手を探すように、マッチングの job を積み直す。
 	// 状態が変わっていれば ErrConflict。
 	Record(ctx context.Context, id uint64, side Side, seen int, mv Move, promptVersion string, out Outcome, expiresAt *time.Time) error
 	// Fail は、交渉を不成立で終わらせる（違反の繰り返し・Gemini の失敗など）。

@@ -24,6 +24,10 @@ func (f *chatConvs) Find(_ context.Context, id uint64) (domain.Conversation, err
 	return f.conv, nil
 }
 
+func (f *chatConvs) ListByUser(context.Context, uint64) ([]domain.Conversation, error) {
+	return []domain.Conversation{f.conv}, nil
+}
+
 // chatUsers は、ID で探せる利用者（相手の名前とアイコンを引くため）。
 type chatUsers struct {
 	*memUsers
@@ -67,16 +71,27 @@ func chatRouter(conv domain.Conversation) http.Handler {
 }
 
 // GET /conversations/{id} は、相手のアイコン（partner_avatar_url）と、まとまった金額（price）を返す。
+// 見ているのは出品者。出品者には、購入が確定するまで、まとまった金額を返さない（売れたときに初めて分かる）。
 func TestConversation_PartnerAvatarAndPrice(t *testing.T) {
 	price := uint32(5700)
-	h := chatRouter(domain.Conversation{ID: 3, NegotiationID: 8, NegotiationStatus: domain.NegAgreed, ItemName: "充電器", ItemImage: "items/1/a.jpg", Price: &price})
+	h := chatRouter(domain.Conversation{ID: 3, NegotiationID: 8, NegotiationStatus: domain.NegCompleted, OrderID: 12, OrderStatus: domain.OrderAwaitingShipment,
+		ItemName: "充電器", ItemImage: "items/1/a.jpg", Price: &price})
 	rec := do(h, http.MethodGet, "/conversations/3", "token-v1", "")
 	var got map[string]any
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != http.StatusOK {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}
-	if got["partner_name"] != "買う人" || got["partner_avatar_url"] != "https://img.example/avatars/50.jpg" || got["price"] != float64(5700) || got["role"] != "seller" || got["stage"] != "reviewing" {
+	if got["partner_name"] != "買う人" || got["partner_avatar_url"] != "https://img.example/avatars/50.jpg" || got["price"] != float64(5700) || got["role"] != "seller" || got["stage"] != "ordered" {
 		t.Errorf("body = %s", rec.Body)
+	}
+
+	// 金額がまとまって、購入を待っている間: 出品者には price を返さない（一覧でも同じ）
+	h = chatRouter(domain.Conversation{ID: 3, NegotiationID: 8, NegotiationStatus: domain.NegAgreed, ItemName: "充電器", ItemImage: "items/1/a.jpg", Price: &price})
+	for _, path := range []string{"/conversations/3", "/conversations"} {
+		rec = do(h, http.MethodGet, path, "token-v1", "")
+		if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "5700") || !strings.Contains(rec.Body.String(), `"price":null`) {
+			t.Errorf("%s: the seller must not see the agreed price before the purchase: %d %s", path, rec.Code, rec.Body)
+		}
 	}
 
 	// 金額がまとまっていない（交渉し直し中）・アイコンがない: price は null、partner_avatar_url は空文字（項目は必ずある）

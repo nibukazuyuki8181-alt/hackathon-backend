@@ -61,8 +61,12 @@ type Config struct {
 	// マッチングと交渉のルール（docs/変更が効く構成.md）
 	MatchCandidateLimit       int
 	MaxConcurrentNegotiations int
-	NegotiationMaxRounds      int
-	ApprovalExpiry            time.Duration
+	// 交渉は複数の相手と同時に進める（12/5）。1つの探しものに並べる商品の数（INTENT_MAX_PARALLEL。既定 3）と、
+	// 1つの出品が同時に交渉する購入希望者の数（ITEM_MAX_PARALLEL。既定 5）
+	IntentMaxParallel    int
+	ItemMaxParallel      int
+	NegotiationMaxRounds int
+	ApprovalExpiry       time.Duration
 	// 取引の期限（取引の安全のルール）。3日ルールと同じように、デモでは短くできる
 	ShipDeadline      time.Duration // 購入の確定から、発送するまでの期限（SHIP_DEADLINE。既定 7日）
 	AutoCompleteAfter time.Duration // 発送から、受け取りの確認がなくても自動で完了するまで（AUTO_COMPLETE_AFTER。既定 9日）
@@ -126,8 +130,12 @@ func Load() Config {
 		GeminiTimeout:       getDuration("GEMINI_TIMEOUT", 45*time.Second),
 		GeminiModelLight:    getEnv("GEMINI_MODEL_LIGHT", "gemini-3.1-flash-lite"),
 
-		MatchCandidateLimit:       getInt("MATCH_CANDIDATE_LIMIT", 10),
-		MaxConcurrentNegotiations: getInt("MAX_CONCURRENT_NEGOTIATIONS", 5),
+		MatchCandidateLimit: getInt("MATCH_CANDIDATE_LIMIT", 10),
+		// 1つの探しものが3件を同時に進めるので、5組ぶん（3件×5）まで同時に進める。
+		// Gemini の呼び出しは job を1つずつ処理する数（画面を開いている人＋tick）で決まり、混雑したら待ってやり直す
+		MaxConcurrentNegotiations: getInt("MAX_CONCURRENT_NEGOTIATIONS", 15),
+		IntentMaxParallel:         getInt("INTENT_MAX_PARALLEL", 3),
+		ItemMaxParallel:           getInt("ITEM_MAX_PARALLEL", 5),
 		NegotiationMaxRounds:      getInt("NEGOTIATION_MAX_ROUNDS", 4),
 		ApprovalExpiry:            getDuration("APPROVAL_EXPIRY", 72*time.Hour),
 		ShipDeadline:              getDuration("SHIP_DEADLINE", 7*24*time.Hour),

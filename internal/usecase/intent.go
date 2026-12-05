@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"reflect"
 	"strings"
 	"time"
 
@@ -162,7 +163,13 @@ type UpdateIntentInput struct {
 	Paused           *bool
 }
 
-// Update は探しものを変える。交渉中は停止・再開だけ、見つかったあと（fulfilled）は変えられない。
+// Update は探しものを変える。金額を相談中でも変えられる（12/5: 「交渉中は変えられない」をやめた）。見つかったあと（fulfilled）は変えられない。
+// 進行中の交渉は、変更に合わせて取り消す（domain.IntentRepository.Update）:
+//   - 条件を変えた／探すのを止めた → すべて取り消して、判定からやり直す（同じ商品とも、もう一度交渉できる）
+//   - 「これ以下なら買う」を下げた → まとまっていた金額が超えるものだけ取り消す。上げたときは何も取り消さない
+//   - 文章だけ・交渉の進め方 → 何も取り消さない
+//
+// いまと同じ値の送り直しは、変更に数えない。
 func (u *IntentUsecase) Update(ctx context.Context, user domain.User, id uint64, in UpdateIntentInput) (domain.Intent, error) {
 	it, err := u.Get(ctx, user, id)
 	if err != nil {
@@ -213,16 +220,26 @@ func (u *IntentUsecase) Update(ctx context.Context, user domain.User, id uint64,
 		}
 	}
 
-	touches := ch.OriginalText != nil || ch.Conditions != nil || ch.MaxPrice != nil || ch.NegotiationStyle != nil
-	switch it.Status {
-	case domain.IntentActive, domain.IntentPaused:
-	case domain.IntentNegotiating:
-		if touches {
-			return domain.Intent{}, domain.NewError(domain.KindConflict, "negotiating", "交渉中は変更できません。交渉が終わってから変更してください")
-		}
-	default:
+	if it.Status != domain.IntentActive && it.Status != domain.IntentPaused {
 		return domain.Intent{}, domain.NewError(domain.KindConflict, "fulfilled", "見つかった探しものは変更できません")
 	}
+	// いまと同じ値は、変更に数えない
+	if ch.OriginalText != nil && *ch.OriginalText == it.OriginalText {
+		ch.OriginalText = nil
+	}
+	if ch.Conditions != nil && reflect.DeepEqual(normalizedConditions(*ch.Conditions), normalizedConditions(it.Conditions)) {
+		ch.Conditions = nil
+	}
+	if ch.MaxPrice != nil && *ch.MaxPrice == it.MaxPrice {
+		ch.MaxPrice = nil
+	}
+	if ch.NegotiationStyle != nil && *ch.NegotiationStyle == it.NegotiationStyle {
+		ch.NegotiationStyle = nil
+	}
+	if ch.Paused != nil && *ch.Paused == (it.Status == domain.IntentPaused) {
+		ch.Paused = nil
+	}
+	touches := ch.OriginalText != nil || ch.Conditions != nil || ch.MaxPrice != nil || ch.NegotiationStyle != nil
 	resumed := ch.Paused != nil && !*ch.Paused && it.Status == domain.IntentPaused
 	rematch := (it.Status == domain.IntentActive && touches) || resumed
 	if err := u.intents.Update(ctx, id, ch, rematch); err != nil {
@@ -231,7 +248,18 @@ func (u *IntentUsecase) Update(ctx context.Context, user domain.User, id uint64,
 	return u.intents.Find(ctx, id)
 }
 
-// Delete は探しものを削除する。交渉中なら交渉を取り消す。
+// normalizedConditions は、比べるために、空の並びを nil にそろえる。
+func normalizedConditions(c domain.IntentConditions) domain.IntentConditions {
+	if len(c.Required) == 0 {
+		c.Required = nil
+	}
+	if len(c.Preferred) == 0 {
+		c.Preferred = nil
+	}
+	return c
+}
+
+// Delete は探しものを削除する。進行中の交渉は、すべて取り消す。
 func (u *IntentUsecase) Delete(ctx context.Context, user domain.User, id uint64) error {
 	it, err := u.Get(ctx, user, id)
 	if err != nil {

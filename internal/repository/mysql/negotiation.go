@@ -130,7 +130,8 @@ func (r *NegotiationRepository) Record(ctx context.Context, id uint64, side doma
 		case domain.NegRunning:
 			return enqueueJob(ctx, tx, string(domain.JobNegotiateTurn), id)
 		case domain.NegAgreed:
-			// 確かめて購入するのは購入者だけなので、購入者にだけ知らせる
+			// 確かめて購入するのは購入者だけなので、購入者にだけ知らせる。
+			// 出品者には知らせない（お知らせ・メールのどちらも。出品者には、売れるまで各購入希望者の金額を見せない）
 			var buyer uint64
 			if err := tx.QueryRowContext(ctx, `SELECT buyer_id FROM negotiations WHERE id = ?`, id).Scan(&buyer); err != nil {
 				return fmt.Errorf("agreed buyer: %w", err)
@@ -146,7 +147,7 @@ func (r *NegotiationRepository) Record(ctx context.Context, id uint64, side doma
 				return enqueueJobAfter(ctx, tx, string(domain.JobExpireNegotiation), id, time.Until(*expiresAt).Microseconds())
 			}
 		case domain.NegFailed:
-			if err := notifyBoth(ctx, tx, id, string(domain.NotifyFailed)); err != nil {
+			if err := notifyEnded(ctx, tx, id, domain.NotifyFailed); err != nil {
 				return err
 			}
 			return release(ctx, tx, id)
@@ -169,7 +170,7 @@ func (r *NegotiationRepository) Fail(ctx context.Context, id uint64, reason stri
 			truncateStr(reason, 500), id); err != nil {
 			return err
 		}
-		if err := notifyBoth(ctx, tx, id, string(domain.NotifyFailed)); err != nil {
+		if err := notifyEnded(ctx, tx, id, domain.NotifyFailed); err != nil {
 			return err
 		}
 		return release(ctx, tx, id)

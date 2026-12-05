@@ -40,6 +40,9 @@ type negResponse struct {
 	Review *negReview `json:"review,omitempty"`
 	// RedoAvailable は、見ている人がまだ「交渉し直す」を使えるか（購入者だけ）
 	RedoAvailable bool `json:"redo_available"`
+	// Hidden は、金額（agreed_price・messages の price）・発言・期限・review を伏せてあるか。
+	// 出品者が、まだ売れていない交渉を見ているときに true（出品者は、売れたときに初めて金額が分かる）
+	Hidden bool `json:"hidden"`
 }
 
 type profileResponse struct {
@@ -96,7 +99,7 @@ func (h *negotiationHandler) toResponse(r *http.Request, v usecase.NegotiationVi
 		}
 	}
 	out := negResponse{ID: n.ID, Role: string(v.Role), Status: string(n.Status), Round: n.Round, MaxRounds: n.MaxRounds,
-		AgreedPrice: n.AgreedPrice, ExpiresAt: n.ExpiresAt, Item: negItem{ID: v.Item.ID, Name: v.Item.Name, ImageURL: img}, Messages: []negMessage{}}
+		AgreedPrice: n.AgreedPrice, ExpiresAt: n.ExpiresAt, Item: negItem{ID: v.Item.ID, Name: v.Item.Name, ImageURL: img}, Messages: []negMessage{}, Hidden: v.Hidden}
 	if n.NextTurn != "" {
 		s := string(n.NextTurn)
 		out.NextTurn = &s
@@ -142,7 +145,8 @@ func (h *negotiationHandler) get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := h.toResponse(r, v, true)
-	if st := v.Negotiation.Status; st == domain.NegAgreed || st == domain.NegCompleted {
+	// 出品者には、購入が確定するまで、確認の内容（金額・発言・相手）を返さない（v.Hidden）
+	if st := v.Negotiation.Status; !v.Hidden && (st == domain.NegAgreed || st == domain.NegCompleted) {
 		info, err := h.negs.Review(r.Context(), user, v)
 		if err != nil {
 			writeError(w, r, err)

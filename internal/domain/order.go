@@ -70,7 +70,9 @@ var (
 )
 
 // PurchaseCheck は、購入を確定してよいかを確かめる（純粋な関数。行をロックした中で読んだ値を渡す）。
-// 確かめる順は、状態 → 金額 → 住所 → 支払い方法 → 商品。requireProfile が false（相手役）なら住所・支払い方法は見ない。
+// 確かめる順は、売り切れ → 状態 → 金額 → 住所 → 支払い方法 → 商品。requireProfile が false（相手役）なら住所・支払い方法は見ない。
+// 同じ商品を複数の人が同時に交渉するので、先にほかの人が買っていたら（商品が売却済みで、この交渉は自分の購入で終わったものではない）、
+// 交渉の状態より先に「売り切れ」と答える。
 type PurchaseCheck struct {
 	Status         NegotiationStatus
 	AgreedPrice    *uint32
@@ -85,6 +87,8 @@ type PurchaseCheck struct {
 // Err は、購入できない理由（できるなら nil）。
 func (c PurchaseCheck) Err() error {
 	switch {
+	case c.ItemStatus == ItemSold && c.Status != NegCompleted:
+		return ErrAlreadySold
 	case c.Status != NegAgreed || c.AgreedPrice == nil:
 		return ErrNotAgreed
 	case *c.AgreedPrice != c.ExpectedPrice:
@@ -114,15 +118,18 @@ func ExpiryWait(expiresAt *time.Time, now time.Time) time.Duration {
 
 // ReviewRepository は、まとまった交渉の確認（購入・見送り・期限切れ）と取引の読み書き。
 type ReviewRepository interface {
-	// Approve は購入者の承認＝購入。交渉の行をロックした中で expectedPrice といまの合意金額を比べ、
-	// 出品の行をロックして取引（支払い済み）と会話を作り、出品を売却済み・探しものを見つかった・交渉を completed にする
-	// （同じ商品は二重に売れない）。できないときは ErrNotAgreed / ErrPriceChanged / ErrAddressRequired /
-	// ErrPaymentRequired / ErrAlreadySold / ErrItemUnavailable。requireProfile が false なら住所・支払い方法がなくても通す（相手役）。
+	// Approve は購入者の承認＝購入。出品 → 探しもの → 交渉 の順に行をロックした中で expectedPrice といまの合意金額を比べ、
+	// 取引（支払い済み）と会話を作り、出品を売却済み・探しものを見つかった・交渉を completed にする。
+	// 買えるのは、いちばん早く購入した人（金額の高さは関係ない）。同じ商品は二重に売れない（出品の行のロックと orders の一意制約）。
+	// 同じトランザクションで、① 同じ商品のほかの進行中の交渉を「売り切れ」で終え（金額がまとまっていた購入者には知らせ、その探しものは次の候補を探す）、
+	// ② 買った探しもののほかの進行中の交渉を終える（その商品は募集を続ける）。どちらの組み合わせも、もうマッチングしない。
+	// できないときは ErrAlreadySold / ErrNotAgreed / ErrPriceChanged / ErrAddressRequired /
+	// ErrPaymentRequired / ErrItemUnavailable。requireProfile が false なら住所・支払い方法がなくても通す（相手役）。
 	// shipDeadline は発送の期限。代金は預かり（held）にする。
 	Approve(ctx context.Context, negotiationID uint64, expectedPrice uint32, requireProfile bool, shipDeadline time.Time) (orderID uint64, err error)
-	// Decline は見送り。agreed のときだけ declined にして、両方を募集中に戻す。
+	// Decline は見送り。agreed のときだけ declined にして、空いた枠で、出品と探しものがそれぞれ次の相手を探す。
 	Decline(ctx context.Context, negotiationID uint64) error
-	// Expire は、期限を過ぎた agreed の交渉を expired にして、両方を募集中に戻す。
+	// Expire は、期限を過ぎた agreed の交渉を expired にして、空いた枠で、出品と探しものがそれぞれ次の相手を探す。
 	// 期限前なら何もせず、ok=false といまの期限（expiresAt）を返す。もう agreed でなければ ok=false・expiresAt=nil。
 	Expire(ctx context.Context, negotiationID uint64, now time.Time) (ok bool, expiresAt *time.Time, err error)
 	// OverdueAgreed は、期限を過ぎたのに agreed のままの交渉（最大 limit 件）。

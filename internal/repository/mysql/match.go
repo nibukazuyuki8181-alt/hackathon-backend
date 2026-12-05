@@ -34,8 +34,19 @@ func idList(ids []uint32) string {
 
 // ruledOut は「その組み合わせ（matches の行 m）は、もう候補にならない」という条件。
 // 外すのは、不一致・金額が重ならない・閉じた組み合わせと、交渉の記録がある組み合わせだけ。
-// 一致・一致の可能性ありの判定が残っている組み合わせ（相手がほかで交渉中だった など）は、候補に残す。
-const ruledOut = `(m.status IN ('no_match','no_overlap','closed') OR EXISTS (SELECT 1 FROM negotiations n WHERE n.match_id = m.id))`
+// 一致・一致の可能性ありの判定が残っている組み合わせ（相手の枠が埋まっていた など）は、候補に残す。
+// 条件を変えた・止めたために取り消してあった交渉（cancelled で、組み合わせは閉じていない）は、記録に数えない（判定し直して、もう一度交渉できる）。
+// 削除・売り切れ・ほかの商品を買った、で取り消した交渉は、組み合わせを閉じてある（closed）ので外れる。
+const ruledOut = `(m.status IN ('no_match','no_overlap','closed') OR EXISTS (SELECT 1 FROM negotiations n WHERE n.match_id = m.id AND n.status <> 'cancelled'))`
+
+// openOfIntent / openOfItem は、その探しもの・出品の進行中（running / agreed）の交渉の数（空き枠の判定に使う）。
+func openOfIntent(id string) string {
+	return "(SELECT COUNT(*) FROM negotiations n2 JOIN matches m2 ON m2.id = n2.match_id WHERE m2.purchase_intent_id = " + id + " AND n2.status IN ('running','agreed'))"
+}
+
+func openOfItem(id string) string {
+	return "(SELECT COUNT(*) FROM negotiations n2 WHERE n2.item_id = " + id + " AND n2.status IN ('running','agreed'))"
+}
 
 // avoiding は「2人のどちらかが、相手を避ける設定（user_blocks）をしている」という条件。
 // 通報のときに「この相手とは今後取引しない」を選んだ組み合わせは、どちら向きでも交渉の相手にしない。
@@ -49,8 +60,8 @@ func demoUser(id string) string {
 	return "EXISTS (SELECT 1 FROM users u WHERE u.id = " + id + " AND u.is_demo = TRUE)"
 }
 
-// CandidateIntents は、出品に合いそうな探しものを、登録の早い順に最大 limit 件。
-func (r *MatchRepository) CandidateIntents(ctx context.Context, item domain.Item, categoryIDs []uint32, limit int) ([]domain.Intent, error) {
+// CandidateIntents は、出品に合いそうな探しもの（枠が空いているもの）を、登録の早い順に最大 limit 件。
+func (r *MatchRepository) CandidateIntents(ctx context.Context, item domain.Item, categoryIDs []uint32, limit, perIntent int) ([]domain.Intent, error) {
 	if len(categoryIDs) == 0 {
 		return nil, nil
 	}
@@ -60,8 +71,9 @@ func (r *MatchRepository) CandidateIntents(ctx context.Context, item domain.Item
 		  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.item_id = ? AND m.purchase_intent_id = pi.id AND `+ruledOut+`)
 		  AND NOT (`+demoUser("pi.user_id")+` AND `+demoUser("?")+`)
 		  AND NOT `+avoiding("pi.user_id", strconv.FormatUint(item.OwnerID, 10))+`
+		  AND `+openOfIntent("pi.id")+` < ?
 		ORDER BY pi.created_at, pi.id
-		LIMIT ?`, item.OwnerID, item.ID, item.OwnerID, limit)
+		LIMIT ?`, item.OwnerID, item.ID, item.OwnerID, perIntent, limit)
 	if err != nil {
 		return nil, fmt.Errorf("candidate intents: %w", err)
 	}
@@ -77,8 +89,8 @@ func (r *MatchRepository) CandidateIntents(ctx context.Context, item domain.Item
 	return out, rows.Err()
 }
 
-// CandidateItems は、探しものに合いそうな出品を、出品の早い順に最大 limit 件。
-func (r *MatchRepository) CandidateItems(ctx context.Context, intent domain.Intent, categoryIDs []uint32, limit int) ([]domain.ItemDetail, error) {
+// CandidateItems は、探しものに合いそうな出品（枠が空いているもの）を、出品の早い順に最大 limit 件。
+func (r *MatchRepository) CandidateItems(ctx context.Context, intent domain.Intent, categoryIDs []uint32, limit, perItem int) ([]domain.ItemDetail, error) {
 	if len(categoryIDs) == 0 {
 		return nil, nil
 	}
@@ -88,8 +100,9 @@ func (r *MatchRepository) CandidateItems(ctx context.Context, intent domain.Inte
 		  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.purchase_intent_id = ? AND m.item_id = i.id AND `+ruledOut+`)
 		  AND NOT (`+demoUser("i.owner_id")+` AND `+demoUser("?")+`)
 		  AND NOT `+avoiding("i.owner_id", strconv.FormatUint(intent.UserID, 10))+`
+		  AND `+openOfItem("i.id")+` < ?
 		ORDER BY i.created_at, i.id
-		LIMIT ?`, intent.UserID, intent.ID, intent.UserID, limit)
+		LIMIT ?`, intent.UserID, intent.ID, intent.UserID, perItem, limit)
 	if err != nil {
 		return nil, fmt.Errorf("candidate items: %w", err)
 	}
@@ -114,7 +127,8 @@ func (r *MatchRepository) CandidateItems(ctx context.Context, intent domain.Inte
 	return out, nil
 }
 
-// SaveMatch は判定を保存する。同じ組み合わせがすでにあれば、その id を返す。
+// SaveMatch は判定を保存する。同じ組み合わせがすでにあれば、その id を返す（判定は書きかえない）。
+// ただし、条件を変えた・止めたために取り消してあった組み合わせ（cancelled の交渉があり、閉じていない）は、判定し直した結果に書きかえる。
 func (r *MatchRepository) SaveMatch(ctx context.Context, itemID, intentID uint64, j domain.MatchJudgement) (uint64, error) {
 	keys, err := json.Marshal(j.UnconfirmedKeys)
 	if err != nil {
@@ -125,19 +139,28 @@ func (r *MatchRepository) SaveMatch(ctx context.Context, itemID, intentID uint64
 		ON DUPLICATE KEY UPDATE id = id`, itemID, intentID, string(j.Status), keys, j.PreferredHits, nullString(j.Reason)); err != nil {
 		return 0, fmt.Errorf("save match: %w", err)
 	}
+	if _, err := r.db.ExecContext(ctx, `
+		UPDATE matches m SET m.status = ?, m.unconfirmed_keys = ?, m.preferred_hits = ?, m.reason = ?
+		WHERE m.item_id = ? AND m.purchase_intent_id = ? AND m.status <> 'closed'
+		  AND EXISTS (SELECT 1 FROM negotiations n WHERE n.match_id = m.id AND n.status = 'cancelled')`,
+		string(j.Status), keys, j.PreferredHits, nullString(j.Reason), itemID, intentID); err != nil {
+		return 0, fmt.Errorf("save match again: %w", err)
+	}
 	var id uint64
 	err = r.db.QueryRowContext(ctx, `SELECT id FROM matches WHERE item_id = ? AND purchase_intent_id = ?`, itemID, intentID).Scan(&id)
 	return id, err
 }
 
 // StoredJudgement は、その組み合わせに残っている「一致」「一致の可能性あり」の判定（なければ ok=false）。
+// 条件を変えた・止めたために取り消してあった組み合わせ（cancelled の交渉がある）の判定は、古い内容で出したものなので使わない。
 func (r *MatchRepository) StoredJudgement(ctx context.Context, itemID, intentID uint64) (domain.MatchJudgement, bool, error) {
 	var j domain.MatchJudgement
 	var status string
 	var keys []byte
 	var reason sql.NullString
-	err := r.db.QueryRowContext(ctx, `SELECT status, unconfirmed_keys, preferred_hits, reason FROM matches
-		WHERE item_id = ? AND purchase_intent_id = ? AND status IN ('match','possible')`, itemID, intentID).Scan(&status, &keys, &j.PreferredHits, &reason)
+	err := r.db.QueryRowContext(ctx, `SELECT m.status, m.unconfirmed_keys, m.preferred_hits, m.reason FROM matches m
+		WHERE m.item_id = ? AND m.purchase_intent_id = ? AND m.status IN ('match','possible')
+		  AND NOT EXISTS (SELECT 1 FROM negotiations n WHERE n.match_id = m.id AND n.status = 'cancelled')`, itemID, intentID).Scan(&status, &keys, &j.PreferredHits, &reason)
 	if errors.Is(err, sql.ErrNoRows) {
 		return j, false, nil
 	}
@@ -152,12 +175,16 @@ func (r *MatchRepository) StoredJudgement(ctx context.Context, itemID, intentID 
 	return j, true, nil
 }
 
-// StartNegotiation は、出品と探しものの両方が募集中なら交渉中にし、交渉を作って最初の1手（購入者側）の job を積む。
-func (r *MatchRepository) StartNegotiation(ctx context.Context, c domain.Candidate, maxRounds int) (uint64, bool, error) {
+// StartNegotiation は、出品と探しものの両方が募集中で、どちらにも空き枠があれば、交渉を作って最初の1手（購入者側）の job を積む。
+// 出品・探しものの状態は変えない（募集中のまま。空き枠は、進行中の交渉の数で判定する）。
+func (r *MatchRepository) StartNegotiation(ctx context.Context, c domain.Candidate, maxRounds int, limits domain.MatchLimits) (uint64, domain.StartResult, error) {
+	limits = limits.OrDefault()
 	var negID uint64
-	ok := false
+	result := domain.StartUnavailable
 	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
-		// 行のロックは、いつも 出品 → 探しもの の順で取る（逆順で取るとデッドロックになりうる）
+		negID, result = 0, domain.StartUnavailable
+		// 行のロックは、いつも 出品 → 探しもの → 交渉 の順で取る（逆順で取るとデッドロックになりうる）。
+		// 交渉を始めるのは、この2つのロックを持っているときだけなので、下で数える進行中の交渉は、この間に増えない
 		var itemStatus string
 		var acceptOffers bool
 		var ownerID uint64
@@ -172,36 +199,87 @@ func (r *MatchRepository) StartNegotiation(ctx context.Context, c domain.Candida
 		if itemStatus != "active" || !acceptOffers || intentStatus != "active" {
 			return nil
 		}
-		res, err := tx.ExecContext(ctx, `
-			INSERT INTO negotiations (match_id, item_id, buyer_id, seller_id, status, round, max_rounds, next_turn)
-			VALUES (?, ?, ?, ?, 'running', 0, ?, 'buyer')`, c.MatchID, c.ItemID, buyerID, ownerID, maxRounds)
-		if isDuplicate(err) {
+		var itemOpen, intentOpen int
+		if err := tx.QueryRowContext(ctx, `SELECT `+openOfItem("?")+`, `+openOfIntent("?"), c.ItemID, c.IntentID).Scan(&itemOpen, &intentOpen); err != nil {
+			return fmt.Errorf("count open negotiations: %w", err)
+		}
+		if intentOpen >= limits.PerIntent {
+			result = domain.StartIntentFull
+			return nil
+		}
+		if itemOpen >= limits.PerItem {
+			result = domain.StartItemFull
+			return nil
+		}
+		// 組み合わせが「一致」「一致の可能性あり」のときだけ（閉じた・不一致になった組み合わせでは始めない）
+		var matchStatus string
+		err := tx.QueryRowContext(ctx, `SELECT status FROM matches WHERE id = ? AND item_id = ? AND purchase_intent_id = ?`, c.MatchID, c.ItemID, c.IntentID).Scan(&matchStatus)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("find match: %w", err)
+		}
+		if matchStatus != string(domain.MatchYes) && matchStatus != string(domain.MatchPossible) {
+			return nil
+		}
+		var oldID uint64
+		var oldStatus string
+		err = tx.QueryRowContext(ctx, `SELECT id, status FROM negotiations WHERE match_id = ? FOR UPDATE`, c.MatchID).Scan(&oldID, &oldStatus)
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			res, err := tx.ExecContext(ctx, `
+				INSERT INTO negotiations (match_id, item_id, buyer_id, seller_id, status, round, max_rounds, next_turn)
+				VALUES (?, ?, ?, ?, 'running', 0, ?, 'buyer')`, c.MatchID, c.ItemID, buyerID, ownerID, maxRounds)
+			if isDuplicate(err) {
+				return nil // この組み合わせはもう交渉したことがある
+			}
+			if err != nil {
+				return fmt.Errorf("insert negotiation: %w", err)
+			}
+			id, err := res.LastInsertId()
+			if err != nil {
+				return err
+			}
+			negID = uint64(id)
+		case err != nil:
+			return fmt.Errorf("find negotiation: %w", err)
+		case oldStatus == string(domain.NegCancelled):
+			// 条件を変えた・止めたために取り消してあった交渉を、最初からやり直す（1つの組み合わせに交渉は1つ。前の発言は消す）
+			if _, err := tx.ExecContext(ctx, `DELETE FROM negotiation_messages WHERE negotiation_id = ?`, oldID); err != nil {
+				return fmt.Errorf("clear messages: %w", err)
+			}
+			// 取り消す前に積まれて、まだ動いていない1手の job は消す（下で積み直す。同じ交渉の job が2本にならないように）
+			if _, err := tx.ExecContext(ctx, `DELETE FROM jobs WHERE type = ? AND ref_id = ? AND status = 'pending'`, string(domain.JobNegotiateTurn), oldID); err != nil {
+				return fmt.Errorf("clear turn jobs: %w", err)
+			}
+			if _, err := tx.ExecContext(ctx, `UPDATE negotiations SET status = 'running', round = 0, max_rounds = ?, next_turn = 'buyer',
+				agreed_price = NULL, agreement_reason = NULL, expires_at = NULL, buyer_approved_at = NULL, seller_approved_at = NULL,
+				buyer_redo_used = FALSE, last_activity_at = UTC_TIMESTAMP(3) WHERE id = ?`, maxRounds, oldID); err != nil {
+				return fmt.Errorf("restart negotiation: %w", err)
+			}
+			negID = oldID
+		default:
 			return nil // この組み合わせはもう交渉したことがある
 		}
-		if err != nil {
-			return fmt.Errorf("insert negotiation: %w", err)
+		result = domain.StartOK
+		// 「見つかりました」のお知らせは、その出品・探しものの最初の1件だけ（2件目からは、人数・件数が増えるだけ）
+		if itemOpen == 0 {
+			if err := notify(ctx, tx, ownerID, string(domain.NotifyBuyerFound), negID); err != nil {
+				return err
+			}
 		}
-		id, err := res.LastInsertId()
-		if err != nil {
-			return err
-		}
-		negID = uint64(id)
-		if _, err := tx.ExecContext(ctx, `UPDATE items SET status = 'negotiating', version = version + 1 WHERE id = ?`, c.ItemID); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE purchase_intents SET status = 'negotiating' WHERE id = ?`, c.IntentID); err != nil {
-			return err
-		}
-		ok = true
-		if err := notify(ctx, tx, ownerID, string(domain.NotifyBuyerFound), negID); err != nil {
-			return err
-		}
-		if err := notify(ctx, tx, buyerID, string(domain.NotifyItemFound), negID); err != nil {
-			return err
+		if intentOpen == 0 {
+			if err := notify(ctx, tx, buyerID, string(domain.NotifyItemFound), negID); err != nil {
+				return err
+			}
 		}
 		return enqueueJob(ctx, tx, string(domain.JobNegotiateTurn), negID)
 	})
-	return negID, ok, err
+	if err != nil {
+		return 0, domain.StartUnavailable, err
+	}
+	return negID, result, nil
 }
 
 // CountRunningNegotiations は、進行中（running）の交渉の数。

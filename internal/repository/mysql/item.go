@@ -21,7 +21,10 @@ type ItemRepository struct {
 func NewItemRepository(db *sql.DB) *ItemRepository { return &ItemRepository{db: db} }
 
 const itemColumns = "id, owner_id, category_id, name, `condition`, description, knowledge, min_price, negotiation_style, shipping_method, shipping_payer, status, accept_offers, version, created_at, updated_at, restriction_code, restriction_confirmed_at, " +
-	"EXISTS (SELECT 1 FROM item_notes nt WHERE nt.item_id = items.id AND nt.kind = 'request' AND nt.resolved_at IS NULL)"
+	"EXISTS (SELECT 1 FROM item_notes nt WHERE nt.item_id = items.id AND nt.kind = 'request' AND nt.resolved_at IS NULL), " +
+	// 進行中の交渉の数: 金額を相談中（running）と、金額がまとまって購入を待っている（agreed）
+	"(SELECT COUNT(*) FROM negotiations ng WHERE ng.item_id = items.id AND ng.status = 'running'), " +
+	"(SELECT COUNT(*) FROM negotiations ng WHERE ng.item_id = items.id AND ng.status = 'agreed')"
 
 func scanItem(row interface{ Scan(...any) error }) (domain.Item, error) {
 	var it domain.Item
@@ -30,7 +33,7 @@ func scanItem(row interface{ Scan(...any) error }) (domain.Item, error) {
 	var minPrice sql.NullInt64
 	var confirmed sql.NullTime
 	err := row.Scan(&it.ID, &it.OwnerID, &it.CategoryID, &it.Name, &cond, &desc, &knowledge, &minPrice, &style, &ship, &payer, &status, &it.AcceptOffers, &it.Version, &it.CreatedAt, &it.UpdatedAt,
-		&restriction, &confirmed, &it.HasRequest)
+		&restriction, &confirmed, &it.HasRequest, &it.NegotiatingCount, &it.MatchedCount)
 	it.RestrictionCode = domain.RestrictionCode(restriction.String)
 	if confirmed.Valid {
 		t := confirmed.Time
@@ -171,12 +174,18 @@ func (r *ItemRepository) FindDetail(ctx context.Context, id uint64) (domain.Item
 	}
 
 	var negID uint64
-	var negStatus string
-	err = r.db.QueryRowContext(ctx, `SELECT id, status FROM negotiations WHERE item_id = ? AND status IN ('running','agreed') ORDER BY id DESC LIMIT 1`, id).Scan(&negID, &negStatus)
+	err = r.db.QueryRowContext(ctx, `SELECT id FROM negotiations WHERE item_id = ? AND status IN ('running','agreed') ORDER BY id DESC LIMIT 1`, id).Scan(&negID)
 	if err == nil {
-		d.NegotiationID, d.NegotiationStatus = &negID, domain.NegotiationStatus(negStatus)
+		d.NegotiationID = &negID
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return d, fmt.Errorf("find negotiation: %w", err)
+	}
+	// 進行中の交渉のまとめ: 金額がまとまって購入を待っている人がいれば agreed、相談中だけなら running
+	switch {
+	case d.MatchedCount > 0:
+		d.NegotiationStatus = domain.NegAgreed
+	case d.NegotiatingCount > 0:
+		d.NegotiationStatus = domain.NegRunning
 	}
 
 	var convID uint64
@@ -316,6 +325,22 @@ func (r *ItemRepository) Update(ctx context.Context, id uint64, version uint32, 
 				return err
 			}
 		}
+		// 進行中の交渉を、変更に合わせて取り消す（組み合わせは閉じない。判定し直して、もう一度交渉できる）。
+		// 金額がまとまっていた購入者には「まとまりませんでした。引き続き探しています」と知らせる（変えた理由は知らせない）
+		suspend := endOptions{keepPair: true, buyerNotice: domain.NotifyFailed, agreedOnly: true, rematchIntents: true}
+		switch {
+		case ch.ChangesContent() || ch.StopsOffers():
+			// 購入希望者が確かめる内容を変えた・売るのを止めた: すべて取り消す
+			if _, err := endNegotiations(ctx, tx, "n.item_id = ?", []any{id}, suspend); err != nil {
+				return err
+			}
+		case ch.MinPrice != nil:
+			// 「これ以上なら売る」を上げた: まとまっていた金額が新しい下限に届かないものだけ取り消す（出品者が同意したのは「この金額以上」）。
+			// 相談中のものは続ける（審判は、次の1手から新しい下限で確かめる）
+			if _, err := endNegotiations(ctx, tx, "n.item_id = ? AND n.status = 'agreed' AND n.agreed_price < ?", []any{id, *ch.MinPrice}, suspend); err != nil {
+				return err
+			}
+		}
 		if ch.AffectsMatching() && !ch.OnlyAcceptOffers() {
 			if err := forgetJudgements(ctx, tx, "item_id", id); err != nil {
 				return err
@@ -359,7 +384,7 @@ func (r *ItemRepository) CachedKnowledge(ctx context.Context, categoryID uint32,
 	return text.String, true, nil
 }
 
-// Delete は削除済みにし、進行中の交渉を取り消して、相手の探しものを募集中に戻す（相手に知らせ、探し直しの job を積む）。
+// Delete は削除済みにし、進行中の交渉をすべて取り消す（相手に知らせ、相手の探しものには、空いた枠でほかの候補を探す job を積む）。
 func (r *ItemRepository) Delete(ctx context.Context, id uint64) error {
 	return inTx(ctx, r.db, func(tx *sql.Tx) error {
 		var status string
@@ -372,8 +397,10 @@ func (r *ItemRepository) Delete(ctx context.Context, id uint64) error {
 		if _, err := tx.ExecContext(ctx, `UPDATE items SET status = 'deleted', accept_offers = FALSE, version = version + 1 WHERE id = ?`, id); err != nil {
 			return fmt.Errorf("delete item: %w", err)
 		}
-		// 進行中の交渉を取り消し、相手（探しもの）に知らせて、募集中に戻して探し直させる
-		return cancelOpenNegotiations(ctx, tx, "n.item_id = ?", id, "n.buyer_id")
+		// 進行中の交渉をすべて取り消し、相手（探しもの）に知らせて、空いた枠でほかの候補を探させる
+		_, err := endNegotiations(ctx, tx, "n.item_id = ?", []any{id},
+			endOptions{buyerNotice: domain.NotifyFailed, rematchIntents: true})
+		return err
 	})
 }
 
@@ -399,9 +426,10 @@ func orDefault[T ~string](v, def T) T {
 	return v
 }
 
-// AddImages は、募集中か相談中の出品に写真を足す。attrs があれば、項目を置きかえる（募集中なら探し直す。相談中なら、交渉に進まなかった判定だけを消す）。
+// AddImages は、募集中の出品に写真を足す（金額を相談中の相手がいてもよい）。attrs があれば、項目を置きかえる
+// （相談中の相手がいなければ探し直す。いれば、交渉に進まなかった判定だけを消す）。
 func (r *ItemRepository) AddImages(ctx context.Context, itemID, ownerID uint64, imageIDs []uint64, attrs *[]domain.Attribute, confirmed []string) error {
-	// 交渉の開始・出品の削除とロックの順が逆になりうるので、デッドロックで取り消されたときは1回だけやり直す
+	// ほかの処理とロックの順が食い違ってデッドロックで取り消されたときは、1回だけやり直す
 	err := r.addImages(ctx, itemID, ownerID, imageIDs, attrs, confirmed)
 	if isDeadlock(err) {
 		err = r.addImages(ctx, itemID, ownerID, imageIDs, attrs, confirmed)
@@ -411,15 +439,8 @@ func (r *ItemRepository) AddImages(ctx context.Context, itemID, ownerID uint64, 
 
 func (r *ItemRepository) addImages(ctx context.Context, itemID, ownerID uint64, imageIDs []uint64, attrs *[]domain.Attribute, confirmed []string) error {
 	return inTx(ctx, r.db, func(tx *sql.Tx) error {
-		// 行のロックは 交渉 → 出品 の順で取る（交渉の1手の記録・購入と同じ順）。
+		// 行のロックは 出品 → 交渉 の順で取る（交渉の開始・購入と同じ順）。
 		// 進行中の交渉をロックしておくので、この間に「まとまった」に変わることはない（交渉の1手の記録は、この前かあとになる）
-		var negID, matchID uint64
-		var negStatus string
-		err := tx.QueryRowContext(ctx, `SELECT id, match_id, status FROM negotiations WHERE item_id = ? AND status IN ('running','agreed')
-			ORDER BY id DESC LIMIT 1 FOR UPDATE`, itemID).Scan(&negID, &matchID, &negStatus)
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return fmt.Errorf("lock negotiation: %w", err)
-		}
 		var status string
 		if err := tx.QueryRowContext(ctx, `SELECT status FROM items WHERE id = ? AND owner_id = ? FOR UPDATE`, itemID, ownerID).Scan(&status); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
@@ -427,7 +448,29 @@ func (r *ItemRepository) addImages(ctx context.Context, itemID, ownerID uint64, 
 			}
 			return fmt.Errorf("lock item: %w", err)
 		}
-		if err := domain.CanAddPhotos(domain.ItemStatus(status), domain.NegotiationStatus(negStatus)); err != nil {
+		rows, err := tx.QueryContext(ctx, `SELECT match_id, status FROM negotiations WHERE item_id = ? AND status IN ('running','agreed') ORDER BY id FOR UPDATE`, itemID)
+		if err != nil {
+			return fmt.Errorf("lock negotiations: %w", err)
+		}
+		var matchIDs []uint64
+		matched := 0
+		for rows.Next() {
+			var matchID uint64
+			var negStatus string
+			if err := rows.Scan(&matchID, &negStatus); err != nil {
+				rows.Close()
+				return err
+			}
+			matchIDs = append(matchIDs, matchID)
+			if negStatus == string(domain.NegAgreed) {
+				matched++
+			}
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		if err := domain.CanAddPhotos(domain.ItemStatus(status), matched); err != nil {
 			return err
 		}
 		var count, next int
@@ -460,34 +503,33 @@ func (r *ItemRepository) addImages(ctx context.Context, itemID, ownerID uint64, 
 		if err := syncPSERequest(ctx, tx, itemID, *attrs); err != nil {
 			return err
 		}
-		if domain.ItemStatus(status) == domain.ItemNegotiating {
-			// 相談中: 探し直しはしない（仕事を積まない）。交渉係は次の1手で、新しい項目を読み直す。
-			// 交渉に進まなかった組み合わせの判定だけは消す。写真を足す前に「不一致」とされた相手が、
-			// この交渉がまとまらずに募集中へ戻ったあとの探し直しで、もう一度判定されるように（進行中の交渉とその判定は、交渉があるので残る）
-			if err := forgetJudgements(ctx, tx, "item_id", itemID); err != nil {
-				return err
-			}
+		// 交渉に進まなかった組み合わせの判定は消す。写真を足す前に「不一致」とされた相手が、もう一度判定されるように
+		// （進行中の交渉とその判定は、交渉があるので残る）
+		if err := forgetJudgements(ctx, tx, "item_id", itemID); err != nil {
+			return err
+		}
+		if len(matchIDs) > 0 {
+			// 相談中の相手がいる: 探し直しはしない（仕事を積まない）。交渉係は次の1手で、新しい項目を読み直す。
 			// 進行中の交渉の「確かめられなかった項目」（購入の確認の画面に出る）から、確認済みになったものを外す
-			var raw []byte
-			if err := tx.QueryRowContext(ctx, `SELECT unconfirmed_keys FROM matches WHERE id = ? FOR UPDATE`, matchID).Scan(&raw); err != nil {
-				return fmt.Errorf("lock match: %w", err)
-			}
-			var unconfirmed []string
-			_ = json.Unmarshal(raw, &unconfirmed)
-			left, err := json.Marshal(domain.RemoveConfirmed(unconfirmed, confirmed))
-			if err != nil {
-				return err
-			}
-			if _, err := tx.ExecContext(ctx, `UPDATE matches SET unconfirmed_keys = ? WHERE id = ?`, left, matchID); err != nil {
-				return fmt.Errorf("refresh unconfirmed keys: %w", err)
+			for _, matchID := range matchIDs {
+				var raw []byte
+				if err := tx.QueryRowContext(ctx, `SELECT unconfirmed_keys FROM matches WHERE id = ?`, matchID).Scan(&raw); err != nil {
+					return fmt.Errorf("read match: %w", err)
+				}
+				var unconfirmed []string
+				_ = json.Unmarshal(raw, &unconfirmed)
+				left, err := json.Marshal(domain.RemoveConfirmed(unconfirmed, confirmed))
+				if err != nil {
+					return err
+				}
+				if _, err := tx.ExecContext(ctx, `UPDATE matches SET unconfirmed_keys = ? WHERE id = ?`, left, matchID); err != nil {
+					return fmt.Errorf("refresh unconfirmed keys: %w", err)
+				}
 			}
 			_, err = tx.ExecContext(ctx, `UPDATE items SET version = version + 1 WHERE id = ?`, itemID)
 			return err
 		}
-		// 募集中: PATCH で項目を変えたときと同じように、判定を消して、下調べからやり直す
-		if err := forgetJudgements(ctx, tx, "item_id", itemID); err != nil {
-			return err
-		}
+		// 相談中の相手がいない: PATCH で項目を変えたときと同じように、下調べからやり直す
 		if _, err := tx.ExecContext(ctx, `UPDATE items SET version = version + 1, knowledge = NULL, knowledge_at = NULL WHERE id = ?`, itemID); err != nil {
 			return fmt.Errorf("reset knowledge: %w", err)
 		}

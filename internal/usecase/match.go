@@ -9,7 +9,9 @@ import (
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 )
 
-// MatchUsecase はマッチング（X2）。出品・探しものが登録されたときに1回、相手の候補を判定して交渉を始める。
+// MatchUsecase はマッチング（X2）。出品・探しものが登録されたとき・枠が空いたときに、相手の候補を判定して交渉を始める。
+// 交渉は、複数の相手と同時に進める（12/5 決定）: 1つの探しものに商品を limits.PerIntent 件まで並べ、
+// 1つの出品は limits.PerItem 人までと同時に交渉する。候補は RankCandidates の順に、枠が埋まるまで始める。
 type MatchUsecase struct {
 	matches    domain.MatchRepository
 	items      domain.ItemRepository
@@ -21,6 +23,13 @@ type MatchUsecase struct {
 	candidateLimit int
 	maxRunning     int
 	maxRounds      int
+	limits         domain.MatchLimits
+}
+
+// WithLimits は、同時に進める交渉の数の上限を決める（INTENT_MAX_PARALLEL・ITEM_MAX_PARALLEL）。決めなければ既定（3件・5人）。
+func (u *MatchUsecase) WithLimits(l domain.MatchLimits) *MatchUsecase {
+	u.limits = l
+	return u
 }
 
 // NewMatchUsecase を作る。
@@ -100,10 +109,11 @@ type pair struct {
 	registeredAt time.Time
 }
 
-// matchPairs は、組み合わせを順に判定して保存し、いちばん良い相手と交渉を始める。
+// matchPairs は、組み合わせを順に判定して保存し、良い相手から順に、枠が埋まるまで交渉を始める。
+// byItem は、出品の側から探しているか（MatchItem）。
 // AI が混んでいたら、その回はそこで打ち切る（残りの組み合わせも同じように待たされるだけなので）。
 // そこまでの判定は保存してあるので、やり直しのときは Gemini を呼び直さない。
-func (u *MatchUsecase) matchPairs(ctx context.Context, pairs []pair, catName string) error {
+func (u *MatchUsecase) matchPairs(ctx context.Context, pairs []pair, catName string, byItem bool) error {
 	var cands []domain.Candidate
 	for _, p := range pairs {
 		j, width, err := u.judge(ctx, p.item, p.intent, catName)
@@ -122,10 +132,10 @@ func (u *MatchUsecase) matchPairs(ctx context.Context, pairs []pair, catName str
 				OverlapWidth: width, PreferredHits: j.PreferredHits, RegisteredAt: p.registeredAt})
 		}
 	}
-	return u.start(ctx, cands)
+	return u.start(ctx, cands, byItem)
 }
 
-// MatchItem は、出品に合う探しものを判定し、いちばん良い相手と交渉を始める。
+// MatchItem は、出品に合う探しものを判定し、良い相手から順に、出品の枠が埋まるまで交渉を始める。
 func (u *MatchUsecase) MatchItem(ctx context.Context, itemID uint64) error {
 	item, err := u.items.FindDetail(ctx, itemID)
 	if errors.Is(err, domain.ErrNotFound) {
@@ -137,6 +147,10 @@ func (u *MatchUsecase) MatchItem(ctx context.Context, itemID uint64) error {
 	if item.Status != domain.ItemActive || !item.AcceptOffers || item.MinPrice == nil {
 		return nil // 金額が空欄の出品は、持ち主が金額を決めるまで相手を探さない
 	}
+	limits := u.limits.OrDefault()
+	if item.OpenNegotiations() >= limits.PerItem {
+		return nil // 枠が埋まっている。空いたときに、もう一度探す（交渉が終わると job が積まれる）
+	}
 	if err := u.checkCapacity(ctx); err != nil {
 		return err
 	}
@@ -144,7 +158,7 @@ func (u *MatchUsecase) MatchItem(ctx context.Context, itemID uint64) error {
 	if err != nil {
 		return err
 	}
-	intents, err := u.matches.CandidateIntents(ctx, item.Item, catIDs, u.candidateLimit)
+	intents, err := u.matches.CandidateIntents(ctx, item.Item, catIDs, u.candidateLimit, limits.PerIntent)
 	if err != nil {
 		return err
 	}
@@ -152,10 +166,10 @@ func (u *MatchUsecase) MatchItem(ctx context.Context, itemID uint64) error {
 	for _, in := range intents {
 		pairs = append(pairs, pair{item: item, intent: in, registeredAt: in.CreatedAt})
 	}
-	return u.matchPairs(ctx, pairs, u.categoryName(ctx, item.CategoryID))
+	return u.matchPairs(ctx, pairs, u.categoryName(ctx, item.CategoryID), true)
 }
 
-// MatchIntent は、探しものに合う出品を判定し、いちばん良い相手と交渉を始める。
+// MatchIntent は、探しものに合う出品を判定し、良い商品から順に、探しものの枠が埋まるまで交渉を始める。
 func (u *MatchUsecase) MatchIntent(ctx context.Context, intentID uint64) error {
 	intent, err := u.intents.Find(ctx, intentID)
 	if errors.Is(err, domain.ErrNotFound) {
@@ -167,6 +181,10 @@ func (u *MatchUsecase) MatchIntent(ctx context.Context, intentID uint64) error {
 	if intent.Status != domain.IntentActive {
 		return nil
 	}
+	limits := u.limits.OrDefault()
+	if len(intent.Candidates) >= limits.PerIntent {
+		return nil // 枠が埋まっている。空いたときに、もう一度探す（交渉が終わると job が積まれる）
+	}
 	if err := u.checkCapacity(ctx); err != nil {
 		return err
 	}
@@ -174,7 +192,7 @@ func (u *MatchUsecase) MatchIntent(ctx context.Context, intentID uint64) error {
 	if err != nil {
 		return err
 	}
-	items, err := u.matches.CandidateItems(ctx, intent, catIDs, u.candidateLimit)
+	items, err := u.matches.CandidateItems(ctx, intent, catIDs, u.candidateLimit, limits.PerItem)
 	if err != nil {
 		return err
 	}
@@ -182,7 +200,7 @@ func (u *MatchUsecase) MatchIntent(ctx context.Context, intentID uint64) error {
 	for _, item := range items {
 		pairs = append(pairs, pair{item: item, intent: intent, registeredAt: item.CreatedAt})
 	}
-	return u.matchPairs(ctx, pairs, u.categoryName(ctx, intent.Conditions.CategoryID))
+	return u.matchPairs(ctx, pairs, u.categoryName(ctx, intent.Conditions.CategoryID), false)
 }
 
 func (u *MatchUsecase) checkCapacity(ctx context.Context) error {
@@ -199,16 +217,31 @@ func (u *MatchUsecase) checkCapacity(ctx context.Context) error {
 	return nil
 }
 
-// start は、並べた順に交渉を始められる相手を探す（相手がほかで交渉中なら次へ）。
-func (u *MatchUsecase) start(ctx context.Context, cands []domain.Candidate) error {
+// start は、並べた順に、枠が埋まるまで交渉を始める。
+// 自分の側（byItem なら出品、そうでなければ探しもの）の枠が埋まったら終わり。相手の側の枠が埋まっていたら、その相手を飛ばして次へ
+// （飛ばした相手は判定が残るので、相手の枠が空いたときに、相手の側から探し直して始まる）。
+// 全体の上限（同時に進める交渉の数）に達したら ErrBusy を返し、この job をあとでやり直す（そこまでに始めた交渉はそのまま進む）。
+func (u *MatchUsecase) start(ctx context.Context, cands []domain.Candidate, byItem bool) error {
+	limits := u.limits.OrDefault()
 	for _, c := range domain.RankCandidates(cands) {
-		id, ok, err := u.matches.StartNegotiation(ctx, c, u.maxRounds)
+		if err := u.checkCapacity(ctx); err != nil {
+			return err
+		}
+		id, res, err := u.matches.StartNegotiation(ctx, c, u.maxRounds, limits)
 		if err != nil {
 			return err
 		}
-		if ok {
+		switch res {
+		case domain.StartOK:
 			slog.InfoContext(ctx, "negotiation started", "negotiation_id", id, "item_id", c.ItemID, "intent_id", c.IntentID, "match", c.Status)
-			return nil
+		case domain.StartItemFull:
+			if byItem {
+				return nil
+			}
+		case domain.StartIntentFull:
+			if !byItem {
+				return nil
+			}
 		}
 	}
 	return nil

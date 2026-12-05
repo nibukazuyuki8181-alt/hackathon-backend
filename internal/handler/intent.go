@@ -2,6 +2,7 @@ package handler
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/usecase"
@@ -10,6 +11,7 @@ import (
 // intentHandler は探しもの（X1）の API。本人だけが使う。
 type intentHandler struct {
 	intents *usecase.IntentUsecase
+	storage domain.ImageStorage // 候補の商品の写真の URL を作る（nil なら image_url は null）
 }
 
 type conditionsBody struct {
@@ -44,14 +46,46 @@ type ownIntent struct {
 	MaxPrice         uint32         `json:"max_price"`
 	NegotiationStyle string         `json:"negotiation_style"`
 	Status           string         `json:"status"`
-	NegotiationID    *uint64        `json:"negotiation_id"`
+	// NegotiationID は、進行中の交渉のうち、いちばん新しいもの（互換のために残す。候補は candidates）
+	NegotiationID *uint64 `json:"negotiation_id"`
 	// ConversationID は、金額がまとまった相手とのメッセージ（いま有効なもの）。なければ null
 	ConversationID *uint64 `json:"conversation_id"`
+	// MatchedCount は金額がまとまっている候補の件数、NegotiatingCount は金額を相談中の候補の件数（合わせて最大3件）
+	MatchedCount     int `json:"matched_count"`
+	NegotiatingCount int `json:"negotiating_count"`
+	// Candidates は、並んでいる候補（金額がまとまったもの → 相談中）。空でも []
+	Candidates []intentCandidate `json:"candidates"`
 }
 
-func toOwnIntent(it domain.Intent) ownIntent {
-	return ownIntent{ID: it.ID, OriginalText: it.OriginalText, Conditions: toConditionsBody(it.Conditions), MaxPrice: it.MaxPrice,
-		NegotiationStyle: string(it.NegotiationStyle), Status: string(it.Status), NegotiationID: it.NegotiationID, ConversationID: it.ConversationID}
+// intentCandidate は、探しものに並んでいる候補1つ。status は matched（金額がまとまった。購入できる）か negotiating（金額を相談中）。
+// 商品名・金額・写真・期限は、金額がまとまった候補にだけ入る（相談中の候補は null。商品は、金額がまとまるまで見せない）。
+// 購入の確認の画面は GET /negotiations/{negotiation_id}（写真は全枚数）。
+type intentCandidate struct {
+	NegotiationID uint64     `json:"negotiation_id"`
+	Status        string     `json:"status"`
+	ItemName      *string    `json:"item_name"`
+	AgreedPrice   *uint32    `json:"agreed_price"`
+	ImageURL      *string    `json:"image_url"`
+	ExpiresAt     *time.Time `json:"expires_at"`
+}
+
+func (h *intentHandler) toOwnIntent(r *http.Request, it domain.Intent) ownIntent {
+	out := ownIntent{ID: it.ID, OriginalText: it.OriginalText, Conditions: toConditionsBody(it.Conditions), MaxPrice: it.MaxPrice,
+		NegotiationStyle: string(it.NegotiationStyle), Status: string(domain.IntentDisplayStatus(it)), NegotiationID: it.NegotiationID, ConversationID: it.ConversationID,
+		MatchedCount: it.MatchedCount(), NegotiatingCount: it.NegotiatingCount(), Candidates: make([]intentCandidate, 0, len(it.Candidates))}
+	for _, c := range it.Candidates {
+		if c.Status != domain.NegAgreed {
+			out.Candidates = append(out.Candidates, intentCandidate{NegotiationID: c.NegotiationID, Status: "negotiating"})
+			continue
+		}
+		name := c.ItemName
+		cand := intentCandidate{NegotiationID: c.NegotiationID, Status: "matched", ItemName: &name, AgreedPrice: c.AgreedPrice, ExpiresAt: c.ExpiresAt}
+		if u := signedURL(r, h.storage, c.ItemImage); u != "" {
+			cand.ImageURL = &u
+		}
+		out.Candidates = append(out.Candidates, cand)
+	}
+	return out
 }
 
 func (h *intentHandler) parse(w http.ResponseWriter, r *http.Request) {
@@ -89,7 +123,7 @@ func (h *intentHandler) create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, toOwnIntent(it))
+	writeJSON(w, http.StatusCreated, h.toOwnIntent(r, it))
 }
 
 func (h *intentHandler) list(w http.ResponseWriter, r *http.Request) {
@@ -100,7 +134,7 @@ func (h *intentHandler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]ownIntent, 0, len(list))
 	for _, it := range list {
-		out = append(out, toOwnIntent(it))
+		out = append(out, h.toOwnIntent(r, it))
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -116,7 +150,7 @@ func (h *intentHandler) get(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, toOwnIntent(it))
+	writeJSON(w, http.StatusOK, h.toOwnIntent(r, it))
 }
 
 func (h *intentHandler) update(w http.ResponseWriter, r *http.Request) {
@@ -150,7 +184,7 @@ func (h *intentHandler) update(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, toOwnIntent(it))
+	writeJSON(w, http.StatusOK, h.toOwnIntent(r, it))
 }
 
 func (h *intentHandler) delete(w http.ResponseWriter, r *http.Request) {

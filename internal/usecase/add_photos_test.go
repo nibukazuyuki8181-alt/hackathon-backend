@@ -139,10 +139,10 @@ func TestAddPhotos_Rejections(t *testing.T) {
 	if _, err := an.AddPhotos(ctx, owner, 999, []uint64{id}); kindOf(err) != domain.KindNotFound {
 		t.Errorf("missing item: %v", err)
 	}
-	// 金額がまとまって、購入者の手続きを待っている（相談中なら足せる。TestAddPhotos_WhileNegotiating）
-	set(func(d *domain.ItemDetail) { d.Status, d.NegotiationStatus = domain.ItemNegotiating, domain.NegAgreed })
-	check("購入者を待っている", owner, []uint64{id}, "negotiating", domain.KindConflict)
-	set(func(d *domain.ItemDetail) { d.NegotiationStatus = "" })
+	// 金額がまとまって、購入を待っている人が1人でもいる（相談中の相手だけなら足せる。TestAddPhotos_WhileNegotiating）
+	set(func(d *domain.ItemDetail) { d.NegotiatingCount, d.MatchedCount = 2, 1 })
+	check("購入を待っている人がいる", owner, []uint64{id}, "negotiating", domain.KindConflict)
+	set(func(d *domain.ItemDetail) { d.NegotiatingCount, d.MatchedCount = 0, 0 })
 	// 売れた・削除した
 	for _, st := range []domain.ItemStatus{domain.ItemSold, domain.ItemDeleted} {
 		set(func(d *domain.ItemDetail) { d.Status = st })
@@ -238,7 +238,7 @@ func TestAddPhotos_WhileNegotiating(t *testing.T) {
 	owner := domain.User{ID: 1}
 	an, items, _, upload, itemID := setupAddPhotos(t, &fakeAI{pse: true})
 	d := items.rows[itemID]
-	d.Status, d.NegotiationStatus = domain.ItemNegotiating, domain.NegRunning
+	d.NegotiatingCount = 2 // 2人と金額を相談中（まとまった人はいない）
 	items.rows[itemID] = d
 
 	// 交渉は、同じ出品を読む（交渉係は、毎回の1手で出品の項目を読み直す）
@@ -266,7 +266,7 @@ func TestAddPhotos_WhileNegotiating(t *testing.T) {
 	if err != nil {
 		t.Fatalf("adding photos while negotiating must be allowed: %v", err)
 	}
-	if !res.Analyzed || len(res.Filled) != 2 || len(res.Item.Images) != 1 || res.Item.Status != domain.ItemNegotiating {
+	if !res.Analyzed || len(res.Filled) != 2 || len(res.Item.Images) != 1 || domain.ItemDisplayStatus(res.Item.Item) != domain.ItemNegotiating {
 		t.Fatalf("result = %+v", res)
 	}
 	// 相談中は、探し直しをしない（交渉に進まなかった判定だけを消す）。確認済みになった項目は、進行中の交渉の「確かめられなかった項目」から外すために渡す
@@ -288,9 +288,9 @@ func TestAddPhotos_WhileNegotiating(t *testing.T) {
 		t.Errorf("buyer agent must see the confirmed brand on its next turn: %+v", a)
 	}
 
-	// まとまったあと（購入者の手続きを待っている間）は足せない。写真も増えない
+	// 1人でも金額がまとまったあと（その人の購入を待っている間）は足せない。写真も増えない
 	d = items.rows[itemID]
-	d.NegotiationStatus = domain.NegAgreed
+	d.NegotiatingCount, d.MatchedCount = 1, 1
 	items.rows[itemID] = d
 	if _, err := an.AddPhotos(ctx, owner, itemID, []uint64{upload(1)}); codeOf(err) != "negotiating" || kindOf(err) != domain.KindConflict {
 		t.Errorf("agreed: %v", err)
