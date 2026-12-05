@@ -131,9 +131,11 @@ func Load() Config {
 		GeminiModelLight:    getEnv("GEMINI_MODEL_LIGHT", "gemini-3.1-flash-lite"),
 
 		MatchCandidateLimit: getInt("MATCH_CANDIDATE_LIMIT", 10),
-		// 1つの探しものが3件を同時に進めるので、5組ぶん（3件×5）まで同時に進める。
-		// Gemini の呼び出しは job を1つずつ処理する数（画面を開いている人＋tick）で決まり、混雑したら待ってやり直す
-		MaxConcurrentNegotiations: getInt("MAX_CONCURRENT_NEGOTIATIONS", 15),
+		// 1つの探しものが3件を同時に進めるので、20組ぶん（3件×20）まで同時に進める。
+		// Gemini の呼び出しの数は、job を1つずつ処理する数（画面を開いている人＋tick）で決まり、この上限では増えない。
+		// 12/6 に本番と同じ件数で試したところ、15 では探しもの15件のうち6件が上限で3〜7分待たされた（429 は 0 回）。
+		// 60 では待ちがなく、1分に 78 回呼んでも 429 は 0 回だった
+		MaxConcurrentNegotiations: getInt("MAX_CONCURRENT_NEGOTIATIONS", 60),
 		IntentMaxParallel:         getInt("INTENT_MAX_PARALLEL", 3),
 		ItemMaxParallel:           getInt("ITEM_MAX_PARALLEL", 5),
 		NegotiationMaxRounds:      getInt("NEGOTIATION_MAX_ROUNDS", 4),

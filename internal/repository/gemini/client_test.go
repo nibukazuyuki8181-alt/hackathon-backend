@@ -273,3 +273,53 @@ func TestWithMinimalThinking(t *testing.T) {
 		t.Errorf("thinking levels sent = %v", sent)
 	}
 }
+
+// 交渉の1手・一致の判定（裏で進む job）は、返事が遅いときだけ、同じ呼び出しをもう1つ並べて出して、先に返ったほうを使う。
+// すぐ返れば1回だけ。失敗（混雑）が返ったときは、ここではやり直さない（job があとでやり直す）。
+func TestGenerateHedged(t *testing.T) {
+	old := backgroundHedgeAfter
+	backgroundHedgeAfter = 50 * time.Millisecond
+	t.Cleanup(func() { backgroundHedgeAfter = old })
+	const ok = `{"candidates":[{"content":{"parts":[{"text":"{\"action\":\"offer\",\"price\":4500,\"ask_key\":\"\",\"message\":\"お願いします\",\"reason\":\"r\"}"}]}}]}`
+	view := domain.BuyerView{MaxPrice: 7000, Style: domain.StyleBalanced, RoundsLeft: 4}
+
+	t.Run("すぐ返れば、1回だけ", func(t *testing.T) {
+		var calls atomic.Int32
+		c := testClient(t, func(w http.ResponseWriter, _ *http.Request) { calls.Add(1); _, _ = w.Write([]byte(ok)) }, 5*time.Second)
+		mv, _, err := c.BuyerMove(context.Background(), view)
+		time.Sleep(120 * time.Millisecond)
+		if err != nil || mv.Price != 4500 || calls.Load() != 1 {
+			t.Fatalf("got %+v %v after %d calls", mv, err, calls.Load())
+		}
+	})
+	t.Run("1回目が遅ければ、2回目を並べて出して、その答えを使う", func(t *testing.T) {
+		var calls atomic.Int32
+		c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+			if calls.Add(1) == 1 {
+				_, _ = io.Copy(io.Discard, r.Body)
+				select {
+				case <-r.Context().Done():
+				case <-time.After(2 * time.Second):
+				}
+				return
+			}
+			_, _ = w.Write([]byte(ok))
+		}, 5*time.Second)
+		start := time.Now()
+		mv, _, err := c.BuyerMove(context.Background(), view)
+		if err != nil || mv.Price != 4500 || calls.Load() != 2 {
+			t.Fatalf("got %+v %v after %d calls", mv, err, calls.Load())
+		}
+		if d := time.Since(start); d > time.Second {
+			t.Errorf("took %s: the second request was not used", d)
+		}
+	})
+	t.Run("設定の誤り（400）は、やり直さずに1回で返す", func(t *testing.T) {
+		var calls atomic.Int32
+		c := testClient(t, func(w http.ResponseWriter, _ *http.Request) { calls.Add(1); w.WriteHeader(http.StatusBadRequest) }, 5*time.Second)
+		_, _, err := c.BuyerMove(context.Background(), view)
+		if !errors.Is(err, domain.ErrAIConfig) || calls.Load() != 1 {
+			t.Fatalf("err = %v after %d calls", err, calls.Load())
+		}
+	})
+}
