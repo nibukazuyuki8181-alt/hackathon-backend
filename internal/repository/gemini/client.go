@@ -114,7 +114,8 @@ func decodeOutput(text string, out any) error {
 //   - 失敗（混雑）がすぐに返ったときは、待たずにもう1回だけ試す
 //   - 合計で interactiveTotalTimeout たったら、あきらめて domain.ErrAIBusy を返す
 //
-// 交渉・読み取りなど、ほかの呼び出しには使わない（そちらは Options.Timeout と call のやり直しのまま）。
+// 読み取りなど、ほかの呼び出しには使わない（そちらは Options.Timeout と call のやり直しのまま）。
+// 交渉の1手と一致の判定は、下の generateHedged（遅いときだけ、もう1つ並べて出す）を使う。
 const interactiveAttempts = 2
 
 // テストで短くするので、定数ではなく変数にしている（環境変数では変えない）。
@@ -135,8 +136,38 @@ func (c *Client) generateInteractivePlain(ctx context.Context, system string, pa
 // 設定の誤り（domain.ErrAIConfig）のときは、やり直さない。
 // 回数の上限は、呼び出し側（usecase）が1回の依頼につき1回だけ数える（ここで並べて出した分は数えない）。
 func (c *Client) interactive(ctx context.Context, once func(ctx context.Context) (string, error)) (string, error) {
+	return hedged(ctx, interactiveHedgeAfter, interactiveTotalTimeout, true, once)
+}
+
+// 交渉の1手・一致の判定（裏で進む job）の待ち方。
+// 12/6 に、本番と同じ件数で3件並行の交渉を試したところ、429 や 5xx は1回も返らなかったが、交渉の1手の呼び出しの半分ほどが
+// 20〜30 秒かかった（残りは 2 秒前後）。job は1つずつ順に進むので、遅い1手がほかの交渉も待たせ、金額がまとまるまでが数分になった。
+// そこで、backgroundHedgeAfter たっても返事がなければ、1回目を止めずに同じ呼び出しをもう1つ並べて出し、先に返ったほうを使う。
+// 失敗（混雑）が返ったときは、ここではやり直さない（call が2回までやり直している。job があとでやり直す）。
+// 合計の上限は、もとの呼び出しと同じ Options.Timeout。
+var backgroundHedgeAfter = 6 * time.Second
+
+// generateHedged は、標準か指定のモデルで Gemini を呼び、JSON Schema に沿った結果を out に読み込む（遅いときは、もう1つ並べて出す）。
+func (c *Client) generateHedged(ctx context.Context, model, system string, parts []part, schema map[string]any, out any) error {
+	text, err := hedged(ctx, backgroundHedgeAfter, c.opts.Timeout, false, func(ctx context.Context) (string, error) {
+		return c.generateJSON(ctx, model, system, parts, schema)
+	})
+	if err != nil {
+		return err
+	}
+	return decodeOutput(text, out)
+}
+
+// hedged は、once を呼び、hedgeAfter たっても返事がなければ、もう1つ並べて出して、先に返った答えを返す。合計で total たったらあきらめる。
+// retryFailure なら、失敗（混雑）がすぐに返ったときも、もう1回だけ試す。
+func hedged(ctx context.Context, hedgeAfter, total time.Duration, retryFailure bool, once func(ctx context.Context) (string, error)) (string, error) {
 	start := time.Now()
-	ctx, cancel := context.WithTimeout(ctx, interactiveTotalTimeout)
+	if total > 0 {
+		var cancelTotal context.CancelFunc
+		ctx, cancelTotal = context.WithTimeout(ctx, total)
+		defer cancelTotal()
+	}
+	ctx, cancel := context.WithCancel(ctx)
 	defer cancel() // 先に返ったほうを使ったら、残りの呼び出しを止める
 	type result struct {
 		text string
@@ -151,7 +182,7 @@ func (c *Client) interactive(ctx context.Context, once func(ctx context.Context)
 	}
 	launch()
 	launched, pending := 1, 1
-	hedge := time.NewTimer(interactiveHedgeAfter)
+	hedge := time.NewTimer(hedgeAfter)
 	defer hedge.Stop()
 	var last error
 	for pending > 0 {
@@ -165,15 +196,18 @@ func (c *Client) interactive(ctx context.Context, once func(ctx context.Context)
 			if !errors.Is(r.err, domain.ErrAIBusy) || ctx.Err() != nil {
 				return "", r.err
 			}
-			if launched < interactiveAttempts {
+			if pending > 0 {
+				continue // もう1つが返るのを待つ
+			}
+			if retryFailure && launched < interactiveAttempts {
 				// 本文は出さない（何秒で、なぜ失敗したかだけ）
-				slog.WarnContext(ctx, "gemini interactive: retry after failure", "seconds", time.Since(start).Seconds(), "error", r.err)
+				slog.WarnContext(ctx, "gemini: retry after failure", "seconds", time.Since(start).Seconds(), "error", r.err)
 				launch()
 				launched, pending = launched+1, pending+1
 			}
 		case <-hedge.C:
 			if launched < interactiveAttempts {
-				slog.WarnContext(ctx, "gemini interactive: slow, sending a second request", "seconds", time.Since(start).Seconds())
+				slog.WarnContext(ctx, "gemini: slow, sending a second request", "seconds", time.Since(start).Seconds())
 				launch()
 				launched, pending = launched+1, pending+1
 			}
