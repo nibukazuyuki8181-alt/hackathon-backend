@@ -25,11 +25,15 @@ type conversationResponse struct {
 	ID            uint64 `json:"id"`
 	NegotiationID uint64 `json:"negotiation_id"`
 	// Stage は reviewing（確認待ち・交渉し直し中）、ordered（取引が成立）、closed（まとまらずに終わった。読むだけ）
-	Stage       string           `json:"stage"`
-	Role        string           `json:"role"`
-	PartnerName string           `json:"partner_name"`
-	Item        negItem          `json:"item"`
-	Last        *messageResponse `json:"last"`
+	Stage       string `json:"stage"`
+	Role        string `json:"role"`
+	PartnerName string `json:"partner_name"`
+	// PartnerAvatarURL は、相手のアイコン（なければ空文字）
+	PartnerAvatarURL string `json:"partner_avatar_url"`
+	// Price は、まとまった金額（取引が成立していればその金額、確認待ちなら合意した金額。なければ null）
+	Price *uint32          `json:"price"`
+	Item  negItem          `json:"item"`
+	Last  *messageResponse `json:"last"`
 }
 
 func toMessage(m domain.Message, me uint64) messageResponse {
@@ -46,6 +50,7 @@ func (h *conversationHandler) toResponse(r *http.Request, v usecase.Conversation
 		stage = "closed"
 	}
 	out := conversationResponse{ID: c.ID, NegotiationID: c.NegotiationID, Stage: stage, Role: string(v.Role), PartnerName: v.PartnerName,
+		PartnerAvatarURL: signedURL(r, h.storage, v.PartnerAvatar), Price: c.Price,
 		Item: negItem{Name: c.ItemName, ImageURL: signedURL(r, h.storage, c.ItemImage)}}
 	if c.Last != nil {
 		m := toMessage(*c.Last, me)
@@ -123,4 +128,19 @@ func (h *conversationHandler) send(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, toMessage(m, user.ID))
+}
+
+// partner は、会話の相手のプロフィール（交渉・取引の画面の partner と同じ形）。当事者だけが見られる。
+func (h *conversationHandler) partner(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	p, err := h.convs.Partner(r.Context(), userFrom(r.Context()), id)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, toProfileResponse(r, h.storage, p))
 }

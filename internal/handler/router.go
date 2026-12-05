@@ -135,6 +135,7 @@ func NewRouter(d Deps) http.Handler {
 			mux.Handle("GET /conversations/{id}", user(ch.get))
 			mux.Handle("GET /conversations/{id}/messages", user(ch.messages))
 			mux.Handle("POST /conversations/{id}/messages", user(ch.send))
+			mux.Handle("GET /conversations/{id}/partner", user(ch.partner))
 		}
 		if d.Intents != nil {
 			ih := &intentHandler{intents: d.Intents}

@@ -13,6 +13,8 @@ import (
 type ConversationUsecase struct {
 	convs domain.ConversationRepository
 	users domain.UserRepository
+	// profile は、相手に見せてよいプロフィールを組み立てる（取引・交渉の画面と同じもの。NegotiationUsecase.Profile）
+	profile func(ctx context.Context, userID uint64) (domain.PublicProfile, error)
 }
 
 // NewConversationUsecase を作る。
@@ -20,7 +22,18 @@ func NewConversationUsecase(convs domain.ConversationRepository, users domain.Us
 	return &ConversationUsecase{convs: convs, users: users}
 }
 
-var errConvNotFound = domain.NewError(domain.KindNotFound, "not_found", "メッセージが見つかりません")
+// WithProfile は、相手のプロフィール（Partner）の組み立てを足す。
+func (u *ConversationUsecase) WithProfile(profile func(ctx context.Context, userID uint64) (domain.PublicProfile, error)) *ConversationUsecase {
+	u.profile = profile
+	return u
+}
+
+var (
+	errConvNotFound = domain.NewError(domain.KindNotFound, "not_found", "メッセージが見つかりません")
+	errConvClosed   = domain.NewError(domain.KindConflict, "conversation_closed", "この取引は終わったため、メッセージは送れません")
+	// errNoProfile は、組み立て（WithProfile）がないとき
+	errNoProfile = errors.New("conversation usecase: profile is not set")
+)
 
 // ConversationView は会話の一覧の1行。
 type ConversationView struct {
@@ -28,6 +41,8 @@ type ConversationView struct {
 	Role         domain.Side
 	PartnerName  string
 	PartnerID    uint64
+	// PartnerAvatar は、相手のアイコン写真のオブジェクト名（なければ空）
+	PartnerAvatar string
 }
 
 func (u *ConversationUsecase) view(ctx context.Context, user domain.User, c domain.Conversation) (ConversationView, error) {
@@ -39,7 +54,7 @@ func (u *ConversationUsecase) view(ctx context.Context, user domain.User, c doma
 	if err != nil {
 		return ConversationView{}, err
 	}
-	return ConversationView{Conversation: c, Role: role, PartnerName: p.DisplayName, PartnerID: partner}, nil
+	return ConversationView{Conversation: c, Role: role, PartnerName: p.DisplayName, PartnerID: partner, PartnerAvatar: p.AvatarName}, nil
 }
 
 // Get は会話。当事者以外は「見つからない」と同じにする。
@@ -52,6 +67,26 @@ func (u *ConversationUsecase) Get(ctx context.Context, user domain.User, id uint
 		return ConversationView{}, err
 	}
 	return u.view(ctx, user, c)
+}
+
+// Partner は、会話の相手の、見せてよいプロフィール（表示名・ひとこと・アイコン・もらった評価。メールアドレスや本名は入らない）。
+// 当事者以外は「見つからない」と同じにする。
+func (u *ConversationUsecase) Partner(ctx context.Context, user domain.User, id uint64) (domain.PublicProfile, error) {
+	if u.profile == nil {
+		return domain.PublicProfile{}, errNoProfile
+	}
+	c, err := u.convs.Find(ctx, id)
+	if errors.Is(err, domain.ErrNotFound) || (err == nil && c.BuyerID != user.ID && c.SellerID != user.ID) {
+		return domain.PublicProfile{}, errConvNotFound
+	}
+	if err != nil {
+		return domain.PublicProfile{}, err
+	}
+	partner := c.SellerID
+	if c.SellerID == user.ID {
+		partner = c.BuyerID
+	}
+	return u.profile(ctx, partner)
 }
 
 // List は自分の会話。
@@ -93,7 +128,7 @@ func (u *ConversationUsecase) Send(ctx context.Context, user domain.User, id uin
 		return domain.Message{}, err
 	}
 	if !v.Conversation.Open() {
-		return domain.Message{}, domain.NewError(domain.KindConflict, "conversation_closed", "この取引は終わったため、メッセージは送れません")
+		return domain.Message{}, errConvClosed
 	}
 	body = strings.TrimSpace(body)
 	if body == "" || utf8.RuneCountInString(body) > domain.MaxMessageBody {

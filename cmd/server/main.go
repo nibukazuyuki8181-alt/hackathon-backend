@@ -186,7 +186,7 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Public: handler.PublicConfig{FeePercent: domain.FeePercent, ShipDeadlineDays: domain.Days(terms.ShipWithin), AutoCompleteDays: domain.Days(terms.AutoCompleteAfter),
 			ConfirmDeadlineDays: domain.Days(cfg.ApprovalExpiry), MinPrice: domain.MinPrice, MaxPrice: domain.MaxPrice},
 		RequireEmailVerified: cfg.RequireEmailVerified,
-		Conversations:        usecase.NewConversationUsecase(mysql.NewConversationRepository(db), mysql.NewUserRepository(db)),
+		Conversations:        usecase.NewConversationUsecase(mysql.NewConversationRepository(db), mysql.NewUserRepository(db)).WithProfile(negotiator.Profile),
 		Intents:              intentsUC,
 		Tick: handler.TickConfig{
 			Runner: runner, Budget: cfg.TickTimeBudget, UserBudget: cfg.UserRunBudget,
