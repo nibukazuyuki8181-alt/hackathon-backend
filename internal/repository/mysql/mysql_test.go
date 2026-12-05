@@ -1673,7 +1673,7 @@ func TestItemAddImages(t *testing.T) {
 	}
 }
 
-// 金額を相談中の出品にも、写真を足せる: 項目は置きかわるが、判定は消さず、探し直しもしない。
+// 金額を相談中の出品にも、写真を足せる: 項目は置きかわるが、探し直しはしない。交渉に進まなかった組み合わせの判定だけを消す。
 // 進行中の交渉の「確かめられなかった項目」から、確認済みになったものが外れる。まとまったあとは足せない。
 func TestItemAddImages_WhileNegotiating(t *testing.T) {
 	db := testDB(t)
@@ -1702,7 +1702,8 @@ func TestItemAddImages_WhileNegotiating(t *testing.T) {
 	in := newIntent(buyer.ID)
 	// 交渉の相手とは「一致の可能性あり」（型番・大きさ・PSE マークが確かめられなかった）。ほかの人とは、交渉に進まなかった判定がある
 	matchID, _ := m.SaveMatch(ctx, it.ID, in.ID, domain.MatchJudgement{Status: domain.MatchPossible, UnconfirmedKeys: []string{"model", "大きさ", "PSEマーク"}})
-	if _, err := m.SaveMatch(ctx, it.ID, newIntent(third.ID).ID, domain.MatchJudgement{Status: domain.MatchNo, UnconfirmedKeys: []string{}}); err != nil {
+	thirdIntent := newIntent(third.ID)
+	if _, err := m.SaveMatch(ctx, it.ID, thirdIntent.ID, domain.MatchJudgement{Status: domain.MatchNo, UnconfirmedKeys: []string{}}); err != nil {
 		t.Fatal(err)
 	}
 	negID, ok, err := m.StartNegotiation(ctx, domain.Candidate{MatchID: matchID, ItemID: it.ID, IntentID: in.ID}, 4)
@@ -1734,10 +1735,25 @@ func TestItemAddImages_WhileNegotiating(t *testing.T) {
 	if len(d2.Images) != 2 || d2.Status != domain.ItemNegotiating || d2.HasRequest || *d2.Attributes[0].Value != "A1651" || d2.Version != d.Version+1 {
 		t.Errorf("after adding = %+v", d2)
 	}
-	// 交渉はそのまま続く。判定は消さず、探し直しの仕事も積まない
+	// 交渉はそのまま続く。探し直しの仕事は積まない。
+	// 交渉に進まなかった組み合わせの判定（不一致）だけが消え、進行中の交渉の判定は残る
 	n, _ := NewNegotiationRepository(db).Find(ctx, negID)
-	if n.Status != domain.NegRunning || matches() != 2 || jobs() != jobsBefore {
+	if n.Status != domain.NegRunning || matches() != 1 || jobs() != jobsBefore {
 		t.Errorf("negotiation=%s matches=%d jobs %d -> %d", n.Status, matches(), jobsBefore, jobs())
+	}
+	if count(`SELECT COUNT(*) FROM matches WHERE id = ?`, matchID) != 1 || count(`SELECT COUNT(*) FROM matches WHERE item_id = ? AND purchase_intent_id = ?`, it.ID, thirdIntent.ID) != 0 {
+		t.Errorf("only the judgement that did not lead to a negotiation must be forgotten")
+	}
+	// 項目が変わらない写真（attrs が nil）では、判定は消さない
+	if _, err := m.SaveMatch(ctx, it.ID, thirdIntent.ID, domain.MatchJudgement{Status: domain.MatchNo, UnconfirmedKeys: []string{}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.AddImages(ctx, it.ID, seller.ID, []uint64{img("an-n.jpg")}, nil, nil); err != nil || matches() != 2 || jobs() != jobsBefore {
+		t.Errorf("photo without new attributes: %v matches=%d jobs %d -> %d", err, matches(), jobsBefore, jobs())
+	}
+	// もう一度、項目が埋まる写真を足すと消える → 交渉が不成立で募集中に戻ったあと、前に「不一致」だった相手を判定し直せる
+	if err := r.AddImages(ctx, it.ID, seller.ID, []uint64{img("an-o.jpg")}, &filled, []string{"model"}); err != nil || matches() != 1 {
+		t.Errorf("second fill: %v matches=%d", err, matches())
 	}
 	// 購入の確認に出す「確かめられなかった項目」から、確認済みになったもの（キーでも表示名でも）が外れる。自由項目は残る
 	rv := NewReviewRepository(db)
@@ -1755,7 +1771,7 @@ func TestItemAddImages_WhileNegotiating(t *testing.T) {
 	if err := r.AddImages(ctx, it.ID, seller.ID, []uint64{img("an-x.jpg")}, nil, nil); !errors.Is(err, domain.ErrItemNegotiating) {
 		t.Errorf("after the agreement: %v", err)
 	}
-	if d3, _ := r.FindDetail(ctx, it.ID); len(d3.Images) != 2 || d3.NegotiationStatus != domain.NegAgreed {
+	if d3, _ := r.FindDetail(ctx, it.ID); len(d3.Images) != 4 || d3.NegotiationStatus != domain.NegAgreed {
 		t.Errorf("nothing may change after the agreement: %d photos, %s", len(d3.Images), d3.NegotiationStatus)
 	}
 	// 見送りで募集中に戻ったら、また足せる（こんどは探し直す）
@@ -1764,6 +1780,10 @@ func TestItemAddImages_WhileNegotiating(t *testing.T) {
 	}
 	if err := r.AddImages(ctx, it.ID, seller.ID, []uint64{img("an-y.jpg")}, nil, nil); err != nil {
 		t.Errorf("active again: %v", err)
+	}
+	// 募集中に戻ったとき、前に「不一致」とされた相手の判定は残っていない（探し直しで、もう一度判定される）
+	if st, _ := r.FindDetail(ctx, it.ID); st.Status != domain.ItemActive || count(`SELECT COUNT(*) FROM matches WHERE item_id = ? AND purchase_intent_id = ?`, it.ID, thirdIntent.ID) != 0 {
+		t.Errorf("after the negotiation failed: status=%s, the old judgement must be gone", st.Status)
 	}
 }
 
