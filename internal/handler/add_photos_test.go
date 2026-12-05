@@ -206,3 +206,31 @@ func TestAddItemImages_AllowedWhileRunning(t *testing.T) {
 		t.Errorf("running = %d %s", rec.Code, rec.Body)
 	}
 }
+
+// POST /items/analyze は、説明文の下書き（generated_description）を返す。出せない文のときは空文字。
+func TestAnalyzeItem_GeneratedDescription(t *testing.T) {
+	draft := "Anker の充電器です。色は白で、写真では目立つ傷は見当たりません。"
+	cases := []struct {
+		name string
+		raw  domain.RawAnalyzeResult
+		want string
+	}{
+		{"下書きを返す", domain.RawAnalyzeResult{CategoryName: "充電器", Name: "Anker 充電器", Condition: "good", RestrictionCode: "none", RestrictionCertainty: "clear", Description: draft}, draft},
+		{"返品に応じない記載は空", domain.RawAnalyzeResult{CategoryName: "充電器", Name: "Anker 充電器", Condition: "good", RestrictionCode: "none", RestrictionCertainty: "clear", Description: draft + "ノークレーム・ノーリターンで。"}, ""},
+		{"出品できないものは空", domain.RawAnalyzeResult{CategoryName: "充電器", Name: "たばこ", Condition: "good", RestrictionCode: "tobacco", RestrictionCertainty: "clear", Description: draft}, ""},
+	}
+	for _, c := range cases {
+		h, token := photoRouter(&photoAI{raw: c.raw}, domain.ItemActive)
+		rec := do(h, http.MethodPost, "/items/analyze", token, `{"image_ids":["31"],"description":""}`)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("%s: status = %d %s", c.name, rec.Code, rec.Body)
+		}
+		var got map[string]any
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		if v, ok := got["generated_description"].(string); !ok || v != c.want {
+			t.Errorf("%s: generated_description = %#v, want %q", c.name, got["generated_description"], c.want)
+		}
+	}
+}

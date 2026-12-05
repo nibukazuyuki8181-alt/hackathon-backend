@@ -11,7 +11,7 @@ import (
 )
 
 // AnalyzePromptVersion は、読み取りのプロンプトの版。
-const AnalyzePromptVersion = "analyze_item.v3"
+const AnalyzePromptVersion = "analyze_item.v4"
 
 var analyzeTmpl = template.Must(template.ParseFS(prompts.FS, AnalyzePromptVersion+".txt"))
 
@@ -113,8 +113,10 @@ func analyzeSchema(categories []domain.Category) map[string]any {
 			"missing_important_keys": map[string]any{"type": "array", "items": map[string]any{"type": "string", "enum": keys}},
 			"photo_hint":             str,
 			"pse_mark_visible":       map[string]any{"type": "boolean"},
+			// 買う人に向けた説明文の下書き（読み取りと同じ1回の呼び出しで作る）
+			"description": str,
 		},
-		"required": []string{"category", "name", "attributes", "condition", "multiple_items", "restriction_code", "restriction_certainty", "restriction_reason", "missing_important_keys", "photo_hint", "pse_mark_visible"},
+		"required": []string{"category", "name", "attributes", "condition", "multiple_items", "restriction_code", "restriction_certainty", "restriction_reason", "missing_important_keys", "photo_hint", "pse_mark_visible", "description"},
 	}
 }
 
@@ -162,6 +164,7 @@ func (c *Client) AnalyzeItem(ctx context.Context, in domain.AnalyzeInput) (domai
 		MissingKeys          []string `json:"missing_important_keys"`
 		PhotoHint            string   `json:"photo_hint"`
 		PSEMarkVisible       bool     `json:"pse_mark_visible"`
+		Description          string   `json:"description"`
 	}
 	if err := c.generate(ctx, system, parts, analyzeSchema(in.Categories), &out); err != nil {
 		return domain.RawAnalyzeResult{}, err
@@ -170,6 +173,7 @@ func (c *Client) AnalyzeItem(ctx context.Context, in domain.AnalyzeInput) (domai
 		CategoryName: out.Category, Name: out.Name, Condition: out.Condition,
 		MultipleItems: out.MultipleItems, MissingKeys: out.MissingKeys, PhotoHint: out.PhotoHint, PSEMarkVisible: out.PSEMarkVisible,
 		RestrictionCode: out.RestrictionCode, RestrictionCertainty: out.RestrictionCertainty, RestrictionReason: out.RestrictionReason,
+		Description: out.Description,
 	}
 	for _, a := range out.Attributes {
 		raw.Attributes = append(raw.Attributes, domain.RawAttribute{Key: a.Key, Value: a.Value, Status: a.Status, Source: a.Source})

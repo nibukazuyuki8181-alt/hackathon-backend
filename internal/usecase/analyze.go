@@ -103,6 +103,10 @@ func (u *AnalyzeUsecase) Analyze(ctx context.Context, user domain.User, imageIDs
 	hits := domain.CheckText(res.Name, description)
 	res.Restriction = domain.Decide(raw.RestrictionCode, raw.RestrictionCertainty, hits)
 	res.Prohibited = res.Restriction.Blocked()
+	// 説明文の下書き: 出品できないものには出さない。出してよい文か（返品に応じない記載・連絡先・金額がないか）は Go で確かめる
+	if !res.Prohibited {
+		res.GeneratedDescription = domain.NormalizeGeneratedDescription(raw.Description)
+	}
 	// AI の判定は、読み取った写真に残す。出品のとき、サーバー側でもう一度判定するのに使う（画面から送られる値は信用しない）
 	code, certainty := "", ""
 	if _, ok := domain.FindRestriction(domain.RestrictionCode(raw.RestrictionCode)); ok {

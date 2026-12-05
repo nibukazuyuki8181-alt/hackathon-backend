@@ -122,5 +122,7 @@ func (h *itemHandler) analyzeItem(w http.ResponseWriter, r *http.Request) {
 		"restriction":    toRestrictionBody(res.Restriction),
 		"missing_keys":   missing,
 		"photo_hint":     res.PhotoHint,
+		// AI が作った説明文の下書き（作れなかった・出せないときは空文字）
+		"generated_description": res.GeneratedDescription,
 	})
 }

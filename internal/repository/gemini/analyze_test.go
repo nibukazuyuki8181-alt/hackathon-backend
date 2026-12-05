@@ -19,6 +19,31 @@ func TestAnalyzeSystem_ListsCategoriesAndRules(t *testing.T) {
 	}
 }
 
+// 説明文の下書きは、読み取りと同じ1回の呼び出しの出力に足す（決まりはプロンプトに書く）。
+func TestAnalyzeSchemaAndPrompt_Description(t *testing.T) {
+	cats := []domain.Category{{Name: "充電器・モバイルバッテリー", AttributeKeys: []string{"brand"}}}
+	schema := analyzeSchema(cats)
+	if schema["properties"].(map[string]any)["description"] == nil {
+		t.Error("schema has no description")
+	}
+	required := false
+	for _, k := range schema["required"].([]string) {
+		required = required || k == "description"
+	}
+	if !required {
+		t.Error("description is not required")
+	}
+	s, err := analyzeSystem(cats)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"- description:", "80〜200字", "です・ます調", "作らない・断定しない", "必ず入れる", "返品不可", "新品同様", "金額"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("prompt does not contain %q", want)
+		}
+	}
+}
+
 func TestIntentPromptAndSchema(t *testing.T) {
 	cats := []domain.Category{{Name: "充電器・モバイルバッテリー", AttributeKeys: []string{"max_output_w"}}}
 	s, err := intentSystem(cats)

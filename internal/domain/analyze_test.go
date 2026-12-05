@@ -1,6 +1,10 @@
 package domain
 
-import "testing"
+import (
+	"strings"
+	"testing"
+	"unicode/utf8"
+)
 
 var testCategories = []Category{
 	{ID: 1, Name: "充電器・モバイルバッテリー", AttributeKeys: []string{"brand", "model", "max_output_w"}},
@@ -97,5 +101,40 @@ func TestNormalizeAttributes(t *testing.T) {
 	}
 	if a := attr(r, "accessories"); a.Status != StatusUnknown {
 		t.Errorf("accessories = %+v", a)
+	}
+}
+
+// AI が作った説明文の下書きは、出してよい文だけを返す。
+func TestNormalizeGeneratedDescription(t *testing.T) {
+	ok := "Anker のモバイルバッテリーです。色は黒で、写真では目立つ傷は見当たりません。1年ほど使用しました。ケーブルは付きません。"
+	cases := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{"そのまま", ok, ok},
+		{"前後の空白を除く", " \n" + ok + "\n ", ok},
+		{"改行をそろえる", "一段目です。\r\n\r\n\r\n\r\n二段目です。", "一段目です。\n\n二段目です。"},
+		{"空", "  ", ""},
+		{"返品不可", ok + "返品不可でお願いします。", ""},
+		{"ノークレーム（全角・半角の違いを吸収）", ok + "ﾉｰｸﾚｰﾑでお願いします。", ""},
+		{"NCNR", ok + " NC/NR です。", ""},
+		{"出品できない分類の言葉", "手作りクッキーの詰め合わせです。", ""},
+		{"連絡先", ok + "詳しくは 090-1234-5678 まで。", ""},
+		{"アプリの外での支払い", ok + "銀行振込でお願いします。", ""},
+		{"金額（円）", ok + "定価は 3,000円 でした。", ""},
+		{"金額（万円）", ok + "1万円で買いました。", ""},
+		{"金額（¥）", ok + "¥3000 です。", ""},
+		{"数字と単位は金額ではない", "容量は 10000mAh、最大出力は 65W です。", "容量は 10000mAh、最大出力は 65W です。"},
+		{"確かめてから出品する分類の言葉は止めない", "モバイルバッテリーです。充電器は付きません。", "モバイルバッテリーです。充電器は付きません。"},
+	}
+	for _, c := range cases {
+		if got := NormalizeGeneratedDescription(c.in); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+	// 2000文字で切る
+	if got := NormalizeGeneratedDescription(strings.Repeat("あ", 2100)); utf8.RuneCountInString(got) != MaxGeneratedDescriptionLength {
+		t.Errorf("length = %d", utf8.RuneCountInString(got))
 	}
 }

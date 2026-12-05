@@ -66,8 +66,9 @@ type fakeAI struct {
 	judge func(domain.JudgeMatchInput) domain.MatchJudgement
 	// 出品禁止物のルールの、AI の判定（分類と確かさ）
 	restriction, certainty string
-	pse                    bool // 写真に PSE マークが写っている
-	calls                  int  // 写真の読み取りを呼んだ回数
+	pse                    bool   // 写真に PSE マークが写っている
+	calls                  int    // 写真の読み取りを呼んだ回数
+	description            string // AI が作った説明文の下書き
 }
 
 func (f *fakeAI) AnalyzeItem(_ context.Context, in domain.AnalyzeInput) (domain.RawAnalyzeResult, error) {
@@ -75,7 +76,7 @@ func (f *fakeAI) AnalyzeItem(_ context.Context, in domain.AnalyzeInput) (domain.
 	f.calls++
 	return domain.RawAnalyzeResult{PSEMarkVisible: f.pse, CategoryName: "充電器・モバイルバッテリー", Name: "Anker", Condition: "good",
 		Attributes:      []domain.RawAttribute{{Key: "brand", Value: "Anker", Status: "observed", Source: "photo"}},
-		RestrictionCode: f.restriction, RestrictionCertainty: f.certainty}, f.err
+		RestrictionCode: f.restriction, RestrictionCertainty: f.certainty, Description: f.description}, f.err
 }
 
 func (f *fakeAI) ParseIntent(_ context.Context, in domain.ParseIntentInput) (domain.RawIntentConditions, error) {
@@ -218,5 +219,48 @@ func TestUpload_RejectsHugeDimensions(t *testing.T) {
 	// ふつうの写真はそのまま通る
 	if _, err := up.Upload(ctx, domain.User{ID: 1}, domain.ImageMain, pngBytes(3200, 1600)); err != nil {
 		t.Errorf("normal photo: %v", err)
+	}
+}
+
+// 説明文の下書き: 出してよい文だけを返す。出品できないもの・読み取りの失敗では出さない。
+func TestAnalyze_GeneratedDescription(t *testing.T) {
+	draft := "Anker のモバイルバッテリーです。色は黒で、写真では目立つ傷は見当たりません。ケーブルは付きません。"
+	cases := []struct {
+		name        string
+		description string // AI が返した下書き
+		userText    string
+		restriction string
+		certainty   string
+		want        string
+	}{
+		{"そのまま返す", "  " + draft + "\n", "ケーブルなし", "none", "clear", draft},
+		{"返品に応じない記載があれば空", draft + "返品不可です。", "", "none", "clear", ""},
+		{"連絡先があれば空", draft + "LINE の ID を教えてください。", "", "none", "clear", ""},
+		{"金額があれば空", draft + "3000円でどうでしょう。", "", "none", "clear", ""},
+		{"出品できないもの（AI の判定）には出さない", draft, "", "tobacco", "clear", ""},
+		{"出品できないもの（言葉の照合）には出さない", draft, "ノークレームでお願いします", "none", "clear", ""},
+		{"確かめてから出品するものには出す", draft, "", "brand", "clear", draft},
+		{"AI が空を返したら空", "", "", "none", "clear", ""},
+	}
+	for _, c := range cases {
+		imgs, st := &memImages{}, &memStorage{files: map[string][]byte{}}
+		ai := &fakeAI{description: c.description, restriction: c.restriction, certainty: c.certainty}
+		up := NewImageUsecase(imgs, st)
+		an := NewAnalyzeUsecase(imgs, st, memCategories{}, ai)
+		owner := domain.User{ID: 10}
+		img, err := up.Upload(context.Background(), owner, domain.ImageMain, pngBytes(40, 40))
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := an.Analyze(context.Background(), owner, []uint64{img.ID}, c.userText)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if res.GeneratedDescription != c.want {
+			t.Errorf("%s: description = %q, want %q (restriction %+v)", c.name, res.GeneratedDescription, c.want, res.Restriction)
+		}
+		if ai.calls != 1 {
+			t.Errorf("%s: gemini was called %d times, want 1", c.name, ai.calls)
+		}
 	}
 }
