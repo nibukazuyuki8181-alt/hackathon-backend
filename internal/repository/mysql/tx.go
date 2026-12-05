@@ -61,18 +61,6 @@ func notify(ctx context.Context, tx *sql.Tx, userID uint64, typ string, refID ui
 	return enqueueJob(ctx, tx, "send_email", uint64(id))
 }
 
-// notifyBoth は、交渉の両方の当事者にお知らせを作る。
-func notifyBoth(ctx context.Context, tx *sql.Tx, negID uint64, typ string) error {
-	var buyer, seller uint64
-	if err := tx.QueryRowContext(ctx, `SELECT buyer_id, seller_id FROM negotiations WHERE id = ?`, negID).Scan(&buyer, &seller); err != nil {
-		return fmt.Errorf("notify both: %w", err)
-	}
-	if err := notify(ctx, tx, buyer, typ, negID); err != nil {
-		return err
-	}
-	return notify(ctx, tx, seller, typ, negID)
-}
-
 // openConversation は、金額がまとまった交渉の会話を作る（すでにあれば何もしない）。
 func openConversation(ctx context.Context, tx *sql.Tx, negID uint64) error {
 	if _, err := tx.ExecContext(ctx, `INSERT INTO conversations (negotiation_id, buyer_id, seller_id)
@@ -83,15 +71,10 @@ func openConversation(ctx context.Context, tx *sql.Tx, negID uint64) error {
 	return nil
 }
 
-// reopenItem は、出品が from の状態（negotiating / sold）なら募集中に戻し、別の相手を探し直す job を積む。
-// 状態が違う（削除された・ほかで売れた など）なら何もしない。
-func reopenItem(ctx context.Context, tx *sql.Tx, itemID uint64, from domain.ItemStatus) error {
-	q := `UPDATE items SET status = 'active', version = version + 1 WHERE id = ? AND status = ?`
-	if from == domain.ItemSold {
-		// 売れたときに止めた打診の受け付けも戻す
-		q = `UPDATE items SET status = 'active', accept_offers = TRUE, version = version + 1 WHERE id = ? AND status = ?`
-	}
-	res, err := tx.ExecContext(ctx, q, itemID, string(from))
+// reopenItem は、売れた出品（取引が取り消された）を募集中に戻し、止めた打診の受け付けも戻して、相手を探し直す job を積む。
+// 状態が違う（削除された など）なら何もしない。
+func reopenItem(ctx context.Context, tx *sql.Tx, itemID uint64) error {
+	res, err := tx.ExecContext(ctx, `UPDATE items SET status = 'active', accept_offers = TRUE, version = version + 1 WHERE id = ? AND status = 'sold'`, itemID)
 	if err != nil {
 		return fmt.Errorf("reopen item: %w", err)
 	}
@@ -101,9 +84,9 @@ func reopenItem(ctx context.Context, tx *sql.Tx, itemID uint64, from domain.Item
 	return enqueueJob(ctx, tx, string(domain.JobMatchItem), itemID)
 }
 
-// reopenIntent は、探しものが from の状態（negotiating / fulfilled）なら募集中に戻し、別の相手を探し直す job を積む。
-func reopenIntent(ctx context.Context, tx *sql.Tx, intentID uint64, from domain.IntentStatus) error {
-	res, err := tx.ExecContext(ctx, `UPDATE purchase_intents SET status = 'active' WHERE id = ? AND status = ?`, intentID, string(from))
+// reopenIntent は、見つかった探しもの（取引が取り消された）を募集中に戻し、相手を探し直す job を積む。
+func reopenIntent(ctx context.Context, tx *sql.Tx, intentID uint64) error {
+	res, err := tx.ExecContext(ctx, `UPDATE purchase_intents SET status = 'active' WHERE id = ? AND status = 'fulfilled'`, intentID)
 	if err != nil {
 		return fmt.Errorf("reopen intent: %w", err)
 	}
@@ -113,9 +96,33 @@ func reopenIntent(ctx context.Context, tx *sql.Tx, intentID uint64, from domain.
 	return enqueueJob(ctx, tx, string(domain.JobMatchIntent), intentID)
 }
 
-// release は、終わった交渉の組み合わせを閉じ、出品と探しものを募集中に戻して、それぞれ別の相手を探し直す job を積む。
-// 相手を募集中に戻す処理はここにまとめる（不成立・見送り・期限切れ・出品や探しものの削除）。
-// すでに削除された側は戻さない（job も積まない）。
+// rematchItem は、出品が募集中（打診を受け付けている）なら、空いた枠で次の相手を探す job を積む。
+func rematchItem(ctx context.Context, tx *sql.Tx, itemID uint64) error {
+	var ok bool
+	if err := tx.QueryRowContext(ctx, `SELECT status = 'active' AND accept_offers = TRUE FROM items WHERE id = ?`, itemID).Scan(&ok); err != nil {
+		return fmt.Errorf("rematch item: %w", err)
+	}
+	if !ok {
+		return nil
+	}
+	return enqueueJob(ctx, tx, string(domain.JobMatchItem), itemID)
+}
+
+// rematchIntent は、探しものが募集中なら、空いた枠で次の候補を探す job を積む。
+func rematchIntent(ctx context.Context, tx *sql.Tx, intentID uint64) error {
+	var ok bool
+	if err := tx.QueryRowContext(ctx, `SELECT status = 'active' FROM purchase_intents WHERE id = ?`, intentID).Scan(&ok); err != nil {
+		return fmt.Errorf("rematch intent: %w", err)
+	}
+	if !ok {
+		return nil
+	}
+	return enqueueJob(ctx, tx, string(domain.JobMatchIntent), intentID)
+}
+
+// release は、終わった交渉の組み合わせを閉じ（もうマッチングしない）、空いた枠で、出品と探しものがそれぞれ次の相手を探す job を積む。
+// 不成立・見送り・期限切れで使う。出品・探しものの状態は変えない（交渉は複数の相手と同時に進めるので、状態では排他しない）。
+// 削除された・止めている側には job を積まない。
 func release(ctx context.Context, tx *sql.Tx, negID uint64) error {
 	var itemID, intentID uint64
 	if err := tx.QueryRowContext(ctx, `SELECT n.item_id, m.purchase_intent_id FROM negotiations n JOIN matches m ON m.id = n.match_id WHERE n.id = ?`, negID).Scan(&itemID, &intentID); err != nil {
@@ -124,49 +131,121 @@ func release(ctx context.Context, tx *sql.Tx, negID uint64) error {
 	if _, err := tx.ExecContext(ctx, `UPDATE matches m JOIN negotiations n ON n.match_id = m.id SET m.status = 'closed' WHERE n.id = ?`, negID); err != nil {
 		return err
 	}
-	if err := reopenItem(ctx, tx, itemID, domain.ItemNegotiating); err != nil {
+	if err := rematchItem(ctx, tx, itemID); err != nil {
 		return err
 	}
-	return reopenIntent(ctx, tx, intentID, domain.IntentNegotiating)
+	return rematchIntent(ctx, tx, intentID)
 }
 
-// cancelOpenNegotiations は、出品か探しものが削除されたとき、進行中（running / agreed）の交渉を取り消して、
-// 置き去りになる相手に知らせ、相手を募集中に戻して探し直させる。
-// where は交渉を選ぶ条件（n と m を使える）、partnerCol は知らせる相手（n.buyer_id か n.seller_id）。
-func cancelOpenNegotiations(ctx context.Context, tx *sql.Tx, where string, id uint64, partnerCol string) error {
-	rows, err := tx.QueryContext(ctx, `SELECT n.id, `+partnerCol+` FROM negotiations n JOIN matches m ON m.id = n.match_id
-		WHERE `+where+` AND n.status IN ('running','agreed') FOR UPDATE`, id)
-	if err != nil {
-		return fmt.Errorf("open negotiations: %w", err)
+// notifySellerEnded は、交渉が終わったことを出品者に知らせる。その出品に、ほかの進行中の交渉が残っているなら知らせない
+// （1つの出品が複数の購入希望者と同時に交渉するので、1人ずつの結果は知らせない。出品者に見せるのは人数だけ）。
+// 交渉の状態を変えたあとに呼ぶ。
+func notifySellerEnded(ctx context.Context, tx *sql.Tx, negID uint64, typ domain.NotificationType) error {
+	var seller uint64
+	var others int
+	if err := tx.QueryRowContext(ctx, `SELECT n.seller_id,
+		(SELECT COUNT(*) FROM negotiations o WHERE o.item_id = n.item_id AND o.id <> n.id AND o.status IN ('running','agreed'))
+		FROM negotiations n WHERE n.id = ?`, negID).Scan(&seller, &others); err != nil {
+		return fmt.Errorf("notify seller: %w", err)
 	}
-	type open struct{ negID, partner uint64 }
+	if others > 0 {
+		return nil
+	}
+	return notify(ctx, tx, seller, string(typ), negID)
+}
+
+// notifyEnded は、交渉が終わったことを両方に知らせる（購入者には必ず。出品者には notifySellerEnded の決まりで）。
+func notifyEnded(ctx context.Context, tx *sql.Tx, negID uint64, typ domain.NotificationType) error {
+	var buyer uint64
+	if err := tx.QueryRowContext(ctx, `SELECT buyer_id FROM negotiations WHERE id = ?`, negID).Scan(&buyer); err != nil {
+		return fmt.Errorf("notify ended: %w", err)
+	}
+	if err := notify(ctx, tx, buyer, string(typ), negID); err != nil {
+		return err
+	}
+	return notifySellerEnded(ctx, tx, negID, typ)
+}
+
+// endOptions は、進行中の交渉をまとめて取り消すときの決まり。
+type endOptions struct {
+	// keepPair が true なら、組み合わせを閉じない（条件を変えた・止めたとき）。あとで判定し直して、同じ相手ともう一度交渉できる。
+	// false なら閉じる（削除・売り切れ・ほかの商品を買った）。もうマッチングしない。
+	keepPair bool
+	// buyerNotice は、購入者に出すお知らせ（空なら出さない）。agreedOnly なら、金額がまとまっていた購入者にだけ出す。
+	buyerNotice domain.NotificationType
+	agreedOnly  bool
+	// sellerNotice は、出品者に出すお知らせ（空なら出さない。ほかの進行中の交渉が残っている出品には出さない）。
+	sellerNotice domain.NotificationType
+	// rematchItems / rematchIntents は、空いた枠で、相手側の出品・探しものに次の相手を探させるか。
+	rematchItems, rematchIntents bool
+}
+
+// endNegotiations は、where に合う進行中（running / agreed）の交渉をすべて取り消す（cancelled）。
+// where は交渉を選ぶ条件（n＝negotiations と m＝matches を使える）。交渉の行は ID の順にロックする
+// （行のロックは、いつも 出品 → 探しもの → 交渉 の順に取る）。取り消した数を返す。
+func endNegotiations(ctx context.Context, tx *sql.Tx, where string, args []any, o endOptions) (int, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT n.id, n.status, n.item_id, m.purchase_intent_id, n.buyer_id FROM negotiations n JOIN matches m ON m.id = n.match_id
+		WHERE `+where+` AND n.status IN ('running','agreed') ORDER BY n.id FOR UPDATE OF n`, args...)
+	if err != nil {
+		return 0, fmt.Errorf("open negotiations: %w", err)
+	}
+	type open struct {
+		negID, itemID, intentID, buyer uint64
+		status                         string
+	}
 	var list []open
 	for rows.Next() {
-		var o open
-		if err := rows.Scan(&o.negID, &o.partner); err != nil {
+		var x open
+		if err := rows.Scan(&x.negID, &x.status, &x.itemID, &x.intentID, &x.buyer); err != nil {
 			rows.Close()
-			return err
+			return 0, err
 		}
-		list = append(list, o)
+		list = append(list, x)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		return err
+		return 0, err
 	}
-	for _, o := range list {
+	// 先に全部の状態を変える（出品者に知らせるかどうかを、残りの進行中の交渉の数で決めるため）
+	for _, x := range list {
 		if _, err := tx.ExecContext(ctx, `UPDATE negotiations SET status = 'cancelled', next_turn = NULL, expires_at = NULL,
-			last_activity_at = UTC_TIMESTAMP(3) WHERE id = ?`, o.negID); err != nil {
-			return fmt.Errorf("cancel negotiation: %w", err)
+			last_activity_at = UTC_TIMESTAMP(3) WHERE id = ?`, x.negID); err != nil {
+			return 0, fmt.Errorf("cancel negotiation: %w", err)
 		}
-		// 相手には「まとまりませんでした。引き続き相手を探しています」と知らせる（削除した理由は知らせない）
-		if err := notify(ctx, tx, o.partner, string(domain.NotifyFailed), o.negID); err != nil {
-			return err
-		}
-		if err := release(ctx, tx, o.negID); err != nil {
-			return err
+		if !o.keepPair {
+			if _, err := tx.ExecContext(ctx, `UPDATE matches m JOIN negotiations n ON n.match_id = m.id SET m.status = 'closed' WHERE n.id = ?`, x.negID); err != nil {
+				return 0, fmt.Errorf("close match: %w", err)
+			}
 		}
 	}
-	return nil
+	items, intents, sellers := map[uint64]bool{}, map[uint64]bool{}, map[uint64]bool{}
+	for _, x := range list {
+		if o.buyerNotice != "" && (!o.agreedOnly || x.status == string(domain.NegAgreed)) {
+			if err := notify(ctx, tx, x.buyer, string(o.buyerNotice), x.negID); err != nil {
+				return 0, err
+			}
+		}
+		// 出品者には、出品ごとに1回だけ（その出品の進行中の交渉がすべてなくなったときだけ）
+		if o.sellerNotice != "" && !sellers[x.itemID] {
+			sellers[x.itemID] = true
+			if err := notifySellerEnded(ctx, tx, x.negID, o.sellerNotice); err != nil {
+				return 0, err
+			}
+		}
+		if o.rematchItems && !items[x.itemID] {
+			items[x.itemID] = true
+			if err := rematchItem(ctx, tx, x.itemID); err != nil {
+				return 0, err
+			}
+		}
+		if o.rematchIntents && !intents[x.intentID] {
+			intents[x.intentID] = true
+			if err := rematchIntent(ctx, tx, x.intentID); err != nil {
+				return 0, err
+			}
+		}
+	}
+	return len(list), nil
 }
 
 // forgetJudgements は、交渉に進まなかった組み合わせの判定を消す。
@@ -175,6 +254,12 @@ func forgetJudgements(ctx context.Context, tx *sql.Tx, col string, id uint64) er
 	if _, err := tx.ExecContext(ctx, `DELETE m FROM matches m WHERE m.`+col+` = ?
 		AND NOT EXISTS (SELECT 1 FROM negotiations n WHERE n.match_id = m.id)`, id); err != nil {
 		return fmt.Errorf("forget judgements: %w", err)
+	}
+	// 条件を変えた・止めたために取り消してあった組み合わせ（交渉の記録があるので消せない）が、そのあとの判定し直しで
+	// 「不一致」「金額が重ならない」になっていたら、もう一度判定し直せるように戻す（判定は StoredJudgement では使い直されない）
+	if _, err := tx.ExecContext(ctx, `UPDATE matches m SET m.status = 'possible' WHERE m.`+col+` = ? AND m.status IN ('no_match','no_overlap')
+		AND EXISTS (SELECT 1 FROM negotiations n WHERE n.match_id = m.id AND n.status = 'cancelled')`, id); err != nil {
+		return fmt.Errorf("reset suspended judgements: %w", err)
 	}
 	return nil
 }

@@ -9,7 +9,7 @@ import (
 func TestPurchaseCheck(t *testing.T) {
 	p := func(v uint32) *uint32 { return &v }
 	ok := PurchaseCheck{Status: NegAgreed, AgreedPrice: p(18000), ExpectedPrice: 18000, RequireProfile: true,
-		HasAddress: true, HasPayment: true, ItemStatus: ItemNegotiating, MinPrice: p(15000)}
+		HasAddress: true, HasPayment: true, ItemStatus: ItemActive, MinPrice: p(15000)}
 	cases := []struct {
 		name string
 		mod  func(*PurchaseCheck)

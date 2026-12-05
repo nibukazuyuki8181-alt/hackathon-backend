@@ -143,7 +143,7 @@ func NewRouter(d Deps) http.Handler {
 			}
 		}
 		if d.Intents != nil {
-			ih := &intentHandler{intents: d.Intents}
+			ih := &intentHandler{intents: d.Intents, storage: d.Storage}
 			mux.Handle("POST /intents/parse", user(ih.parse))
 			mux.Handle("POST /intents", user(ih.create))
 			mux.Handle("GET /me/intents", user(ih.list))

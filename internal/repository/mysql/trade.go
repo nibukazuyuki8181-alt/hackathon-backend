@@ -187,10 +187,10 @@ func cancelOrder(ctx context.Context, tx *sql.Tx, orderID, itemID, negID uint64)
 		return err
 	}
 	// 戻したものにだけ、探し直しの job を積む
-	if err := reopenItem(ctx, tx, itemID, domain.ItemSold); err != nil {
+	if err := reopenItem(ctx, tx, itemID); err != nil {
 		return err
 	}
-	return reopenIntent(ctx, tx, intentID, domain.IntentFulfilled)
+	return reopenIntent(ctx, tx, intentID)
 }
 
 // RequestCancel は、取引の取り消しを申請する。

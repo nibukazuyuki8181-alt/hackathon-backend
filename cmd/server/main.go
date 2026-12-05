@@ -118,7 +118,8 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 	imageRepo := mysql.NewItemImageRepository(db)
 	jobRepo := mysql.NewJobRepository(db)
 	matcher := usecase.NewMatchUsecase(mysql.NewMatchRepository(db), mysql.NewItemRepository(db), mysql.NewIntentRepository(db),
-		mysql.NewCategoryRepository(db), jobRepo, ai, cfg.MatchCandidateLimit, cfg.MaxConcurrentNegotiations, cfg.NegotiationMaxRounds)
+		mysql.NewCategoryRepository(db), jobRepo, ai, cfg.MatchCandidateLimit, cfg.MaxConcurrentNegotiations, cfg.NegotiationMaxRounds).
+		WithLimits(domain.MatchLimits{PerIntent: cfg.IntentMaxParallel, PerItem: cfg.ItemMaxParallel})
 	runner := worker.NewRunner(jobRepo, cfg.JobMaxAttempts).WithJobTimeout(cfg.JobTimeout)
 	runner.Handle(domain.JobMatchItem, matcher.MatchItem)
 	var researcher domain.ItemResearcher

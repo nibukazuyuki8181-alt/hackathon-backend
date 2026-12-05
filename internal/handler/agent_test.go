@@ -119,7 +119,7 @@ func TestAgent_ResponseShape(t *testing.T) {
 		"price": 18000.0, "negotiation_id": 5.0, "order_id": nil, "item_id": nil, "intent_id": 9.0, "conversation_id": 3.0, "deadline": "2026-12-07T00:40:00Z"})
 	// 探しもの側の「相談中」には、相手の商品の写真を出さない
 	same("negotiating", got["negotiating"][0], map[string]any{"side": "buy", "title": "スニーカー", "image_url": nil, "round": 1.0, "max_rounds": 4.0, "agreed": false,
-		"negotiation_id": 6.0, "item_id": nil, "intent_id": 10.0})
+		"negotiating_count": 1.0, "matched_count": 0.0, "negotiation_id": 6.0, "item_id": nil, "intent_id": 10.0})
 	same("searching", got["searching"][0], map[string]any{"side": "sell", "title": "Anker の充電器", "image_url": "https://img.example/items/1/c.jpg",
 		"item_id": 22.0, "intent_id": nil, "has_request": false, "paused": false})
 	// 自分の非公開の金額は入れない

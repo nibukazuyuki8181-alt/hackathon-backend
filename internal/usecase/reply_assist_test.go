@@ -93,6 +93,19 @@ func TestReplySuggest(t *testing.T) {
 					t.Errorf("input = %+v", in)
 				}
 			}},
+		{name: "購入の前は、購入者にはまとまった金額を渡す", user: buyer, id: 3, conv: agreed, raw: []string{"Thank you."}, want: []string{"Thank you."}, wantCalls: 1,
+			check: func(t *testing.T, in domain.ReplyInput) {
+				if in.Price == nil || *in.Price != 5700 {
+					t.Errorf("the buyer's own agreed price should be given: %+v", in)
+				}
+			}},
+		{name: "購入の前は、出品者にはまとまった金額を渡さない（売れるまで、出品者は金額を知らない）", user: seller, id: 3, conv: agreed,
+			raw: []string{"ご質問があればどうぞ。"}, want: []string{"ご質問があればどうぞ。"}, wantCalls: 1,
+			check: func(t *testing.T, in domain.ReplyInput) {
+				if in.Role != domain.SideSeller || in.Stage != domain.ReplyBeforePurchase || in.Price != nil {
+					t.Errorf("the seller must not be given the agreed price before the purchase: %+v", in)
+				}
+			}},
 		{name: "取り消しの申請中は、だれが申請したかを渡す（発送の期限は渡さない）", user: seller, id: 3, conv: cancelling, msgs: asked, raw: []string{"承知しました。", "確認します。"},
 			want: []string{"承知しました。", "確認します。"}, wantCalls: 1,
 			check: func(t *testing.T, in domain.ReplyInput) {

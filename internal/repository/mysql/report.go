@@ -58,7 +58,7 @@ func (r *ReportRepository) Create(ctx context.Context, rep domain.Report, blockU
 		// 2人の間で進行中（相談中・購入者の承認待ち）の交渉は、不成立にして双方を募集中に戻す。
 		// お知らせは「まとまりませんでした」と同じ。避けられたことは相手に伝えない
 		rows, err := tx.QueryContext(ctx, `SELECT id FROM negotiations
-			WHERE ((buyer_id = ? AND seller_id = ?) OR (buyer_id = ? AND seller_id = ?)) AND status IN ('running','agreed') FOR UPDATE`,
+			WHERE ((buyer_id = ? AND seller_id = ?) OR (buyer_id = ? AND seller_id = ?)) AND status IN ('running','agreed') ORDER BY id FOR UPDATE`,
 			rep.ReporterID, blockUserID, blockUserID, rep.ReporterID)
 		if err != nil {
 			return fmt.Errorf("open negotiations with blocked user: %w", err)
@@ -81,7 +81,7 @@ func (r *ReportRepository) Create(ctx context.Context, rep domain.Report, blockU
 				last_activity_at = UTC_TIMESTAMP(3) WHERE id = ?`, negID); err != nil {
 				return fmt.Errorf("fail negotiation: %w", err)
 			}
-			if err := notifyBoth(ctx, tx, negID, string(domain.NotifyFailed)); err != nil {
+			if err := notifyEnded(ctx, tx, negID, domain.NotifyFailed); err != nil {
 				return err
 			}
 			if err := release(ctx, tx, negID); err != nil {

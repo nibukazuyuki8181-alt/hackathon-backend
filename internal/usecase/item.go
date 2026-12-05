@@ -262,7 +262,38 @@ type UpdateItemInput struct {
 	RestrictionConfirmed bool
 }
 
-// Update は出品を変える。交渉中は、売却の打診の停止・再開だけできる。
+// sameAttributes は、項目の並びが同じ中身か（変わっていない項目の送り直しを、変更に数えないため）。
+func sameAttributes(a, b []domain.Attribute) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	str := func(p *string) string {
+		if p == nil {
+			return "\x00"
+		}
+		return *p
+	}
+	for i := range a {
+		src := func(x domain.Attribute) string {
+			if x.Source == nil {
+				return ""
+			}
+			return string(*x.Source)
+		}
+		if a[i].Key != b[i].Key || str(a[i].Value) != str(b[i].Value) || a[i].Status != b[i].Status || src(a[i]) != src(b[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+// Update は出品を変える。金額を相談中でも変えられる（12/5: 「交渉中は変えられない」をやめた）。
+// 進行中の交渉は、変更に合わせて取り消す（domain.ItemRepository.Update）:
+//   - 商品名・状態・説明・項目を変えた／売却の打診を止めた → すべて取り消して、判定からやり直す（同じ相手とも、もう一度交渉できる）
+//   - 「これ以上なら売る」を上げた → まとまっていた金額が届かないものだけ取り消す。下げたときは何も取り消さない
+//   - 交渉の進め方・配送 → 何も取り消さない（次の1手から効く）
+//
+// いまと同じ値の送り直しは、変更に数えない（画面が全部の項目を送っても、交渉を取り消さない）。
 func (u *ItemUsecase) Update(ctx context.Context, user domain.User, id uint64, in UpdateItemInput) (domain.ItemDetail, error) {
 	d, err := u.Get(ctx, user, id)
 	if err != nil {
@@ -349,14 +380,27 @@ func (u *ItemUsecase) Update(ctx context.Context, user domain.User, id uint64, i
 		}
 	}
 
-	switch d.Status {
-	case domain.ItemActive:
-	case domain.ItemNegotiating:
-		if !ch.OnlyAcceptOffers() {
-			return domain.ItemDetail{}, domain.NewError(domain.KindConflict, "negotiating", "交渉中は変更できません。交渉が終わってから変更してください")
-		}
-	default:
+	if d.Status != domain.ItemActive {
 		return domain.ItemDetail{}, domain.NewError(domain.KindConflict, "already_sold", "売れた商品は変更できません")
+	}
+	// いまと同じ値は、変更に数えない
+	if ch.Name != nil && *ch.Name == d.Name {
+		ch.Name = nil
+	}
+	if ch.Condition != nil && *ch.Condition == d.Condition {
+		ch.Condition = nil
+	}
+	if ch.Description != nil && *ch.Description == d.Description {
+		ch.Description = nil
+	}
+	if ch.Attributes != nil && sameAttributes(*ch.Attributes, d.Attributes) {
+		ch.Attributes = nil
+	}
+	if ch.MinPrice != nil && d.MinPrice != nil && *ch.MinPrice == *d.MinPrice {
+		ch.MinPrice = nil
+	}
+	if ch.AcceptOffers != nil && *ch.AcceptOffers == d.AcceptOffers {
+		ch.AcceptOffers = nil
 	}
 
 	rematch := d.Status == domain.ItemActive && ch.AffectsMatching()
@@ -377,7 +421,7 @@ func hasAttribute(attrs []domain.Attribute, key string) bool {
 	return false
 }
 
-// Delete は出品を削除する。交渉中なら交渉を取り消す。売れた商品は削除できない。
+// Delete は出品を削除する。進行中の交渉は、すべて取り消す。売れた商品は削除できない。
 func (u *ItemUsecase) Delete(ctx context.Context, user domain.User, id uint64) error {
 	d, err := u.Get(ctx, user, id)
 	if err != nil {

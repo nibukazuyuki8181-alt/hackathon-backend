@@ -118,15 +118,20 @@ type AgentTurn struct {
 	Deadline *time.Time
 }
 
-// AgentNegotiating は「金額を相談中」の1行。
+// AgentNegotiating は「金額を相談中」の1行。1つの出品・1つの探しものにつき1行（交渉が何件あっても）。
+//   - 出品側: 進行中の交渉が1件でもあれば出す。見せるのは人数だけ（NegotiatingCount＝相談中の人数、MatchedCount＝金額がまとまっている人数）。
+//     それぞれの金額と、交渉の ID は入れない（出品者は、売れるまで金額を見られない）
+//   - 探しもの側: 相談中の候補が1件でもあれば出す。金額がまとまった候補は「やること」（purchase）に1件ずつ出る
 type AgentNegotiating struct {
-	Side      AgentSide
-	Title     string
-	Image     string
-	Round     int
-	MaxRounds int
-	Agreed    bool // 金額がまとまり、購入者の手続きを待っている（出品側にだけ出る）
-	Ref       AgentRef
+	Side             AgentSide
+	Title            string
+	Image            string
+	Round            int // いちばん進んでいる相談中の交渉の往復数
+	MaxRounds        int
+	Agreed           bool // 出品側だけ: 金額がまとまって、購入を待っている人がいる
+	NegotiatingCount int  // 金額を相談中の件数（出品側は人数）
+	MatchedCount     int  // 金額がまとまっている件数（出品側は人数）
+	Ref              AgentRef
 }
 
 // TradingState は「取引中」の行の状態。
@@ -201,6 +206,7 @@ var noticeTypes = map[NotificationType]struct {
 	NotifyFailed:      {"negotiation_failed", NoticeRefNegotiation},
 	NotifyDeclined:    {"negotiation_failed", NoticeRefNegotiation},
 	NotifyExpired:     {"expired", NoticeRefNegotiation},
+	NotifySoldOut:     {"sold_out", NoticeRefNegotiation},
 	NotifyCancelAsked: {"cancel_requested", NoticeRefOrder},
 	NotifyCancelled:   {"cancelled", NoticeRefOrder},
 }
@@ -249,6 +255,37 @@ func BuildAgentView(userID uint64, deals []Deal, items []ItemSummary, intents []
 		v.Notices = append(v.Notices, AgentNotice{ID: n.Notification.ID, Type: nt.name, Title: n.Deal.title(side), Ref: ref, CreatedAt: n.Notification.CreatedAt})
 	}
 
+	// 進行中の交渉は、出品ごと・探しものごとに1行にまとめる（並びは、最初に出てきた順＝動きの新しい順）。
+	// busy は、進行中の交渉がある出品・探しもの（「相手を探している」には出さない）
+	groups, busy := map[groupKey]*AgentNegotiating{}, map[groupKey]bool{}
+	var order []groupKey
+	group := func(side AgentSide, d Deal, image string) {
+		k := groupKey{side, d.ItemID}
+		ref := AgentRef{ItemID: d.ItemID}
+		if side == AgentBuy {
+			k, ref = groupKey{side, d.IntentID}, AgentRef{IntentID: d.IntentID}
+		}
+		busy[k] = true
+		g := groups[k]
+		if g == nil {
+			g = &AgentNegotiating{Side: side, Title: d.title(side), Image: image, Ref: ref}
+			groups[k] = g
+			order = append(order, k)
+		}
+		if d.Status == NegAgreed {
+			g.MatchedCount++
+			g.Agreed = side == AgentSell
+			return
+		}
+		g.NegotiatingCount++
+		if g.NegotiatingCount == 1 || d.Round > g.Round {
+			g.Round, g.MaxRounds = d.Round, d.MaxRounds
+		}
+		if side == AgentBuy && g.Ref.NegotiationID == 0 {
+			g.Ref.NegotiationID = d.NegotiationID // 探しもの側は、いちばん新しい相談中の交渉を開ける
+		}
+	}
+
 	// やること: 購入手続き → 取り消しの申請への回答 → 発送 → 受け取り → 金額が空欄の出品
 	var purchase, respond, ship, receive []AgentTurn
 	for _, d := range deals {
@@ -292,16 +329,22 @@ func BuildAgentView(userID uint64, deals []Deal, items []ItemSummary, intents []
 		case d.Status == NegAgreed && side == AgentBuy:
 			purchase = append(purchase, AgentTurn{Kind: TurnPurchase, Side: side, Title: d.title(side), Image: d.ItemImage,
 				Price: d.AgreedPrice, Ref: d.ref(side), Deadline: d.ExpiresAt})
+			group(side, d, own)
 		case d.Status == NegRunning, d.Status == NegAgreed:
-			// まとまったあとの出品側は、購入者の手続きを待つだけ（することはない）。相談中と同じ並びに出す
-			v.Negotiating = append(v.Negotiating, AgentNegotiating{Side: side, Title: d.title(side), Image: own,
-				Round: d.Round, MaxRounds: d.MaxRounds, Agreed: d.Status == NegAgreed, Ref: d.ref(side)})
+			group(side, d, own)
 		}
 	}
 	v.YourTurn = append(append(append(append(v.YourTurn, purchase...), respond...), ship...), receive...)
+	for _, k := range order {
+		g := groups[k]
+		if g.Side == AgentBuy && g.NegotiatingCount == 0 {
+			continue // 探しもの側で、相談中の候補がない（金額がまとまった候補だけ）なら、「やること」の購入手続きで足りる
+		}
+		v.Negotiating = append(v.Negotiating, *g)
+	}
 
 	for _, it := range items {
-		if it.Status != ItemActive {
+		if it.Status != ItemActive || busy[groupKey{AgentSell, it.ID}] {
 			continue
 		}
 		img := ""
@@ -317,13 +360,19 @@ func BuildAgentView(userID uint64, deals []Deal, items []ItemSummary, intents []
 			HasRequest: it.HasRequest})
 	}
 	for _, in := range intents {
-		if in.Status != IntentActive && in.Status != IntentPaused {
+		if (in.Status != IntentActive && in.Status != IntentPaused) || busy[groupKey{AgentBuy, in.ID}] {
 			continue
 		}
 		v.Searching = append(v.Searching, AgentSearching{Side: AgentBuy, Title: IntentTitle(in.Conditions.Summary, in.OriginalText),
 			Ref: AgentRef{IntentID: in.ID}, Paused: in.Status == IntentPaused})
 	}
 	return v
+}
+
+// groupKey は、「金額を相談中」の行をまとめる単位（出品側は出品、探しもの側は探しもの）。
+type groupKey struct {
+	side AgentSide
+	id   uint64
 }
 
 // WithRateTurns は、「やること」に評価（rate）を足す。

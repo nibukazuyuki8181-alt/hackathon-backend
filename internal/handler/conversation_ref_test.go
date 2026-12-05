@@ -41,9 +41,9 @@ func TestDetail_ConversationID(t *testing.T) {
 		u, _ := users.Create(context.Background(), domain.User{FirebaseUID: "v1", Email: "v1@example.com", DisplayName: "v"})
 		min := uint32(3000)
 		items := &photoItems{item: domain.ItemDetail{Item: domain.Item{ID: 21, OwnerID: u.ID, CategoryID: 106, Name: "充電器 65W", Condition: domain.ConditionGood,
-			MinPrice: &min, NegotiationStyle: domain.StyleBalanced, Status: domain.ItemNegotiating}, ConversationID: c.conv}}
+			MinPrice: &min, NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, MatchedCount: 1}, ConversationID: c.conv}}
 		intents := &refIntents{intent: domain.Intent{ID: 31, UserID: u.ID, OriginalText: "充電器がほしい", MaxPrice: 5000,
-			NegotiationStyle: domain.StyleBalanced, Status: domain.IntentNegotiating, ConversationID: c.conv}}
+			NegotiationStyle: domain.StyleBalanced, Status: domain.IntentActive, ConversationID: c.conv}}
 		h := NewRouter(Deps{Auth: fakeVerifier{}, Users: usecase.NewUserUsecase(users, nil), Storage: fakeStorage{}, RequireEmailVerified: true,
 			Items:   usecase.NewItemUsecase(items, photoImages{}, photoCategories{}, 0, time.Now),
 			Intents: usecase.NewIntentUsecase(intents, photoCategories{}, nil, 0, time.Now)})

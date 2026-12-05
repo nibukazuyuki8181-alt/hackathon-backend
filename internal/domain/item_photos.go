@@ -75,7 +75,7 @@ func MergePhotoAttributes(current, read []Attribute, pseVisible bool) (merged []
 
 // 写真を足せないときの理由（repository が返す）。
 var (
-	ErrItemNegotiating = errorString("item is negotiating") // 金額がまとまって、購入者の手続きを待っている
+	ErrItemNegotiating = errorString("item is negotiating") // 金額がまとまって、購入を待っている人がいる
 	ErrTooManyImages   = errorString("too many images")     // 合計が上限を超える
 )
 
@@ -99,16 +99,14 @@ func RemoveConfirmed(unconfirmed, confirmed []string) []string {
 	return out
 }
 
-// CanAddPhotos は、出品に写真を足せるか。募集中か、金額を相談中（交渉が running）なら足せる。
-// まとまって購入者を待っている（agreed）出品は ErrItemNegotiating、売れた・削除した出品は ErrItemUnavailable。
-func CanAddPhotos(status ItemStatus, negotiation NegotiationStatus) error {
+// CanAddPhotos は、出品に写真を足せるか。募集中なら足せる（金額を相談中の相手がいてもよい）。
+// 金額がまとまって購入を待っている人がいる（matched > 0）間は ErrItemNegotiating、売れた・削除した出品は ErrItemUnavailable。
+func CanAddPhotos(status ItemStatus, matched int) error {
 	switch {
-	case status == ItemActive:
-		return nil
-	case status == ItemNegotiating && negotiation == NegRunning:
-		return nil
-	case status == ItemNegotiating:
+	case status != ItemActive:
+		return ErrItemUnavailable
+	case matched > 0:
 		return ErrItemNegotiating
 	}
-	return ErrItemUnavailable
+	return nil
 }
