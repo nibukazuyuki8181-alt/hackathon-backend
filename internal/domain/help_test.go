@@ -74,7 +74,9 @@ func TestResolveHelpLinks(t *testing.T) {
 		{"なし", nil, LangJa, []HelpLink{}},
 		{"1件", []string{"guide"}, LangJa, []HelpLink{{"使い方", "/guide"}}},
 		{"英語の label", []string{"guide", "safety"}, LangEn, []HelpLink{{"How it works", "/guide"}, {"Trade safety", "/help/safety"}}},
-		{"順番を保つ", []string{"mypage", "agent"}, LangJa, []HelpLink{{"マイページ", "/mypage"}, {"エージェント", "/agent"}}},
+		{"順番を保つ", []string{"mypage", "sells"}, LangJa, []HelpLink{{"マイページ", "/mypage"}, {"売る", "/sells"}}},
+		{"探す・売るタブ（英語）", []string{"wants", "sells"}, LangEn, []HelpLink{{"Buy", "/wants"}, {"Sell", "/sells"}}},
+		{"なくなったエージェントタブは捨てる", []string{"agent", "wants"}, LangJa, []HelpLink{{"探す", "/wants"}}},
 		{"一覧にない key は捨てる", []string{"admin", "https://evil.example", "/guide", "help"}, LangJa, []HelpLink{{"ヘルプセンター", "/help"}}},
 		{"全部一覧にない", []string{"x", ""}, LangJa, []HelpLink{}},
 		{"最大2件", []string{"guide", "help", "legal"}, LangJa, []HelpLink{{"使い方", "/guide"}, {"ヘルプセンター", "/help"}}},
@@ -122,7 +124,7 @@ func TestNormalizeHelpAnswer(t *testing.T) {
 		{"前後の空白を除く", HelpRaw{Answer: " \n答え \n", Known: true}, LangJa, HelpAnswer{"答え", true, []HelpLink{}}},
 		{"800文字で切る", HelpRaw{Answer: strings.Repeat("あ", 900), Known: true}, LangJa, HelpAnswer{strings.Repeat("あ", 800), true, []HelpLink{}}},
 		{"切ったあとの末尾の空白も除く", HelpRaw{Answer: strings.Repeat("あ", 799) + " い", Known: true}, LangJa, HelpAnswer{strings.Repeat("あ", 799), true, []HelpLink{}}},
-		{"空なら決まった文（known でも false にする）", HelpRaw{Answer: "  ", Known: true, LinkKeys: []string{"agent"}}, LangJa, HelpAnswer{helpUnknownJa, false, guideJa}},
+		{"空なら決まった文（known でも false にする）", HelpRaw{Answer: "  ", Known: true, LinkKeys: []string{"wants"}}, LangJa, HelpAnswer{helpUnknownJa, false, guideJa}},
 		{"空なら決まった文（英語）", HelpRaw{}, LangEn, HelpAnswer{helpUnknownEn, false, guideEn}},
 		{"known=false でリンクなしなら使い方を案内", HelpRaw{Answer: "分かりません。", Known: false}, LangJa, HelpAnswer{"分かりません。", false, guideJa}},
 		{"known=false で一覧にない key だけでも使い方を案内", HelpRaw{Answer: "I don't know.", Known: false, LinkKeys: []string{"weather"}}, LangEn, HelpAnswer{"I don't know.", false, guideEn}},
@@ -135,5 +137,34 @@ func TestNormalizeHelpAnswer(t *testing.T) {
 			t.Errorf("%s: got known=%v, %d runes, links %+v; want known=%v, %d runes, links %+v", c.name,
 				got.Known, utf8.RuneCountInString(got.Answer), got.Links, c.want.Known, utf8.RuneCountInString(c.want.Answer), c.want.Links)
 		}
+	}
+}
+
+// 案内できる画面は、フロントのルート（src/App.tsx）に実在するパスだけ。エージェントタブ（/agent）と、この窓口自身（/ask）は入れない。
+func TestHelpLinkDefs_PathsExistInFrontend(t *testing.T) {
+	// フロントの src/App.tsx（4タブにしたあと）の、ログイン後に開ける画面
+	routes := map[string]bool{"/guide": true, "/help": true, "/help/restrictions": true, "/help/safety": true, "/legal": true, "/sell/new": true, "/want/new": true,
+		"/wants": true, "/sells": true, "/todos": true, "/notifications": true, "/orders": true, "/mypage": true, "/mypage/profile": true, "/mypage/ratings": true,
+		"/mypage/address": true, "/mypage/payment": true, "/mypage/settings/account": true, "/mypage/settings/language": true}
+	keys := map[string]bool{}
+	for _, d := range HelpLinkDefs {
+		if !routes[d.Path] {
+			t.Errorf("%s: %s is not a route of the frontend", d.Key, d.Path)
+		}
+		if keys[d.Key] || d.Label == "" || d.LabelEn == "" || d.Hint == "" {
+			t.Errorf("%s: duplicated key or empty label/hint", d.Key)
+		}
+		keys[d.Key] = true
+		if strings.Contains(d.Hint, "エージェントタブ") || strings.Contains(d.Hint, "あなたの番") {
+			t.Errorf("%s: hint uses an old name: %s", d.Key, d.Hint)
+		}
+	}
+	for _, k := range []string{"wants", "sells", HelpLinkGuide} {
+		if !keys[k] {
+			t.Errorf("missing key %q", k)
+		}
+	}
+	if keys["agent"] || keys["ask"] {
+		t.Error("agent and ask must not be listed")
 	}
 }

@@ -25,6 +25,18 @@ func TestHelpSystem(t *testing.T) {
 			t.Errorf("system prompt is missing the link key %q", d.Key)
 		}
 	}
+	// 4タブにしたあとの言い方と、足した機能の説明が入っている
+	for _, want := range []string{"「bot」「探す」「売る」「マイページ」の4つ", "やること", "返信アシスト", "AI が写真と書いた内容から下書きを作る", "相手のプロフィール", "■ 使い方を聞く", "ひとこと（160文字まで）",
+		"  - wants: ", "  - sells: "} {
+		if !strings.Contains(helpSystem, want) {
+			t.Errorf("system prompt is missing %q", want)
+		}
+	}
+	for _, old := range []string{"エージェントタブ", "あなたの番", "ホーム", "- agent:"} {
+		if strings.Contains(helpSystem, old) {
+			t.Errorf("system prompt still says %q", old)
+		}
+	}
 	if strings.Contains(helpSystem, "{{") {
 		t.Errorf("template is not filled")
 	}

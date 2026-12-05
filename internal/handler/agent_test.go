@@ -151,7 +151,7 @@ func TestAgent_EmptyAndAuth(t *testing.T) {
 	}
 }
 
-// GET /me/agent の your_turn に、評価（rate）が出る。形はほかの「あなたの番」と同じ。
+// GET /me/agent の your_turn に、評価（rate）が出る。形はほかの「やること」と同じ。
 func TestAgent_RateTurn(t *testing.T) {
 	delivered := agentNow.Add(-24 * time.Hour)
 	done := domain.Deal{NegotiationID: 5, OrderID: 12, ConversationID: 3, ItemID: 77, IntentID: 9, SellerID: 999, ItemName: "相手のダウン", ItemImage: "items/9/a.jpg",

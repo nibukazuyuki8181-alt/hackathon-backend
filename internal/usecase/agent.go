@@ -7,7 +7,7 @@ import (
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 )
 
-// AgentUsecase は、エージェントタブ（GET /me/agent）。画面は、この1回の呼び出しだけで描ける。
+// AgentUsecase は、「探す」「売る」タブ（GET /me/agent）。画面は、この1回の呼び出しだけで描ける。
 type AgentUsecase struct {
 	deals   domain.AgentRepository
 	items   domain.ItemRepository
@@ -20,7 +20,7 @@ func NewAgentUsecase(deals domain.AgentRepository, items domain.ItemRepository, 
 	return &AgentUsecase{deals: deals, items: items, intents: intents, now: now}
 }
 
-// View は、その人のエージェントタブ（お知らせ・あなたの番・金額を相談中・相手を探している）。
+// View は、その人の「探す」「売る」タブ（お知らせ・やること・金額を相談中・相手を探している）。
 func (u *AgentUsecase) View(ctx context.Context, user domain.User) (domain.AgentView, error) {
 	deals, err := u.deals.ActiveDeals(ctx, user.ID)
 	if err != nil {
@@ -38,7 +38,7 @@ func (u *AgentUsecase) View(ctx context.Context, user domain.User) (domain.Agent
 	if err != nil {
 		return domain.AgentView{}, err
 	}
-	// 終わった取引で、まだ自分が評価していないもの（受け取りから14日以内）は、「あなたの番」に評価として出す
+	// 終わった取引で、まだ自分が評価していないもの（受け取りから14日以内）は、「やること」に評価として出す
 	now := u.now()
 	unrated, err := u.deals.UnratedDeals(ctx, user.ID, domain.PublicBefore(now))
 	if err != nil {
