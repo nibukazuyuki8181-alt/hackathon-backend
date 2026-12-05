@@ -68,7 +68,7 @@ type ReplyInput struct {
 	CancelRequestedBy *Side      // 取り消しを申請した側（申請中のときだけ）
 	ShipDeadline      *time.Time // 発送の期限（発送待ちのときだけ）
 	Now               time.Time  // いま（「明日」などの目安に使う）
-	Lang              Lang       // メッセージがないときに使う言語（頼んだ人のお知らせの言語）
+	Lang              Lang       // 返信の言語（ReplyLang で決める。会話の言語。メッセージがなければ、頼んだ人のお知らせの言語）
 	Messages          []ReplyTurn
 }
 
@@ -93,6 +93,38 @@ func ReplyContext(msgs []Message, me uint64) []ReplyTurn {
 		out = append(out, ReplyTurn{Mine: m.SenderID == me, Body: body})
 	}
 	return out
+}
+
+// ReplyLang は、返信の文案を書く言語を決める（モデルに判断させず、Go で決める）。
+// いちばん新しい相手のメッセージ（なければ、いちばん新しい自分のメッセージ）に、かな・漢字があれば日本語、
+// なくて英字があれば英語。メッセージがない・どちらもないときは fallback（頼んだ人のお知らせの言語）。
+func ReplyLang(msgs []ReplyTurn, fallback Lang) Lang {
+	pick := -1
+	for i := len(msgs) - 1; i >= 0; i-- {
+		if !msgs[i].Mine {
+			pick = i
+			break
+		}
+	}
+	if pick < 0 {
+		pick = len(msgs) - 1
+	}
+	if pick < 0 {
+		return fallback
+	}
+	letters := false
+	for _, r := range msgs[pick].Body {
+		switch {
+		case (r >= 0x3040 && r <= 0x30FF) || (r >= 0x4E00 && r <= 0x9FFF) || (r >= 0xFF66 && r <= 0xFF9F):
+			return LangJa
+		case (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z'):
+			letters = true
+		}
+	}
+	if letters {
+		return LangEn
+	}
+	return fallback
 }
 
 // NormalizeReplySuggestions は、Gemini の文案を、利用者に出してよい形にする。AI の出力は、ここを通してから返す。

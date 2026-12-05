@@ -10,18 +10,9 @@ import (
 )
 
 // ReplySuggestPromptVersion は、返信アシストのプロンプトの版。
-const ReplySuggestPromptVersion = "reply_suggest.v1"
+const ReplySuggestPromptVersion = "reply_suggest.v2"
 
 var replySystem = mustPrompt(ReplySuggestPromptVersion)
-
-// replySchema は、出力の形（文案を 2〜3 個）。
-var replySchema = map[string]any{
-	"type": "object",
-	"properties": map[string]any{
-		"suggestions": map[string]any{"type": "array", "minItems": 2, "maxItems": domain.MaxReplySuggestions, "items": map[string]any{"type": "string"}},
-	},
-	"required": []string{"suggestions"},
-}
 
 // jst は、日付を書くときの時間帯（利用者は日本にいる前提）。
 var jst = time.FixedZone("JST", 9*60*60)
@@ -62,7 +53,7 @@ func replyUserText(in domain.ReplyInput) string {
 	if !in.Now.IsZero() {
 		b.WriteString("今日の日付: " + in.Now.In(jst).Format("2006年1月2日") + "\n")
 	}
-	b.WriteString("言語の目安: " + string(in.Lang) + "\n")
+	b.WriteString("返信の言語: " + string(in.Lang) + "\n")
 	if len(in.Messages) == 0 {
 		b.WriteString("\nこれまでのメッセージ: まだ1通もない（最初のあいさつの文案を作る）")
 		return b.String()
@@ -80,14 +71,13 @@ func replyUserText(in domain.ReplyInput) string {
 }
 
 // SuggestReplies は、これまでのやりとりから、返信の文案を作る。メッセージも文案も、ログに出さない。
+// 出力の形（JSON Schema）は指定せず、1行に1つずつ書かせて parseReplyLines で読む（形を指定すると、返事が遅くなることが多かった）。
 func (c *Client) SuggestReplies(ctx context.Context, in domain.ReplyInput) ([]string, error) {
-	var out struct {
-		Suggestions []string `json:"suggestions"`
-	}
 	// 対話型の呼び出し（返事が遅ければ、もう1つ並べて出す。合計 20 秒で打ち切る）。
-	// 短い文案を作るだけなので、考える量はいちばん少なくする（12/5 の計測で、文案の出来は変わらず、中央値が 2.5 秒 → 1.4 秒になった）
-	if err := c.withMinimalThinking().generateInteractive(ctx, replySystem, []part{textPart(replyUserText(in))}, replySchema, &out); err != nil {
+	// 短い文案を作るだけなので、考える量はいちばん少なくする
+	text, err := c.withMinimalThinking().generateInteractivePlain(ctx, replySystem, []part{textPart(replyUserText(in))})
+	if err != nil {
 		return nil, err
 	}
-	return out.Suggestions, nil
+	return parseReplyLines(text), nil
 }
