@@ -5,6 +5,7 @@ package storage
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -50,6 +51,18 @@ func (s *GCS) Get(ctx context.Context, name string) ([]byte, error) {
 	}
 	defer r.Close()
 	return io.ReadAll(r)
+}
+
+// Exists は、その名前の写真があるかどうか。
+func (s *GCS) Exists(ctx context.Context, name string) (bool, error) {
+	_, err := s.bucket.Object(name).Attrs(ctx)
+	if errors.Is(err, gcs.ErrObjectNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("storage attrs: %w", err)
+	}
+	return true, nil
 }
 
 // SignedURL は、期限付きのURLを作る。Cloud Run ではサービスアカウントの署名（IAM の signBlob）を使う。
