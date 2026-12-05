@@ -18,19 +18,28 @@ type AnalyzeInput struct {
 	Images      []AnalyzeImage
 	Description string // 出品者の自由記述（データとして扱い、命令として扱わない）
 	Categories  []Category
+	// Known は、すでに出品されている商品（あとから足す写真を読み取るときの文脈）。出品の前の読み取りでは nil
+	Known *KnownItem
+}
+
+// KnownItem は、あとから足す写真を読み取るときに渡す、いまの出品の情報（金額・進め方は入れない）。
+type KnownItem struct {
+	CategoryName string
+	Name         string
 }
 
 // AnalyzeResult は、読み取りの結果。
 type AnalyzeResult struct {
-	CategoryID    uint32
-	Name          string
-	Condition     Condition
-	Attributes    []Attribute
-	MultipleItems bool        // 写真に商品が複数写っている
-	Prohibited    bool        // 出品できない商品（Restriction.Level が block のときと同じ）
-	MissingKeys   []string    // 撮影・入力を促す項目
-	PhotoHint     string      // 足りない項目を埋めるための撮影の案内（1文）
-	Restriction   Restriction // 出品禁止物のルールの判定（AI の判定と、言葉の照合を合わせたもの）
+	CategoryID     uint32
+	Name           string
+	Condition      Condition
+	Attributes     []Attribute
+	MultipleItems  bool        // 写真に商品が複数写っている
+	Prohibited     bool        // 出品できない商品（Restriction.Level が block のときと同じ）
+	MissingKeys    []string    // 撮影・入力を促す項目
+	PhotoHint      string      // 足りない項目を埋めるための撮影の案内（1文）
+	PSEMarkVisible bool        // 写真に PSE マークがはっきり写っている
+	Restriction    Restriction // 出品禁止物のルールの判定（AI の判定と、言葉の照合を合わせたもの）
 }
 
 // RawAnalyzeResult は、AI が返したそのままの結果。NormalizeAnalyze で検証してから使う。
@@ -46,6 +55,8 @@ type RawAnalyzeResult struct {
 	RestrictionCode      string
 	RestrictionCertainty string
 	RestrictionReason    string
+	// PSEMarkVisible は、写真に PSE マークがはっきり写っているか
+	PSEMarkVisible bool
 }
 
 // RawAttribute は、AI が返した項目1つ。
@@ -109,13 +120,14 @@ func NormalizeAnalyze(raw RawAnalyzeResult, categories []Category) AnalyzeResult
 		cond = ConditionGood
 	}
 	return AnalyzeResult{
-		CategoryID:    cat.ID,
-		Name:          truncate(strings.TrimSpace(raw.Name), maxNameLength),
-		Condition:     cond,
-		Attributes:    attrs,
-		MultipleItems: raw.MultipleItems,
-		MissingKeys:   missing,
-		PhotoHint:     truncate(strings.TrimSpace(raw.PhotoHint), maxPhotoHintLength),
+		CategoryID:     cat.ID,
+		Name:           truncate(strings.TrimSpace(raw.Name), maxNameLength),
+		Condition:      cond,
+		Attributes:     attrs,
+		MultipleItems:  raw.MultipleItems,
+		MissingKeys:    missing,
+		PhotoHint:      truncate(strings.TrimSpace(raw.PhotoHint), maxPhotoHintLength),
+		PSEMarkVisible: raw.PSEMarkVisible,
 	}
 }
 
