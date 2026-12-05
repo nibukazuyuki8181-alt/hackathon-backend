@@ -21,7 +21,7 @@ func NewNegotiationRepository(db *sql.DB) *NegotiationRepository {
 }
 
 const negColumns = `n.id, n.match_id, n.item_id, m.purchase_intent_id, n.buyer_id, n.seller_id, n.status, n.round, n.max_rounds, n.next_turn,
-	n.agreed_price, n.last_activity_at, n.expires_at, n.created_at`
+	n.agreed_price, n.last_activity_at, n.expires_at, n.created_at, n.agreement_reason`
 
 func scanNegotiation(row interface{ Scan(...any) error }) (domain.Negotiation, error) {
 	var n domain.Negotiation
@@ -29,9 +29,14 @@ func scanNegotiation(row interface{ Scan(...any) error }) (domain.Negotiation, e
 	var next sql.NullString
 	var agreed sql.NullInt64
 	var expires sql.NullTime
+	var reason sql.NullString
 	err := row.Scan(&n.ID, &n.MatchID, &n.ItemID, &n.IntentID, &n.BuyerID, &n.SellerID, &status, &n.Round, &n.MaxRounds, &next,
-		&agreed, &n.LastActivityAt, &expires, &n.CreatedAt)
+		&agreed, &n.LastActivityAt, &expires, &n.CreatedAt, &reason)
 	n.Status, n.NextTurn = domain.NegotiationStatus(status), domain.Side(next.String)
+	// 取り消された交渉の、終わった理由（agreement_reason に入れてある決まった値だけ。ほかの状態では、合意・不成立の記録用の文なので出さない）
+	if n.Status == domain.NegCancelled {
+		n.EndReason = domain.ParseEndReason(reason.String)
+	}
 	if agreed.Valid {
 		v := uint32(agreed.Int64)
 		n.AgreedPrice = &v

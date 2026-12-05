@@ -414,7 +414,7 @@ type NegotiationView struct {
 
 // hideFromSeller は、出品者に見せてはいけないもの（提示額・まとまった金額・発言・期限）を、交渉から取り除く。
 func hideFromSeller(n domain.Negotiation) domain.Negotiation {
-	n.AgreedPrice, n.ExpiresAt, n.Messages = nil, nil, nil
+	n.AgreedPrice, n.ExpiresAt, n.Messages, n.EndReason = nil, nil, nil, ""
 	return n
 }
 

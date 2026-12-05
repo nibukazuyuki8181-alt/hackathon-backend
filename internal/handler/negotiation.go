@@ -43,6 +43,12 @@ type negResponse struct {
 	// Hidden は、金額（agreed_price・messages の price）・発言・期限・review を伏せてあるか。
 	// 出品者が、まだ売れていない交渉を見ているときに true（出品者は、売れたときに初めて金額が分かる）
 	Hidden bool `json:"hidden"`
+	// IntentID は、購入者が見るときだけ入る（自分の探しもの。候補の一覧へ戻るのに使う）。出品者には null（相手の探しものの ID は見せない）
+	IntentID *uint64 `json:"intent_id"`
+	// EndReason は、取り消された（cancelled）交渉の終わった理由。購入者が見るときだけ入る:
+	// sold_out（先にほかの人が買った）/ bought_other（自分が同じ探しものでほかの商品を買った）/ changed（出品者か自分が内容・条件・金額を変えた・止めた・削除した）。
+	// それ以外の状態・出品者・12/5 より前の記録は null
+	EndReason *string `json:"end_reason"`
 }
 
 type profileResponse struct {
@@ -103,6 +109,14 @@ func (h *negotiationHandler) toResponse(r *http.Request, v usecase.NegotiationVi
 	if n.NextTurn != "" {
 		s := string(n.NextTurn)
 		out.NextTurn = &s
+	}
+	if v.Role == domain.SideBuyer {
+		id := n.IntentID
+		out.IntentID = &id
+		if n.EndReason != "" {
+			s := string(n.EndReason)
+			out.EndReason = &s
+		}
 	}
 	if withMessages {
 		out.Images = make([]imageResponse, 0, len(v.Item.Images))
