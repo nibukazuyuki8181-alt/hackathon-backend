@@ -66,6 +66,9 @@ type Intent struct {
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	NegotiationID    *uint64 // 交渉中・確認待ちの交渉
+	// ConversationID は、この探しものの、いま有効なやりとり（金額がまとまった相手とのメッセージ）。なければ nil。
+	// 有効＝確認待ち・交渉し直し中か、成立した取引（取り消されたものは除く）の、いちばん新しいもの
+	ConversationID *uint64
 }
 
 // ParsedIntent は、文章から作った条件と、文章に書かれていた金額（「これ以下なら買う」の下書き）。

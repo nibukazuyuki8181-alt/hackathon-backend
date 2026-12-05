@@ -45,11 +45,13 @@ type ownIntent struct {
 	NegotiationStyle string         `json:"negotiation_style"`
 	Status           string         `json:"status"`
 	NegotiationID    *uint64        `json:"negotiation_id"`
+	// ConversationID は、金額がまとまった相手とのメッセージ（いま有効なもの）。なければ null
+	ConversationID *uint64 `json:"conversation_id"`
 }
 
 func toOwnIntent(it domain.Intent) ownIntent {
 	return ownIntent{ID: it.ID, OriginalText: it.OriginalText, Conditions: toConditionsBody(it.Conditions), MaxPrice: it.MaxPrice,
-		NegotiationStyle: string(it.NegotiationStyle), Status: string(it.Status), NegotiationID: it.NegotiationID}
+		NegotiationStyle: string(it.NegotiationStyle), Status: string(it.Status), NegotiationID: it.NegotiationID, ConversationID: it.ConversationID}
 }
 
 func (h *intentHandler) parse(w http.ResponseWriter, r *http.Request) {

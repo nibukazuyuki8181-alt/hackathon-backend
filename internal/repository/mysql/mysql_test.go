@@ -1766,3 +1766,73 @@ func TestItemAddImages_WhileNegotiating(t *testing.T) {
 		t.Errorf("active again: %v", err)
 	}
 }
+
+// 出品・探しものの詳細の conversation_id: 金額がまとまったあとの、いま有効なやりとり。
+// まとまる前・見送ったあと・取り消したあとは nil。探しものの一覧でも、まとめて1回で読んで返す。
+func TestActiveConversationOfItemAndIntent(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	items, intents, tr := NewItemRepository(db), NewIntentRepository(db), NewTradeRepository(db)
+	check := func(label string, itemID, intentID, buyerID uint64, want uint64) {
+		t.Helper()
+		d, err := items.FindDetail(ctx, itemID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		it, err := intents.Find(ctx, intentID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		list, err := intents.ListByUser(ctx, buyerID)
+		if err != nil || len(list) != 1 {
+			t.Fatalf("%s: list = %+v %v", label, list, err)
+		}
+		for name, got := range map[string]*uint64{"item": d.ConversationID, "intent": it.ConversationID, "intent list": list[0].ConversationID} {
+			switch {
+			case want == 0 && got != nil:
+				t.Errorf("%s: %s conversation = %d, want nil", label, name, *got)
+			case want != 0 && (got == nil || *got != want):
+				t.Errorf("%s: %s conversation = %v, want %d", label, name, got, want)
+			}
+		}
+	}
+	convOf := func(negID uint64) (id uint64) {
+		_ = db.QueryRow(`SELECT id FROM conversations WHERE negotiation_id = ?`, negID).Scan(&id)
+		return
+	}
+
+	// 金額がまとまった（確認待ち）→ 購入 → 発送 → 受け取りまで、同じやりとり
+	negID, itemID, intentID, _, buyerID := agreedNegotiation(t, db, "31")
+	conv := convOf(negID)
+	if conv == 0 {
+		t.Fatal("no conversation on agree")
+	}
+	check("agreed", itemID, intentID, buyerID, conv)
+	if err := tr.SetAddress(ctx, buyerID, domain.Address{RecipientName: "山田 花子", PostalCode: "100-0001", Prefecture: "東京都", City: "千代田区", Street: "千代田1-1", Phone: "090-1234-5678"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tr.SetPayment(ctx, buyerID, domain.PayCard, "VISA ・・・・1234"); err != nil {
+		t.Fatal(err)
+	}
+	orderID, err := NewReviewRepository(db).Approve(ctx, negID, 5700, true, shipBy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	check("ordered", itemID, intentID, buyerID, conv)
+	// 取り消しが成立したら、出品も探しものも、また相手を探す。前の相手とのやりとりは出さない
+	if err := requestCancel(tr, orderID, domain.SideBuyer, "間違えました"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tr.RespondCancel(ctx, orderID, domain.SideSeller, true); err != nil {
+		t.Fatal(err)
+	}
+	check("cancelled", itemID, intentID, buyerID, 0)
+
+	// 見送った（まとまらずに終わった）やりとりは出さない
+	negID2, itemID2, intentID2, _, buyerID2 := agreedNegotiation(t, db, "32")
+	check("agreed 2", itemID2, intentID2, buyerID2, convOf(negID2))
+	if err := NewReviewRepository(db).Decline(ctx, negID2); err != nil {
+		t.Fatal(err)
+	}
+	check("declined", itemID2, intentID2, buyerID2, 0)
+}

@@ -28,6 +28,12 @@ const convSelect = `SELECT c.id, c.negotiation_id, n.status, c.order_id, c.buyer
 	JOIN items i ON i.id = n.item_id
 	LEFT JOIN messages lm ON lm.id = (SELECT MAX(id) FROM messages WHERE conversation_id = c.id)`
 
+// activeConversation は、「いま有効なやりとり」の条件（出品・探しものの詳細に出す conversation_id）。
+// 金額がまとまったあとの会話のうち、確認待ち（agreed）・交渉し直し中（running）のものと、成立した取引（取り消されたものは除く）のもの。
+// まとまらずに終わった会話（読むだけ）と、取り消された取引の会話は入れない（出品・探しものは、また別の相手を探している）。
+// c は conversations、n は negotiations、o は c.order_id で LEFT JOIN した orders。
+const activeConversation = `(n.status IN ('agreed','running') OR (n.status = 'completed' AND o.status IN ('awaiting_shipment','shipped','delivered')))`
+
 func scanConversation(row interface{ Scan(...any) error }) (domain.Conversation, error) {
 	var c domain.Conversation
 	var mid, sender, order sql.NullInt64

@@ -79,6 +79,9 @@ type ItemDetail struct {
 	NegotiationID *uint64 // 交渉中・確認待ちの交渉
 	// NegotiationStatus は、その交渉の状態（running＝金額を相談中 / agreed＝まとまって購入者を待っている）。なければ空
 	NegotiationStatus NegotiationStatus
+	// ConversationID は、この出品の、いま有効なやりとり（金額がまとまった相手とのメッセージ）。なければ nil。
+	// 有効＝確認待ち・交渉し直し中か、成立した取引（取り消されたものは除く）の、いちばん新しいもの
+	ConversationID *uint64
 }
 
 // ItemSummary は一覧の1行。
