@@ -119,6 +119,31 @@ func (r *ConversationRepository) Messages(ctx context.Context, convID, afterID u
 	return out, rows.Err()
 }
 
+// RecentMessages は、新しいほうから最大 limit 件のメッセージを、古い順に返す。
+func (r *ConversationRepository) RecentMessages(ctx context.Context, convID uint64, limit int) ([]domain.Message, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT id, conversation_id, sender_id, body, created_at FROM messages
+		WHERE conversation_id = ? ORDER BY id DESC LIMIT ?`, convID, limit)
+	if err != nil {
+		return nil, fmt.Errorf("recent messages: %w", err)
+	}
+	defer rows.Close()
+	var out []domain.Message
+	for rows.Next() {
+		var m domain.Message
+		if err := rows.Scan(&m.ID, &m.ConversationID, &m.SenderID, &m.Body, &m.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for i, j := 0, len(out)-1; i < j; i, j = i+1, j-1 {
+		out[i], out[j] = out[j], out[i]
+	}
+	return out, nil
+}
+
 // Send はメッセージを保存し、相手のお知らせに出す。
 // 同じ会話で読んでいないお知らせがあれば、新しく作らずに時刻だけ新しくする（お知らせが最初の1通で止まらないように）。
 // メールは、前に送ってから domain.MessageMailInterval が過ぎていれば、もう一度送る。

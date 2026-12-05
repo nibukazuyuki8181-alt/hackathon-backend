@@ -1898,3 +1898,72 @@ func TestConversationPriceAndOrderState(t *testing.T) {
 		t.Errorf("declined conversation = %+v %v", c, err)
 	}
 }
+
+// 返信アシストに渡すもの: 直近のメッセージは、新しい10通を古い順に返す。取引の段階は、会話の状態から決まる。
+func TestRecentMessagesAndReplyStage(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	negID, _, _, sellerID, buyerID := agreedNegotiation(t, db, "43")
+	cr, tr := NewConversationRepository(db), NewTradeRepository(db)
+	var convID uint64
+	_ = db.QueryRow(`SELECT id FROM conversations WHERE negotiation_id = ?`, negID).Scan(&convID)
+	stage := func() domain.ReplyStage {
+		c, err := cr.Find(ctx, convID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return domain.ReplyStageOf(c)
+	}
+
+	if ms, err := cr.RecentMessages(ctx, convID, 10); err != nil || len(ms) != 0 {
+		t.Fatalf("no messages yet: %v %v", ms, err)
+	}
+	for i := 1; i <= 12; i++ {
+		sender := buyerID
+		if i%2 == 0 {
+			sender = sellerID
+		}
+		if _, err := cr.Send(ctx, domain.Message{ConversationID: convID, SenderID: sender, Body: fmt.Sprintf("m%d", i)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ms, err := cr.RecentMessages(ctx, convID, 10)
+	if err != nil || len(ms) != 10 || ms[0].Body != "m3" || ms[9].Body != "m12" || ms[0].SenderID != buyerID || ms[9].SenderID != sellerID {
+		t.Fatalf("recent messages = %+v %v", ms, err)
+	}
+	// 読んでも、新着メッセージのお知らせは既読にならない（文案を作るだけ）
+	var unread int
+	_ = db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE type = 'message' AND read_at IS NULL`).Scan(&unread)
+	if unread == 0 {
+		t.Errorf("reading recent messages must not mark notifications as read")
+	}
+
+	if got := stage(); got != domain.ReplyBeforePurchase {
+		t.Errorf("agreed: stage = %s", got)
+	}
+	if err := tr.SetAddress(ctx, buyerID, domain.Address{RecipientName: "山田 花子", PostalCode: "100-0001", Prefecture: "東京都", City: "千代田区", Street: "千代田1-1", Phone: "090-1234-5678"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tr.SetPayment(ctx, buyerID, domain.PayCard, "VISA ・・・・1234"); err != nil {
+		t.Fatal(err)
+	}
+	orderID, err := NewReviewRepository(db).Approve(ctx, negID, 5700, true, shipBy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := stage(); got != domain.ReplyAwaitingShipment {
+		t.Errorf("ordered: stage = %s", got)
+	}
+	if err := requestCancel(tr, orderID, domain.SideBuyer, "間違えました"); err != nil {
+		t.Fatal(err)
+	}
+	if got := stage(); got != domain.ReplyCancelRequested {
+		t.Errorf("cancel requested: stage = %s", got)
+	}
+	if err := tr.RespondCancel(ctx, orderID, domain.SideSeller, true); err != nil {
+		t.Fatal(err)
+	}
+	if got := stage(); got != domain.ReplyCancelled {
+		t.Errorf("cancelled: stage = %s", got)
+	}
+}

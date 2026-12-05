@@ -23,7 +23,7 @@ type Conversation struct {
 
 	// Price は、まとまった金額。取引が成立していればその金額、確認待ちなら合意した金額。それ以外（交渉し直し中・まとまらずに終わった）は nil
 	Price *uint32
-	// 取引が成立しているときだけ入る
+	// 取引が成立しているときだけ入る（返信アシストに取引の段階を渡すのに使う）
 	OrderStatus       OrderStatus
 	CancelRequestedBy *Side      // 取り消しを申請した側（申請中のときだけ）
 	ShipDeadline      *time.Time // 発送の期限
@@ -55,6 +55,8 @@ type ConversationRepository interface {
 	ListByUser(ctx context.Context, userID uint64) ([]Conversation, error)
 	// Messages は、afterID より新しいメッセージを古い順に最大 limit 件。
 	Messages(ctx context.Context, conversationID, afterID uint64, limit int) ([]Message, error)
+	// RecentMessages は、新しいほうから最大 limit 件のメッセージを、古い順に返す（返信アシストに渡す）。
+	RecentMessages(ctx context.Context, conversationID uint64, limit int) ([]Message, error)
 	// Send はメッセージを保存し、相手に新着メッセージのお知らせを出す（同じ会話の未読があれば時刻だけ新しくする）。
 	Send(ctx context.Context, m Message) (Message, error)
 	// MarkRead は、その会話の新着メッセージのお知らせを既読にする。
