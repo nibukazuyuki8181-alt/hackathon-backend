@@ -22,10 +22,12 @@ func NewConversationRepository(db *sql.DB) *ConversationRepository {
 
 const convSelect = `SELECT c.id, c.negotiation_id, n.status, c.order_id, c.buyer_id, c.seller_id, i.name,
 	COALESCE((SELECT object_name FROM item_images im WHERE im.item_id = i.id ORDER BY sort_order LIMIT 1), ''),
-	lm.id, lm.sender_id, lm.body, lm.created_at
+	lm.id, lm.sender_id, lm.body, lm.created_at,
+	n.agreed_price, o.price, COALESCE(o.status, ''), o.cancel_requested_by, o.ship_deadline
 	FROM conversations c
 	JOIN negotiations n ON n.id = c.negotiation_id
 	JOIN items i ON i.id = n.item_id
+	LEFT JOIN orders o ON o.id = c.order_id
 	LEFT JOIN messages lm ON lm.id = (SELECT MAX(id) FROM messages WHERE conversation_id = c.id)`
 
 // activeConversation は、「いま有効なやりとり」の条件（出品・探しものの詳細に出す conversation_id）。
@@ -39,9 +41,29 @@ func scanConversation(row interface{ Scan(...any) error }) (domain.Conversation,
 	var mid, sender, order sql.NullInt64
 	var body sql.NullString
 	var at sql.NullTime
-	var status string
-	err := row.Scan(&c.ID, &c.NegotiationID, &status, &order, &c.BuyerID, &c.SellerID, &c.ItemName, &c.ItemImage, &mid, &sender, &body, &at)
-	c.NegotiationStatus, c.OrderID = domain.NegotiationStatus(status), uint64(order.Int64)
+	var status, orderStatus string
+	var agreed, price sql.NullInt64
+	var cancelBy sql.NullString
+	var shipBy sql.NullTime
+	err := row.Scan(&c.ID, &c.NegotiationID, &status, &order, &c.BuyerID, &c.SellerID, &c.ItemName, &c.ItemImage, &mid, &sender, &body, &at,
+		&agreed, &price, &orderStatus, &cancelBy, &shipBy)
+	c.NegotiationStatus, c.OrderID, c.OrderStatus = domain.NegotiationStatus(status), uint64(order.Int64), domain.OrderStatus(orderStatus)
+	// まとまった金額: 取引が成立していればその金額、確認待ちなら合意した金額
+	switch {
+	case price.Valid:
+		p := uint32(price.Int64)
+		c.Price = &p
+	case c.NegotiationStatus == domain.NegAgreed && agreed.Valid:
+		p := uint32(agreed.Int64)
+		c.Price = &p
+	}
+	if cancelBy.Valid {
+		side := domain.Side(cancelBy.String)
+		c.CancelRequestedBy = &side
+	}
+	if shipBy.Valid {
+		c.ShipDeadline = &shipBy.Time
+	}
 	if mid.Valid {
 		c.Last = &domain.Message{ID: uint64(mid.Int64), ConversationID: c.ID, SenderID: uint64(sender.Int64), Body: body.String, CreatedAt: at.Time}
 	}
