@@ -13,6 +13,8 @@ const (
 	UsageParseIntent AIUsageKind = "parse_intent" // 探しものの文章の読み取り（POST /intents/parse）
 	// UsageTranscribeVoice は、音声入力の書き起こし（POST /voice/transcribe）。
 	UsageTranscribeVoice AIUsageKind = "transcribe_voice"
+	// UsageHelpAsk は、使い方の質問（POST /help/ask）。
+	UsageHelpAsk AIUsageKind = "help_ask"
 )
 
 // AIUsageRepository は、AI の呼び出しの回数（1人・1種類・1日ごと）。
@@ -37,3 +39,6 @@ var ErrAIDailyLimit = NewError(KindTooManyRequests, "ai_daily_limit", "今日の
 
 // ErrVoiceDailyLimit は、音声入力の1日の上限に達したとき（status と code は ErrAIDailyLimit と同じ。文だけ変える）。
 var ErrVoiceDailyLimit = NewError(KindTooManyRequests, "ai_daily_limit", "今日の音声入力の回数の上限に達しました。文字で入力してください")
+
+// ErrHelpDailyLimit は、使い方の質問の1日の上限に達したとき（status と code は ErrAIDailyLimit と同じ。文だけ変える）。
+var ErrHelpDailyLimit = NewError(KindTooManyRequests, "ai_daily_limit", "今日の質問の回数の上限に達しました。使い方のページを見るか、明日もう一度お試しください")
