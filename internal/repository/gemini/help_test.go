@@ -26,7 +26,7 @@ func TestHelpSystem(t *testing.T) {
 		}
 	}
 	// 4タブにしたあとの言い方と、足した機能の説明が入っている
-	for _, want := range []string{"「bot」「探す」「売る」「マイページ」の4つ", "やること", "返信アシスト", "AI が写真と書いた内容から下書きを作る", "相手のプロフィール", "■ アプリの使い方を知りたい", "ひとこと（160文字まで）",
+	for _, want := range []string{"「bot」「探す」「売る」「マイページ」の4つ", "やること", "返信アシスト", "AI が写真と書いた内容から下書きを作る", "相手のプロフィール", "■ 使い方のページと、AI に質問する", "分からないことは、AI に質問する", "「アプリの使い方を知りたい」を押すと、使い方のページ", "ひとこと（160文字まで）",
 		"  - wants: ", "  - sells: "} {
 		if !strings.Contains(helpSystem, want) {
 			t.Errorf("system prompt is missing %q", want)
