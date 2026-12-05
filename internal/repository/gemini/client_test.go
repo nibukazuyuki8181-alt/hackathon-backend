@@ -108,7 +108,7 @@ func TestGenerateInteractive(t *testing.T) {
 		case <-time.After(2 * time.Second):
 		}
 	}
-	const ok = `{"candidates":[{"content":{"parts":[{"text":"{\"suggestions\":[\"a\",\"b\"]}"}]}}]}`
+	const ok = `{"candidates":[{"content":{"parts":[{"text":"a\nb"}]}}]}`
 	in := domain.ReplyInput{Role: domain.SideBuyer, Stage: domain.ReplyBeforePurchase}
 
 	t.Run("すぐ返れば、1回だけ", func(t *testing.T) {
@@ -231,10 +231,10 @@ func TestGenerateInteractive(t *testing.T) {
 		c := testClient(t, func(w http.ResponseWriter, _ *http.Request) {
 			calls.Add(1)
 			time.Sleep(150 * time.Millisecond) // 対話型の合計の制限時間より長い
-			_, _ = w.Write([]byte(ok))
+			_, _ = w.Write([]byte(`{"candidates":[{"content":{"parts":[{"text":"{}"}]}}]}`))
 		}, 5*time.Second)
 		var out map[string]any
-		if err := c.generate(context.Background(), "s", []part{textPart("u")}, replySchema, &out); err != nil || calls.Load() != 1 {
+		if err := c.generate(context.Background(), "s", []part{textPart("u")}, map[string]any{"type": "object"}, &out); err != nil || calls.Load() != 1 {
 			t.Fatalf("err = %v after %d calls", err, calls.Load())
 		}
 	})

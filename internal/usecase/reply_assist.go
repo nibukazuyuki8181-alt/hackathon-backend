@@ -55,7 +55,9 @@ func (u *ReplyUsecase) Suggest(ctx context.Context, user domain.User, id uint64)
 		role = domain.SideSeller
 	}
 	in := domain.ReplyInput{Role: role, ItemName: c.ItemName, Price: c.Price, Stage: domain.ReplyStageOf(c), Now: u.now(),
-		Lang: domain.HelpLang(string(user.NotifyLang)), Messages: domain.ReplyContext(msgs, user.ID)}
+		Messages: domain.ReplyContext(msgs, user.ID)}
+	// 返信の言語は、会話の言語に合わせる（メッセージがなければ、頼んだ人のお知らせの言語）
+	in.Lang = domain.ReplyLang(in.Messages, domain.HelpLang(string(user.NotifyLang)))
 	switch in.Stage {
 	case domain.ReplyCancelRequested:
 		in.CancelRequestedBy = c.CancelRequestedBy
