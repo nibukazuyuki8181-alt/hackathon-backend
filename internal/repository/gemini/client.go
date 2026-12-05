@@ -114,7 +114,7 @@ func decodeOutput(text string, out any) error {
 //   - 失敗（混雑）がすぐに返ったときは、待たずにもう1回だけ試す
 //   - 合計で interactiveTotalTimeout たったら、あきらめて domain.ErrAIBusy を返す
 //
-// 読み取りなど、ほかの呼び出しには使わない（そちらは Options.Timeout と call のやり直しのまま）。
+// 読み取り（探しものの文章・出品の写真）は、下の generateReading を使う。
 // 交渉の1手と一致の判定は、下の generateHedged（遅いときだけ、もう1つ並べて出す）を使う。
 const interactiveAttempts = 2
 
@@ -151,6 +151,28 @@ var backgroundHedgeAfter = 6 * time.Second
 func (c *Client) generateHedged(ctx context.Context, model, system string, parts []part, schema map[string]any, out any) error {
 	text, err := hedged(ctx, backgroundHedgeAfter, c.opts.Timeout, false, func(ctx context.Context) (string, error) {
 		return c.generateJSON(ctx, model, system, parts, schema)
+	})
+	if err != nil {
+		return err
+	}
+	return decodeOutput(text, out)
+}
+
+// 読み取り（探しものの文章・出品の写真）の待ち方。人が画面の前で待っている。
+// 12/6 の計測で、探しものの文章の読み取りは、ふつうは 1〜3 秒だが、20回中3回が 45 秒の時間切れ（503 parse_failed）になった。
+// 写真の読み取りも 3〜38 秒とばらついた。どちらも 429 や 5xx ではなく、返事が遅いだけ。
+// そこで、返事が来なければ1回目を止めずに同じ呼び出しをもう1つ並べて出し、先に返ったほうを使う。
+// 失敗（混雑）がすぐに返ったときも、もう1回だけ試す。合計の上限は、もとの呼び出しと同じ Options.Timeout。
+// 写真は送る量が多く、ふつうでも数秒かかるので、文章より少し長く待ってから並べる。
+var (
+	parseHedgeAfter   = 6 * time.Second
+	analyzeHedgeAfter = 10 * time.Second
+)
+
+// generateReading は、読み取りの呼び出し。JSON Schema に沿った結果を out に読み込む（遅いときは、もう1つ並べて出す）。
+func (c *Client) generateReading(ctx context.Context, hedgeAfter time.Duration, system string, parts []part, schema map[string]any, out any) error {
+	text, err := hedged(ctx, hedgeAfter, c.opts.Timeout, true, func(ctx context.Context) (string, error) {
+		return c.generateJSON(ctx, c.opts.Model, system, parts, schema)
 	})
 	if err != nil {
 		return err
