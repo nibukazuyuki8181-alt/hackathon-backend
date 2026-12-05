@@ -2,6 +2,7 @@ package domain
 
 import (
 	"context"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 )
@@ -40,6 +41,8 @@ type AnalyzeResult struct {
 	PhotoHint      string      // 足りない項目を埋めるための撮影の案内（1文）
 	PSEMarkVisible bool        // 写真に PSE マークがはっきり写っている
 	Restriction    Restriction // 出品禁止物のルールの判定（AI の判定と、言葉の照合を合わせたもの）
+	// GeneratedDescription は、AI が写真と入力から作った説明文の下書き（出品者が直して使う）。作れなかった・出せないときは空
+	GeneratedDescription string
 }
 
 // RawAnalyzeResult は、AI が返したそのままの結果。NormalizeAnalyze で検証してから使う。
@@ -57,6 +60,8 @@ type RawAnalyzeResult struct {
 	RestrictionReason    string
 	// PSEMarkVisible は、写真に PSE マークがはっきり写っているか
 	PSEMarkVisible bool
+	// Description は、AI が作った説明文の下書き。NormalizeGeneratedDescription を通してから返す
+	Description string
 }
 
 // RawAttribute は、AI が返した項目1つ。
@@ -129,6 +134,43 @@ func NormalizeAnalyze(raw RawAnalyzeResult, categories []Category) AnalyzeResult
 		PhotoHint:      truncate(strings.TrimSpace(raw.PhotoHint), maxPhotoHintLength),
 		PSEMarkVisible: raw.PSEMarkVisible,
 	}
+}
+
+// MaxGeneratedDescriptionLength は、AI が作った説明文の最大の文字数（説明文の上限と同じ。超えた分は切る）。
+const MaxGeneratedDescriptionLength = 2000
+
+var (
+	// 金額らしい書き方（「3,000円」「¥3000」「3千円」「1万円」）。説明文の下書きには金額を書かせない
+	priceLike = regexp.MustCompile(`[0-9０-９][0-9０-９,，.]*\s*[千万]?円|[¥￥]\s*[0-9０-９]`)
+	// 3つ以上続く改行は、空行1つにまとめる
+	manyNewlines = regexp.MustCompile(`\n{3,}`)
+)
+
+// NormalizeGeneratedDescription は、AI が作った説明文の下書きを、出品者に見せてよい形にする。AI の出力は、ここを通してから返す。
+//   - 前後の空白を除き、改行をそろえ、MaxGeneratedDescriptionLength 文字で切る
+//   - そのまま出品すると止められる言葉（「返品不可」など、出品できない分類の言葉）を含むなら、空にする
+//   - 連絡先・アプリの外での支払いの話（メッセージで止めるものと同じ）や、金額を含むなら、空にする
+//
+// 空のときは、出品者が自分で説明を書く。
+func NormalizeGeneratedDescription(s string) string {
+	s = strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\r", "\n")
+	s = strings.TrimSpace(manyNewlines.ReplaceAllString(strings.TrimSpace(s), "\n\n"))
+	s = strings.TrimSpace(truncate(s, MaxGeneratedDescriptionLength))
+	if s == "" {
+		return ""
+	}
+	for _, h := range CheckText(s) {
+		if d, ok := FindRestriction(h.Code); ok && d.Level == LevelBlock {
+			return ""
+		}
+	}
+	if _, blocked := CheckMessage(s); blocked {
+		return ""
+	}
+	if priceLike.MatchString(s) {
+		return ""
+	}
+	return s
 }
 
 func normalizeAttr(key string, a RawAttribute) Attribute {
