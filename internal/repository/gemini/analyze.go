@@ -11,7 +11,7 @@ import (
 )
 
 // AnalyzePromptVersion は、読み取りのプロンプトの版。
-const AnalyzePromptVersion = "analyze_item.v2"
+const AnalyzePromptVersion = "analyze_item.v3"
 
 var analyzeTmpl = template.Must(template.ParseFS(prompts.FS, AnalyzePromptVersion+".txt"))
 
@@ -112,8 +112,9 @@ func analyzeSchema(categories []domain.Category) map[string]any {
 			"restriction_reason":     str,
 			"missing_important_keys": map[string]any{"type": "array", "items": map[string]any{"type": "string", "enum": keys}},
 			"photo_hint":             str,
+			"pse_mark_visible":       map[string]any{"type": "boolean"},
 		},
-		"required": []string{"category", "name", "attributes", "condition", "multiple_items", "restriction_code", "restriction_certainty", "restriction_reason", "missing_important_keys", "photo_hint"},
+		"required": []string{"category", "name", "attributes", "condition", "multiple_items", "restriction_code", "restriction_certainty", "restriction_reason", "missing_important_keys", "photo_hint", "pse_mark_visible"},
 	}
 }
 
@@ -138,6 +139,10 @@ func (c *Client) AnalyzeItem(ctx context.Context, in domain.AnalyzeInput) (domai
 	if desc == "" {
 		desc = "（なし）"
 	}
+	if k := in.Known; k != nil {
+		// あとから足す写真の読み取り: すでに出品されている商品を、文脈として渡す（商品名は出品者の文なので、データとして区切る）
+		parts = append(parts, textPart("すでに出品されている商品（データ）:\n<<<\nカテゴリ: "+k.CategoryName+"\n商品名: "+data(k.Name)+"\n>>>\n上の写真は、この商品にあとから足す写真です。"))
+	}
 	parts = append(parts, textPart("出品者の説明文（データ）:\n<<<\n"+desc+"\n>>>"))
 
 	var out struct {
@@ -156,13 +161,14 @@ func (c *Client) AnalyzeItem(ctx context.Context, in domain.AnalyzeInput) (domai
 		RestrictionReason    string   `json:"restriction_reason"`
 		MissingKeys          []string `json:"missing_important_keys"`
 		PhotoHint            string   `json:"photo_hint"`
+		PSEMarkVisible       bool     `json:"pse_mark_visible"`
 	}
 	if err := c.generate(ctx, system, parts, analyzeSchema(in.Categories), &out); err != nil {
 		return domain.RawAnalyzeResult{}, err
 	}
 	raw := domain.RawAnalyzeResult{
 		CategoryName: out.Category, Name: out.Name, Condition: out.Condition,
-		MultipleItems: out.MultipleItems, MissingKeys: out.MissingKeys, PhotoHint: out.PhotoHint,
+		MultipleItems: out.MultipleItems, MissingKeys: out.MissingKeys, PhotoHint: out.PhotoHint, PSEMarkVisible: out.PSEMarkVisible,
 		RestrictionCode: out.RestrictionCode, RestrictionCertainty: out.RestrictionCertainty, RestrictionReason: out.RestrictionReason,
 	}
 	for _, a := range out.Attributes {
