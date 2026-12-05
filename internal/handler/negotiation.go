@@ -79,15 +79,17 @@ func toReceivedRatings(list []domain.ReceivedRating) []receivedRatingResponse {
 }
 
 type negReview struct {
-	MyApproved      bool                `json:"my_approved"`
-	PartnerApproved bool                `json:"partner_approved"`
-	Unconfirmed     []string            `json:"unconfirmed"`
-	Partner         profileResponse     `json:"partner"`
-	Condition       string              `json:"condition"`
-	Attributes      []attributeResponse `json:"attributes"`
-	Images          []imageResponse     `json:"images"`
-	ShippingMethod  string              `json:"shipping_method"`
-	ShippingPayer   string              `json:"shipping_payer"`
+	MyApproved      bool            `json:"my_approved"`
+	PartnerApproved bool            `json:"partner_approved"`
+	Unconfirmed     []string        `json:"unconfirmed"`
+	Partner         profileResponse `json:"partner"`
+	Condition       string          `json:"condition"`
+	// Description は商品の説明。出品者の非公開の金額が漏れないよう、文中の金額は伏せる（AI に渡すときと同じ）。
+	Description    string              `json:"description"`
+	Attributes     []attributeResponse `json:"attributes"`
+	Images         []imageResponse     `json:"images"`
+	ShippingMethod string              `json:"shipping_method"`
+	ShippingPayer  string              `json:"shipping_payer"`
 }
 
 type negItem struct {
@@ -171,7 +173,7 @@ func (h *negotiationHandler) get(w http.ResponseWriter, r *http.Request) {
 			imgs = append(imgs, imageResponse{Kind: string(img.Kind), URL: signedURL(r, h.storage, img.ObjectName)})
 		}
 		out.Review = &negReview{MyApproved: info.MyApproved, PartnerApproved: info.PartnerApproved, Unconfirmed: info.Unconfirmed,
-			Partner: h.toProfile(r, info.Partner), Condition: string(v.Item.Condition), Attributes: toAttributes(v.Item.Attributes), Images: imgs,
+			Partner: h.toProfile(r, info.Partner), Condition: string(v.Item.Condition), Description: domain.MaskMoney(v.Item.Description), Attributes: toAttributes(v.Item.Attributes), Images: imgs,
 			ShippingMethod: string(v.Item.ShippingMethod), ShippingPayer: string(v.Item.ShippingPayer)}
 		out.RedoAvailable = h.negs.RedoAvailable(r.Context(), v)
 	}
