@@ -2,9 +2,9 @@
 # 写真はリポジトリに入れず、商品写真のバケットの seed/items/v1/ に置く。どの出品の写真かは scripts/seed_images.json に書く。
 #
 # 使い方（Pillow と gcloud が必要）:
-#   1. 作る:        python3 scripts/gen_seed_images.py <GCPプロジェクト> <出力先のフォルダ> [--limit 100] [--models a,b] [--redo キー,キー]
+#   1. 作る:        python3 scripts/gen_seed_images.py <GCPプロジェクト> <出力先のフォルダ> [--limit 239] [--models a,b] [--redo キー,キー]
 #                   <出力先>/raw に元の画像、<出力先>/jpg に JPEG（正方形・1024px まで・200KB まで）ができ、scripts/seed_images.json を書き直す。
-#                   もうある画像は作り直さない（--redo で指定したものだけ作り直す）。--limit を増やせば、残りの出品の分を足せる。
+#                   もうある画像は作り直さない（--redo で指定したものだけ作り直す）。--limit を小さくすると、分類の代表から順にその件数だけ作る。写真なしにする出品は NO_PHOTO、名前を伏せて説明で作る出品は GENERIC に書く。
 #   2. 置く:        gcloud storage cp --no-clobber <出力先>/jpg/*.jpg gs://<商品写真のバケット>/seed/items/v1/
 #   3. データに書く: python3 scripts/gen_seed_demo.py internal/usecase/seed_demo.json
 #   4. 入れ直す:    デプロイしてから POST /internal/seed
@@ -28,10 +28,21 @@ def opt(name, default):
     return args[args.index(name) + 1] if name in args else default
 
 
-limit = int(opt('--limit', '100'))
+limit = int(opt('--limit', '239'))
 models = opt('--models', 'gemini-3.1-flash-lite-image,gemini-2.5-flash-image').split(',')
 redo = set(filter(None, opt('--redo', '').split(',')))
-token = subprocess.check_output(['gcloud', 'auth', 'print-access-token']).decode().strip()
+_token = {'value': '', 'at': 0.0}
+
+
+def token():
+    """gcloud のアクセストークン（1時間で切れるので、30分ごとに取り直す）。"""
+    if time.time() - _token['at'] > 1800:
+        _token['value'] = subprocess.check_output(['gcloud', 'auth', 'print-access-token']).decode().strip()
+        _token['at'] = time.time()
+    return _token['value']
+
+
+token()
 os.makedirs(f'{out}/raw', exist_ok=True)
 os.makedirs(f'{out}/jpg', exist_ok=True)
 
@@ -42,8 +53,55 @@ COND = {'new': 'brand new, unused', 'like_new': 'almost unused, very clean', 'go
 PRINTED = ('本 >', '音楽 > CD', '音楽 > レコード', '映像 >', 'ゲームソフト', 'ボードゲーム')
 
 
+# 写真なしのままにする出品（作り直しても実在のキャラクター・表紙が出るもの）
+NO_PHOTO = {'ポケモン ピカチュウ ぬいぐるみ', 'はらぺこあおむし'}
+# 商品名をそのまま渡すと実在のキャラクター・表紙・ロゴが出やすい出品は、名前のかわりにこの説明を渡す
+GENERIC = {
+    'あつまれ どうぶつの森': 'a used video game software case (thin plastic case for a handheld console game) with an invented cover: a simple abstract island landscape illustration',
+    'ゼルダの伝説 ティアーズ オブ ザ キングダム': 'a used video game software case (thin plastic case for a handheld console game) with an invented cover: abstract green and gold shapes',
+    'エルデンリング': 'a used video game software case (blue-edged plastic case for a home console game) with an invented cover: dark abstract golden shapes',
+    'スプラトゥーン3': 'a used video game software case (thin plastic case for a handheld console game) with an invented cover: abstract colorful paint splashes',
+    '一番くじ フィギュア': 'a small generic collectible figure of an original fantasy swordsman in a cloak (not from any existing series), standing on a round black base',
+    'ガンプラ RG 未組立': 'an unassembled plastic model kit: a few plastic runners (sprues) of white, blue and grey robot parts in clear bags next to a plain cardboard box',
+    'すみっコぐらし ぬいぐるみ': 'a small soft pastel-colored plush toy of an original generic round bear (not any existing character)',
+    'ドブル': 'a small round tin can card game with a stack of round cards beside it, each card printed with simple invented symbols (shapes, stars, leaves)',
+    'レゴ クラシック': 'a pile of generic colorful plastic building bricks in a clear plastic storage box (no brand marks on the studs)',
+    'かがみの孤城': 'a used hardcover novel with an invented plain cover: an abstract illustration of a mirror shape in soft colors',
+    'ノルウェイの森 上下セット': 'a set of two used paperback novels side by side, one with a plain red cover and one with a plain green cover',
+    'SPY×FAMILY 1〜10巻': 'a neat stack of ten used manga paperback volumes seen from the spine side, spines in plain alternating colors with no text',
+    '葬送のフリーレン 1〜11巻': 'a neat row of eleven used manga paperback volumes seen from the spine side, spines in plain pale colors with no text',
+    'リーダブルコード': 'a used technical paperback book with an invented plain cover: simple abstract musical-note-like shapes on white',
+    'TOEIC 公式問題集 9': 'a used large-format exam workbook with an invented plain two-color cover of simple geometric blocks',
+    'ぐりとぐら': 'a used thin landscape-format picture book with an invented cover: simple abstract shapes in warm colors (no animals, no characters)',
+    'Number 最新号': 'a used sports magazine with an invented cover: an abstract illustration of a stadium, no people',
+    'アニメ ブルーレイ BOX': 'a used disc box set: a plain slipcase box holding several blue disc cases, cover with abstract shapes only',
+    'ノースフェイス ロゴTシャツ': 'a used plain black cotton crew-neck T-shirt laid flat',
+    'Echo Dot（第5世代）': 'a small spherical fabric-covered smart speaker with a flat base and a power cable',
+    'PlayStation 5': 'a white-and-black tall curved home video game console standing upright',
+    'PlayStation 4 500GB': 'a flat black angular home video game console with its power cable',
+    'DualSense ワイヤレスコントローラー': 'a white-and-black wireless gamepad for a home video game console',
+    'Joy-Con（L）/（R）': 'a pair of small detachable game controllers for a handheld console, one neon blue and one neon red',
+    'Nintendo Switch Lite': ('a modern one-piece handheld game console in turquoise, wider than tall: a wide landscape screen in the middle, '
+                             'a small stick and four arrow buttons on the left of the screen, a small stick and four round buttons on the right'),
+    '解析入門 I': 'a used hardcover university mathematics textbook with an invented plain cover: a simple geometric line pattern on dark blue, no title',
+    'OLYMPUS PEN E-PL9 レンズキット': 'a white retro-style compact mirrorless camera with a short zoom lens attached, with no markings at all',
+    'Canon EOS M200 ボディ': 'a small black compact mirrorless camera body without a lens (black body cap on the mount), with no markings at all',
+    'Anker Soundcore 2': 'a black rectangular portable Bluetooth speaker with a fabric-mesh front and rubber buttons on top, with no markings at all',
+}
+
+
+def number(items):
+    """同じ分類・同じ名前の出品に、何番目か（1から）を付ける。2番目からは、写真のキーを分ける。"""
+    seen = collections.Counter()
+    for it in items:
+        seen[(it['category'], it['name'])] += 1
+        it['nth'] = seen[(it['category'], it['name'])]
+    return items
+
+
 def key(it):
-    return hashlib.sha1((it['category'] + '|' + it['name']).encode()).hexdigest()[:16]
+    s = it['category'] + '|' + it['name'] + (f"|#{it['nth']}" if it['nth'] > 1 else '')
+    return hashlib.sha1(s.encode()).hexdigest()[:16]
 
 
 def prompt(it, i):
@@ -51,7 +109,8 @@ def prompt(it, i):
     # 家具や自転車は、机の上ではなく部屋の床に置く
     big = any(s in it['category'] for s in ('家具', '自転車'))
     place = 'standing on the floor of an ordinary room' if big else 'placed on ' + SURFACES[i % len(SURFACES)]
-    p = (f"A casual photo of a second-hand item for a Japanese flea-market app listing. The item: 「{it['name']}」 (category: {it['category']}; {attrs}). "
+    what = GENERIC[it['name']] if it['name'] in GENERIC else f"「{it['name']}」 (category: {it['category']}; {attrs})"
+    p = (f"A casual photo of a second-hand item for a Japanese flea-market app listing. The item: {what}. "
          f"Condition: {COND.get(it['condition'], 'used')}. "
          f"Taken by an ordinary person with a smartphone at home: the item is {place}, shot from slightly above, "
          "ordinary indoor room light, slightly uneven lighting and soft shadows, not a studio shot, no professional styling, realistic and a little plain. "
@@ -94,7 +153,7 @@ def generate(job):
         model = models[attempt % len(models)]
         url = f'https://aiplatform.googleapis.com/v1/projects/{project}/locations/global/publishers/google/models/{model}:generateContent'
         try:
-            req = urllib.request.Request(url, json.dumps(body).encode(), {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'})
+            req = urllib.request.Request(url, json.dumps(body).encode(), {'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json'})
             r = json.load(urllib.request.urlopen(req, timeout=180))
             parts = r['candidates'][0].get('content', {}).get('parts', [])
             img = next((p['inlineData'] for p in parts if 'inlineData' in p), None)
@@ -141,21 +200,26 @@ def to_jpeg(k):
     raise SystemExit(f'{k}: 200KB に収まりません')
 
 
-items = json.load(open(os.path.join(ROOT, 'internal/usecase/seed_demo.json')))['items']
-jobs = list(enumerate(pick(items, limit)))
-with ThreadPoolExecutor(2) as ex:
+items = number(json.load(open(os.path.join(ROOT, 'internal/usecase/seed_demo.json')))['items'])
+jobs = [(i, it) for i, it in enumerate(pick(items, limit)) if it['name'] not in NO_PHOTO]
+with ThreadPoolExecutor(4) as ex:
     list(ex.map(generate, jobs))
 # seed_demo.json の並びで書き出す。前に作って置いてある分（seed_images.json にもう載っている出品）は、出力先に画像がなくても残す
 path = os.path.join(ROOT, 'scripts/seed_images.json')
-known = {(e['category'], e['name']): e['image'] for e in json.load(open(path))} if os.path.exists(path) else {}
+known = {(e['category'], e['name'], e.get('nth', 1)): e['image'] for e in json.load(open(path))} if os.path.exists(path) else {}
 entries = []
 for it in items:
-    k = key(it)
+    k, ref = key(it), (it['category'], it['name'], it['nth'])
+    if it['name'] in NO_PHOTO:
+        continue
     if os.path.exists(f'{out}/raw/{k}.png'):
         to_jpeg(k)
-        known[(it['category'], it['name'])] = OBJECT_PREFIX + k + '.jpg'
-    if (it['category'], it['name']) in known and not any(e['category'] == it['category'] and e['name'] == it['name'] for e in entries):
-        entries.append({'category': it['category'], 'name': it['name'], 'image': known[(it['category'], it['name'])]})
+        known[ref] = OBJECT_PREFIX + k + '.jpg'
+    if ref in known:
+        e = {'category': it['category'], 'name': it['name'], 'image': known[ref]}
+        if it['nth'] > 1:
+            e['nth'] = it['nth']  # 同じ分類・同じ名前の出品の、何番目か
+        entries.append(e)
 with open(path, 'w') as f:
     json.dump(entries, f, ensure_ascii=False, indent=1)
     f.write('\n')

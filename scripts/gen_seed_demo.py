@@ -3,7 +3,7 @@
 # 出品の写真は scripts/seed_images.json（分類・商品名 → 保存先の名前）から付ける。写真そのものは Cloud Storage の seed/items/ に置いてある
 # （scripts/gen_seed_images.py で作る）。ここに載っていない出品は、写真なしになる。
 import json, os, sys
-IMG = {(e['category'], e['name']): e['image'] for e in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'seed_images.json')))}
+IMG = {(e['category'], e['name'], e.get('nth', 1)): e['image'] for e in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'seed_images.json')))}
 E='家電・スマホ・カメラ > '; G='ゲーム・おもちゃ > '; B='本・音楽・映像 > '; F='ファッション > '; C='コスメ・美容'; I='インテリア・生活 > '; S='スポーツ・アウトドア > '
 # (分類, [(商品名, 状態, これ以上なら売る, 進め方, {項目})], (探しものの文章, まとめ, これ以下なら買う))
 D = [
@@ -412,14 +412,15 @@ MID = [
  (F+'靴', '靴ならなんでも', '靴', 15000),
  (B+'本', '本ならなんでも', '本', 5000),
 ]
-items=[]; intents=[]
+items=[]; intents=[]; NTH={}
 for path, its, (text, summary, maxp) in D:
     for n,cond,minp,style,attrs in its:
         it={'category':path,'name':n,'condition':cond,'description':'デモ用の相手役の出品です。','style':style,'attributes':{k:v for k,v in attrs.items() if v}}
         if minp: it['min_price']=minp
         it['attributes'].setdefault('damage','目立った傷なし' if cond in ('new','like_new','good') else '使用感あり')
         it['attributes'].setdefault('accessories','なし')
-        if (path,n) in IMG: it['image']=IMG.pop((path,n))  # 同じ分類・同じ名前の出品が2つあれば、最初の1つにだけ付ける
+        NTH[(path,n)]=NTH.get((path,n),0)+1  # 同じ分類・同じ名前の出品は、何番目かで写真を分ける
+        if (path,n,NTH[(path,n)]) in IMG: it['image']=IMG[(path,n,NTH[(path,n)])]
         items.append(it)
     intents.append({'category':path,'text':text,'summary':summary,'condition':'poor','max_price':maxp,'style':'quick','required':[],'preferred':[]})
 for path,text,summary,maxp in MID:
