@@ -171,7 +171,8 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Users:          usecase.NewUserUsecase(mysql.NewUserRepository(db), cfg.DemoEmails),
 		Images:         imagesUC,
 		Analyze: usecase.NewAnalyzeUsecase(imageRepo, images, mysql.NewCategoryRepository(db), ai).
-			WithDailyLimit(usage, cfg.AIDailyLimit, time.Now),
+			WithDailyLimit(usage, cfg.AIDailyLimit, time.Now).
+			WithItems(mysql.NewItemRepository(db)),
 		Items:         itemsUC,
 		Storage:       images,
 		Negotiations:  negotiator,

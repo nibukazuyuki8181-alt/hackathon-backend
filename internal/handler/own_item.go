@@ -12,6 +12,7 @@ import (
 // ownItemHandler は、出品者本人向けの出品の API。
 type ownItemHandler struct {
 	items   *usecase.ItemUsecase
+	analyze *usecase.AnalyzeUsecase // 写真をあとから足すとき（nil なら、その口を作らない）
 	storage domain.ImageStorage
 }
 
@@ -236,4 +237,50 @@ func (h *ownItemHandler) delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+type conflictResponse struct {
+	Key     string `json:"key"`
+	Current string `json:"current"`
+	Photo   string `json:"photo"`
+}
+
+// addImages は、出品した商品に、あとから写真を足す。本文は {"image_ids": ["…"]}（POST /items/images の image_id。1回に8枚まで）。
+// 返り値は {"item": GET /items/{id} と同じ形, "filled": [確認済みになった項目のキー], "conflicts": [{key, current, photo}], "analyzed": 読み取れたか}。
+func (h *ownItemHandler) addImages(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	var req struct {
+		ImageIDs []string `json:"image_ids"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeError(w, r, err)
+		return
+	}
+	ids := make([]uint64, 0, len(req.ImageIDs))
+	for _, s := range req.ImageIDs {
+		n, err := strconv.ParseUint(s, 10, 64)
+		if err != nil {
+			writeError(w, r, domain.NewError(domain.KindBadRequest, "invalid_images", "写真が見つかりません。もう一度選んでください"))
+			return
+		}
+		ids = append(ids, n)
+	}
+	res, err := h.analyze.AddPhotos(r.Context(), userFrom(r.Context()), id, ids)
+	if err != nil {
+		writeError(w, r, err)
+		return
+	}
+	conflicts := make([]conflictResponse, 0, len(res.Conflicts))
+	for _, c := range res.Conflicts {
+		conflicts = append(conflicts, conflictResponse{Key: c.Key, Current: c.Current, Photo: c.Photo})
+	}
+	filled := res.Filled
+	if filled == nil {
+		filled = []string{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"item": h.toResponse(r.Context(), res.Item), "filled": filled, "conflicts": conflicts, "analyzed": res.Analyzed})
 }

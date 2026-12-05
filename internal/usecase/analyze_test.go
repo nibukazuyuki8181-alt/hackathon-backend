@@ -66,11 +66,14 @@ type fakeAI struct {
 	judge func(domain.JudgeMatchInput) domain.MatchJudgement
 	// 出品禁止物のルールの、AI の判定（分類と確かさ）
 	restriction, certainty string
+	pse                    bool // 写真に PSE マークが写っている
+	calls                  int  // 写真の読み取りを呼んだ回数
 }
 
 func (f *fakeAI) AnalyzeItem(_ context.Context, in domain.AnalyzeInput) (domain.RawAnalyzeResult, error) {
 	f.got = in
-	return domain.RawAnalyzeResult{CategoryName: "充電器・モバイルバッテリー", Name: "Anker", Condition: "good",
+	f.calls++
+	return domain.RawAnalyzeResult{PSEMarkVisible: f.pse, CategoryName: "充電器・モバイルバッテリー", Name: "Anker", Condition: "good",
 		Attributes:      []domain.RawAttribute{{Key: "brand", Value: "Anker", Status: "observed", Source: "photo"}},
 		RestrictionCode: f.restriction, RestrictionCertainty: f.certainty}, f.err
 }

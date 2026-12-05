@@ -385,3 +385,61 @@ func orDefault[T ~string](v, def T) T {
 	}
 	return v
 }
+
+// AddImages は、募集中の出品に写真を足す。attrs があれば、項目を置きかえて探し直す。
+func (r *ItemRepository) AddImages(ctx context.Context, itemID, ownerID uint64, imageIDs []uint64, attrs *[]domain.Attribute) error {
+	return inTx(ctx, r.db, func(tx *sql.Tx) error {
+		var status string
+		if err := tx.QueryRowContext(ctx, `SELECT status FROM items WHERE id = ? AND owner_id = ? FOR UPDATE`, itemID, ownerID).Scan(&status); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return domain.ErrNotFound
+			}
+			return fmt.Errorf("lock item: %w", err)
+		}
+		switch domain.ItemStatus(status) {
+		case domain.ItemActive:
+		case domain.ItemNegotiating:
+			return domain.ErrItemNegotiating
+		default:
+			return domain.ErrItemUnavailable
+		}
+		var count, next int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(MAX(sort_order) + 1, 0) FROM item_images WHERE item_id = ?`, itemID).Scan(&count, &next); err != nil {
+			return fmt.Errorf("count images: %w", err)
+		}
+		if count+len(imageIDs) > domain.MaxItemImageCount {
+			return domain.ErrTooManyImages
+		}
+		for i, imgID := range imageIDs {
+			res, err := tx.ExecContext(ctx, `UPDATE item_images SET item_id = ?, sort_order = ? WHERE id = ? AND owner_id = ? AND item_id IS NULL`,
+				itemID, next+i, imgID, ownerID)
+			if err != nil {
+				return fmt.Errorf("attach image: %w", err)
+			}
+			if n, _ := res.RowsAffected(); n != 1 {
+				return domain.ErrConflict
+			}
+		}
+		if attrs == nil {
+			_, err := tx.ExecContext(ctx, `UPDATE items SET version = version + 1 WHERE id = ?`, itemID)
+			return err
+		}
+		// 項目が変わった: PATCH で項目を変えたときと同じように、判定を消して、下調べからやり直す
+		if _, err := tx.ExecContext(ctx, `DELETE FROM item_attributes WHERE item_id = ?`, itemID); err != nil {
+			return fmt.Errorf("replace attributes: %w", err)
+		}
+		if err := insertAttributes(ctx, tx, itemID, *attrs); err != nil {
+			return err
+		}
+		if err := syncPSERequest(ctx, tx, itemID, *attrs); err != nil {
+			return err
+		}
+		if err := forgetJudgements(ctx, tx, "item_id", itemID); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE items SET version = version + 1, knowledge = NULL, knowledge_at = NULL WHERE id = ?`, itemID); err != nil {
+			return fmt.Errorf("reset knowledge: %w", err)
+		}
+		return enqueueJob(ctx, tx, string(domain.JobResearchItem), itemID)
+	})
+}

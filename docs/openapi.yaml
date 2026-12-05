@@ -602,6 +602,18 @@ paths:
         "400": { description: invalid_report }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /items/{id}/images:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      tags: [M2 出品]
+      summary: 出品した商品に、あとから写真を足す（商品からのお願いに写真で答える）。本文 {image_ids: [POST /items/images の image_id]}（1回に8枚まで、合計20枚まで）。足した写真だけを、いまの商品名・カテゴリ・説明を文脈にして読み取り、いま未確認か推定の項目だけを、写真からはっきり読めた値で埋める（確かめた値・すでに読めている値は書き換えない。商品名・カテゴリ・状態・金額は変えない）。項目が変わったら、お願いを片づけて探し直す。読み取りは AI_DAILY_LIMIT の analyze の枠に数える
+      responses:
+        "200": { description: "{item: GET /items/{id} と同じ形, filled: [今回確認済みになった項目のキー], conflicts: [{key, current, photo}], analyzed: 読み取れたか（Gemini の混雑・失敗、1日の上限のときは false。写真は足してある）}" }
+        "400": { description: "too_many_images（1回に9枚以上・合計が20枚を超える）/ invalid_images（空・重複・ない写真・他人の写真・すでに出品に使われている写真）" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "negotiating（金額を相談中）/ item_unavailable（売れた・削除した）" }
+        "422": { description: "prohibited_item（足した写真で「出品できないもの」と判定。写真は足さない。本文に restriction）" }
+
   /restrictions:
     get:
       tags: [M2 出品]
