@@ -92,3 +92,28 @@ func TestReplyContext(t *testing.T) {
 		t.Errorf("no messages: %v", got)
 	}
 }
+
+// 返信の言語は、いちばん新しい相手のメッセージで決める（モデルに判断させない）。
+func TestReplyLang(t *testing.T) {
+	cases := []struct {
+		name     string
+		msgs     []ReplyTurn
+		fallback Lang
+		want     Lang
+	}{
+		{"メッセージなしは、お知らせの言語", nil, LangEn, LangEn},
+		{"メッセージなし（日本語）", nil, LangJa, LangJa},
+		{"相手が英語", []ReplyTurn{{Mine: true, Body: "こんにちは"}, {Body: "Thank you! I shipped it."}}, LangJa, LangEn},
+		{"相手が日本語", []ReplyTurn{{Body: "Hello"}, {Body: "発送しました"}}, LangEn, LangJa},
+		{"英字まじりの日本語は日本語", []ReplyTurn{{Body: "Anker の充電器、OK です"}}, LangEn, LangJa},
+		{"いちばん新しい相手のメッセージを見る（自分の文は見ない）", []ReplyTurn{{Body: "Thanks!"}, {Mine: true, Body: "ありがとうございます"}}, LangJa, LangEn},
+		{"自分の文しかなければ、それで決める", []ReplyTurn{{Mine: true, Body: "Hi there"}}, LangJa, LangEn},
+		{"数字や記号だけなら、お知らせの言語", []ReplyTurn{{Body: "👍 123"}}, LangJa, LangJa},
+		{"半角カタカナも日本語", []ReplyTurn{{Body: "ｱﾘｶﾞﾄｳ"}}, LangEn, LangJa},
+	}
+	for _, c := range cases {
+		if got := ReplyLang(c.msgs, c.fallback); got != c.want {
+			t.Errorf("%s: got %s, want %s", c.name, got, c.want)
+		}
+	}
+}

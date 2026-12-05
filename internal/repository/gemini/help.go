@@ -11,7 +11,7 @@ import (
 
 const (
 	// HelpAskPromptVersion は、使い方の質問に答えるプロンプトの版。
-	HelpAskPromptVersion = "help_ask.v1"
+	HelpAskPromptVersion = "help_ask.v2"
 	// HelpGuideVersion は、答えの根拠にする文書（アプリの使い方と決まり）の版。
 	HelpGuideVersion = "help_guide.v2"
 )
@@ -30,25 +30,6 @@ var helpSystem = func() string {
 	return b.String()
 }()
 
-// helpSchema は、出力の形。link_keys は、決まった一覧の key だけにする。
-var helpSchema = func() map[string]any {
-	keys := make([]string, 0, len(domain.HelpLinkDefs))
-	for _, d := range domain.HelpLinkDefs {
-		keys = append(keys, d.Key)
-	}
-	return map[string]any{
-		"type": "object",
-		"properties": map[string]any{
-			"known":     map[string]any{"type": "boolean"},
-			"answer":    map[string]any{"type": "string"},
-			"link_keys": map[string]any{"type": "array", "maxItems": domain.MaxHelpLinks, "items": map[string]any{"type": "string", "enum": keys}},
-		},
-		"required": []string{"known", "answer", "link_keys"},
-		// 先に「文書から答えられるか」を決めさせてから、答えを書かせる
-		"propertyOrdering": []string{"known", "answer", "link_keys"},
-	}
-}()
-
 // helpUserText は、質問とこれまでのやりとりを、データとして区切って渡す文を作る。
 func helpUserText(in domain.HelpInput) string {
 	var b strings.Builder
@@ -64,15 +45,13 @@ func helpUserText(in domain.HelpInput) string {
 }
 
 // AnswerHelp は、文書をもとに、使い方の質問に答える。質問も答えも、ログに出さない。
+// 出力の形（JSON Schema）は指定せず、決まった書き方（1行目 KNOWN、2行目 LINKS、3行目から本文）で答えさせて parseHelpText で読む
+// （形を指定すると、返事が遅くなることが多かった）。書き方が崩れていたら、分からない側（known=false と使い方のページ）に倒す。
 func (c *Client) AnswerHelp(ctx context.Context, in domain.HelpInput) (domain.HelpRaw, error) {
-	var out struct {
-		Known    bool     `json:"known"`
-		Answer   string   `json:"answer"`
-		LinkKeys []string `json:"link_keys"`
-	}
-	// 対話型の呼び出し（返事が遅ければ、もう1つ並べて出す。合計 20 秒で打ち切る）
-	if err := c.generateInteractive(ctx, helpSystem, []part{textPart(helpUserText(in))}, helpSchema, &out); err != nil {
+	// 対話型の呼び出し（返事が遅ければ、もう1つ並べて出す。合計 20 秒で打ち切る）。考える量はいちばん少なくする
+	text, err := c.withMinimalThinking().generateInteractivePlain(ctx, helpSystem, []part{textPart(helpUserText(in))})
+	if err != nil {
 		return domain.HelpRaw{}, err
 	}
-	return domain.HelpRaw{Answer: out.Answer, Known: out.Known, LinkKeys: out.LinkKeys}, nil
+	return parseHelpText(text), nil
 }

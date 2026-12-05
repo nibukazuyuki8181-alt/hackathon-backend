@@ -74,10 +74,19 @@ func (c *Client) generateWith(ctx context.Context, model, system string, parts [
 
 // generateJSON は、Gemini を1回呼び、JSON Schema に沿った答えの文字列を返す。
 func (c *Client) generateJSON(ctx context.Context, model, system string, parts []part, schema map[string]any) (string, error) {
-	gen := map[string]any{
-		"temperature":      c.opts.Temperature,
-		"responseMimeType": "application/json",
-		"responseSchema":   schema,
+	return c.generateRaw(ctx, model, system, parts, map[string]any{"responseMimeType": "application/json", "responseSchema": schema})
+}
+
+// generatePlain は、Gemini を1回呼び、形を指定しないふつうの文章の答えを返す（読むのは Go の役目）。
+func (c *Client) generatePlain(ctx context.Context, model, system string, parts []part) (string, error) {
+	return c.generateRaw(ctx, model, system, parts, nil)
+}
+
+// generateRaw は、Gemini を1回呼ぶ。format は、出力の形の指定（generationConfig に足す項目。nil なら指定しない）。
+func (c *Client) generateRaw(ctx context.Context, model, system string, parts []part, format map[string]any) (string, error) {
+	gen := map[string]any{"temperature": c.opts.Temperature}
+	for k, v := range format {
+		gen[k] = v
 	}
 	if c.opts.ThinkingLevel != "" {
 		gen["thinkingConfig"] = map[string]any{"thinkingLevel": c.opts.ThinkingLevel}
@@ -114,10 +123,18 @@ var (
 	interactiveTotalTimeout = 20 * time.Second
 )
 
-// generateInteractive は、対話型の呼び出し。出力の形は generate と同じ。
-// 設定の誤り（domain.ErrAIConfig）のときは、やり直さない。出力が JSON として読めないときも、やり直さない。
+// generateInteractivePlain は、対話型の呼び出し。形を指定しないふつうの文章の答えを返す
+// （対話型の3つは、出力の形を指定しない。responseSchema を付けると、返事が遅くなることが多かった。読むのは plain.go）。
+func (c *Client) generateInteractivePlain(ctx context.Context, system string, parts []part) (string, error) {
+	return c.interactive(ctx, func(ctx context.Context) (string, error) {
+		return c.generatePlain(ctx, c.opts.Model, system, parts)
+	})
+}
+
+// interactive は、対話型の呼び出しの待ち方（上の説明のとおり）で once を呼び、先に返った答えを返す。
+// 設定の誤り（domain.ErrAIConfig）のときは、やり直さない。
 // 回数の上限は、呼び出し側（usecase）が1回の依頼につき1回だけ数える（ここで並べて出した分は数えない）。
-func (c *Client) generateInteractive(ctx context.Context, system string, parts []part, schema map[string]any, out any) error {
+func (c *Client) interactive(ctx context.Context, once func(ctx context.Context) (string, error)) (string, error) {
 	start := time.Now()
 	ctx, cancel := context.WithTimeout(ctx, interactiveTotalTimeout)
 	defer cancel() // 先に返ったほうを使ったら、残りの呼び出しを止める
@@ -128,7 +145,7 @@ func (c *Client) generateInteractive(ctx context.Context, system string, parts [
 	results := make(chan result, interactiveAttempts) // 止めたあとに返ってくる分も受け取れる大きさ
 	launch := func() {
 		go func() {
-			text, err := c.generateJSON(ctx, c.opts.Model, system, parts, schema)
+			text, err := once(ctx)
 			results <- result{text, err}
 		}()
 	}
@@ -142,11 +159,11 @@ func (c *Client) generateInteractive(ctx context.Context, system string, parts [
 		case r := <-results:
 			pending--
 			if r.err == nil {
-				return decodeOutput(r.text, out)
+				return r.text, nil
 			}
 			last = r.err
 			if !errors.Is(r.err, domain.ErrAIBusy) || ctx.Err() != nil {
-				return r.err
+				return "", r.err
 			}
 			if launched < interactiveAttempts {
 				// 本文は出さない（何秒で、なぜ失敗したかだけ）
@@ -162,7 +179,7 @@ func (c *Client) generateInteractive(ctx context.Context, system string, parts [
 			}
 		}
 	}
-	return last
+	return "", last
 }
 
 // minimalThinkingModels は、thinkingLevel に minimal を指定できると確かめたモデル（12/5 に Vertex の global で確認）。
