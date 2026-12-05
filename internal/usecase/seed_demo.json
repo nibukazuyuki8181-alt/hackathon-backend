@@ -1504,8 +1504,7 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 800,
-   "image": "seed/items/v1/d2a948b5b8307387.jpg"
+   "min_price": 800
   },
   {
    "category": "ゲーム・おもちゃ > おもちゃ > ぬいぐるみ",
@@ -1736,8 +1735,7 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 400,
-   "image": "seed/items/v1/13cd20a31b37eb43.jpg"
+   "min_price": 400
   },
   {
    "category": "本・音楽・映像 > 本 > 絵本・児童書",
