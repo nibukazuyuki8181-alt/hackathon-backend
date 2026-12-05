@@ -75,6 +75,40 @@ func MergePhotoAttributes(current, read []Attribute, pseVisible bool) (merged []
 
 // 写真を足せないときの理由（repository が返す）。
 var (
-	ErrItemNegotiating = errorString("item is negotiating") // 金額を相談中（確認待ちを含む）
+	ErrItemNegotiating = errorString("item is negotiating") // 金額がまとまって、購入者の手続きを待っている
 	ErrTooManyImages   = errorString("too many images")     // 合計が上限を超える
 )
+
+// RemoveConfirmed は、一致の判定で「確かめられなかった項目」として残してある名前（unconfirmed）から、
+// 確認済みになった項目（confirmed は項目のキー）を外す。名前は、項目のキー（model）か表示名（型番）で書かれている。
+// 自由項目（購入者が付けた名前）は、どの項目に当たるか分からないので残す。
+func RemoveConfirmed(unconfirmed, confirmed []string) []string {
+	done := map[string]bool{}
+	for _, k := range confirmed {
+		done[foldText(k)] = true
+		if label := AttributeLabels[k]; label != "" {
+			done[foldText(label)] = true
+		}
+	}
+	out := []string{}
+	for _, name := range unconfirmed {
+		if !done[foldText(name)] {
+			out = append(out, name)
+		}
+	}
+	return out
+}
+
+// CanAddPhotos は、出品に写真を足せるか。募集中か、金額を相談中（交渉が running）なら足せる。
+// まとまって購入者を待っている（agreed）出品は ErrItemNegotiating、売れた・削除した出品は ErrItemUnavailable。
+func CanAddPhotos(status ItemStatus, negotiation NegotiationStatus) error {
+	switch {
+	case status == ItemActive:
+		return nil
+	case status == ItemNegotiating && negotiation == NegRunning:
+		return nil
+	case status == ItemNegotiating:
+		return ErrItemNegotiating
+	}
+	return ErrItemUnavailable
+}

@@ -77,6 +77,8 @@ type ItemDetail struct {
 	Attributes    []Attribute
 	Images        []ItemImage
 	NegotiationID *uint64 // 交渉中・確認待ちの交渉
+	// NegotiationStatus は、その交渉の状態（running＝金額を相談中 / agreed＝まとまって購入者を待っている）。なければ空
+	NegotiationStatus NegotiationStatus
 }
 
 // ItemSummary は一覧の1行。
@@ -131,10 +133,13 @@ type ItemRepository interface {
 	// Delete は削除済みにし、進行中の交渉を取り消す。売れていれば ErrConflict。
 	Delete(ctx context.Context, id uint64) error
 	CountCreatedSince(ctx context.Context, ownerID uint64, since time.Time) (int, error)
-	// AddImages は、募集中の出品に、本人がアップロードした（まだどの出品にも使っていない）写真を足す（1トランザクション）。
-	// attrs が nil でなければ、項目をそれに置きかえ、解決した「商品からのお願い」を片づけ、
-	// 交渉に進まなかった組み合わせの判定を消して、下調べからやり直す（PATCH で項目を変えたときと同じ）。
-	// 売れた・削除した出品は ErrItemUnavailable、相談中は ErrItemNegotiating、合計が上限を超えるなら ErrTooManyImages、
-	// 使えない写真（ほかの出品に使われている・他人の写真）があれば ErrConflict。
-	AddImages(ctx context.Context, itemID, ownerID uint64, imageIDs []uint64, attrs *[]Attribute) error
+	// AddImages は、出品に、本人がアップロードした（まだどの出品にも使っていない）写真を足す（1トランザクション）。
+	// 足せるのは、募集中か、金額を相談中（交渉が running）の出品。まとまって購入者を待っている（agreed）出品は ErrItemNegotiating
+	// （購入者が確かめている内容を、途中で変えないため）。売れた・削除した出品は ErrItemUnavailable。
+	// attrs が nil でなければ、項目をそれに置きかえ、解決した「商品からのお願い」を片づける。confirmed は今回確認済みになった項目のキー。
+	//   - 募集中: 交渉に進まなかった組み合わせの判定を消して、下調べからやり直す（PATCH で項目を変えたときと同じ）
+	//   - 相談中: 判定は消さず、探し直しもしない。進行中の交渉の「確かめられなかった項目」から confirmed を外す
+	//     （交渉係は毎回の1手で出品の項目を読み直すので、次の1手から新しい項目が渡る）
+	// 合計が上限を超えるなら ErrTooManyImages、使えない写真（ほかの出品に使われている・他人の写真）があれば ErrConflict。
+	AddImages(ctx context.Context, itemID, ownerID uint64, imageIDs []uint64, attrs *[]Attribute, confirmed []string) error
 }
