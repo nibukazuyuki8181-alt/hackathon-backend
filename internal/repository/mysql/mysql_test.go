@@ -1566,3 +1566,109 @@ func TestRatings(t *testing.T) {
 	}
 	_ = thirdItem
 }
+
+// 出品した商品に、あとから写真を足す。項目が埋まったら、お願いを片づけて探し直す。
+func TestItemAddImages(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	users := NewUserRepository(db)
+	owner, _ := users.Create(ctx, domain.User{FirebaseUID: "ai-o", Email: "o@x", DisplayName: "o", Role: domain.RoleUser})
+	other, _ := users.Create(ctx, domain.User{FirebaseUID: "ai-x", Email: "x@x", DisplayName: "x", Role: domain.RoleUser})
+	imgs, r := NewItemImageRepository(db), NewItemRepository(db)
+	img := func(uid uint64, name string) uint64 {
+		i, err := imgs.Create(ctx, domain.ItemImage{OwnerID: uid, ObjectName: name, Kind: domain.ImageLabel})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return i.ID
+	}
+	attrs := domain.WithPSEMark([]domain.Attribute{{Key: "model", Status: domain.StatusUnknown}}, nil)
+	it, err := r.Create(ctx, domain.Item{OwnerID: owner.ID, CategoryID: 106, Name: "充電器", Condition: domain.ConditionGood, MinPrice: u32(3000),
+		NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true, RestrictionCode: domain.CodeBattery}, attrs, []uint64{img(owner.ID, "m.jpg")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, _ := r.FindDetail(ctx, it.ID)
+	if !d.HasRequest || len(d.Images) != 1 {
+		t.Fatalf("fixture = %+v", d)
+	}
+	jobs := func(typ string) (n int) {
+		_ = db.QueryRow(`SELECT COUNT(*) FROM jobs WHERE type = ? AND ref_id = ?`, typ, it.ID).Scan(&n)
+		return
+	}
+	// 交渉に進まなかった判定を1つ置いておく（項目が変わったら消える）
+	in, _ := NewIntentRepository(db).Create(ctx, domain.Intent{UserID: other.ID, OriginalText: "充電器", MaxPrice: 7000, NegotiationStyle: domain.StyleBalanced,
+		Status: domain.IntentActive, Conditions: domain.IntentConditions{CategoryID: 105, DesiredCondition: domain.ConditionFair}})
+	if _, err := NewMatchRepository(db).SaveMatch(ctx, it.ID, in.ID, domain.MatchJudgement{Status: domain.MatchPossible, UnconfirmedKeys: []string{"model"}}); err != nil {
+		t.Fatal(err)
+	}
+	matches := func() (n int) {
+		_ = db.QueryRow(`SELECT COUNT(*) FROM matches WHERE item_id = ?`, it.ID).Scan(&n)
+		return
+	}
+	research := jobs("research_item")
+
+	// 項目を変えずに写真だけ足す: 並びの最後に付く。お願い・判定はそのまま、探し直しもしない
+	a, b := img(owner.ID, "a.jpg"), img(owner.ID, "b.jpg")
+	if err := r.AddImages(ctx, it.ID, owner.ID, []uint64{a, b}, nil); err != nil {
+		t.Fatal(err)
+	}
+	d2, _ := r.FindDetail(ctx, it.ID)
+	if len(d2.Images) != 3 || d2.Images[1].ID != a || d2.Images[2].ID != b || !d2.HasRequest || d2.Version != d.Version+1 || matches() != 1 || jobs("research_item") != research {
+		t.Fatalf("photos only = %+v matches=%d", d2.Images, matches())
+	}
+	// 使えない写真: もう使った写真・他人の写真。1枚でもだめなら、どれも足さない
+	c := img(owner.ID, "c.jpg")
+	for name, ids := range map[string][]uint64{"used": {c, a}, "someone else's": {c, img(other.ID, "x.jpg")}} {
+		if err := r.AddImages(ctx, it.ID, owner.ID, ids, nil); !errors.Is(err, domain.ErrConflict) {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if d3, _ := r.FindDetail(ctx, it.ID); len(d3.Images) != 3 {
+		t.Errorf("a failed add must not attach anything: %d", len(d3.Images))
+	}
+	// 他人の出品には足せない
+	if err := r.AddImages(ctx, it.ID, other.ID, []uint64{img(other.ID, "y.jpg")}, nil); !errors.Is(err, domain.ErrNotFound) {
+		t.Errorf("other user's item: %v", err)
+	}
+
+	// 項目が埋まった: 項目を置きかえ、お願いを片づけ、交渉に進まなかった判定を消して、下調べからやり直す
+	model, yes, src := "A1651", domain.PSEMarkPresent, domain.SourcePhoto
+	filled := []domain.Attribute{{Key: "model", Value: &model, Status: domain.StatusObserved, Source: &src},
+		{Key: domain.PSEMarkKey, Value: &yes, Status: domain.StatusObserved, Source: &src}}
+	if err := r.AddImages(ctx, it.ID, owner.ID, []uint64{c}, &filled); err != nil {
+		t.Fatal(err)
+	}
+	d4, _ := r.FindDetail(ctx, it.ID)
+	if len(d4.Images) != 4 || d4.HasRequest || len(d4.Attributes) != 2 || *d4.Attributes[0].Value != "A1651" || d4.Attributes[1].Status != domain.StatusObserved {
+		t.Errorf("after filling = %+v request=%v", d4.Attributes, d4.HasRequest)
+	}
+	if matches() != 0 || jobs("research_item") != research+1 {
+		t.Errorf("must search again: matches=%d research jobs %d -> %d", matches(), research, jobs("research_item"))
+	}
+	if d4.Name != d.Name || d4.CategoryID != d.CategoryID || d4.Condition != d.Condition || *d4.MinPrice != *d.MinPrice {
+		t.Errorf("name, category, condition and price must not change: %+v", d4.Item)
+	}
+
+	// 合計20枚まで（いま4枚。17枚は足せない、16枚は足せる）
+	var many []uint64
+	for i := 0; i < 17; i++ {
+		many = append(many, img(owner.ID, fmt.Sprintf("n%d.jpg", i)))
+	}
+	if err := r.AddImages(ctx, it.ID, owner.ID, many, nil); !errors.Is(err, domain.ErrTooManyImages) {
+		t.Errorf("21 photos: %v", err)
+	}
+	if err := r.AddImages(ctx, it.ID, owner.ID, many[:16], nil); err != nil {
+		t.Errorf("20 photos: %v", err)
+	}
+	// 相談中・売れた・削除した出品には足せない
+	last := many[16]
+	for status, want := range map[string]error{"negotiating": domain.ErrItemNegotiating, "sold": domain.ErrItemUnavailable, "deleted": domain.ErrItemUnavailable} {
+		if _, err := db.Exec(`UPDATE items SET status = ? WHERE id = ?`, status, it.ID); err != nil {
+			t.Fatal(err)
+		}
+		if err := r.AddImages(ctx, it.ID, owner.ID, []uint64{last}, nil); !errors.Is(err, want) {
+			t.Errorf("%s: %v", status, err)
+		}
+	}
+}

@@ -63,7 +63,10 @@ func NewRouter(d Deps) http.Handler {
 			mux.Handle("POST /items/analyze", user(items.analyzeItem))
 		}
 		if d.Items != nil {
-			own := &ownItemHandler{items: d.Items, storage: d.Storage}
+			own := &ownItemHandler{items: d.Items, analyze: d.Analyze, storage: d.Storage}
+			if d.Analyze != nil {
+				mux.Handle("POST /items/{id}/images", user(own.addImages))
+			}
 			mux.Handle("POST /items", user(own.create))
 			mux.Handle("GET /me/items", user(own.list))
 			mux.Handle("GET /items/{id}", user(own.get))
