@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// エージェントタブ（GET /me/agent）に出すもの。1回の呼び出しで、お知らせ・あなたの番・金額を相談中・相手を探している を返す。
+// 「探す」「売る」タブ（GET /me/agent）に出すもの。1回の呼び出しで、お知らせ・やること・金額を相談中・相手を探している を返す。
 // 自分の非公開の金額（min_price / max_price）と、相手の情報（名前・条件）は入れない。
 
 // AgentSide は、その行が自分の探しもの側（buy）か出品側（sell）か。
@@ -16,7 +16,7 @@ const (
 	AgentSell AgentSide = "sell"
 )
 
-// TurnKind は「あなたの番」の種類。
+// TurnKind は「やること」の種類。
 type TurnKind string
 
 const (
@@ -29,7 +29,7 @@ const (
 	TurnRequest       TurnKind = "request"        // 商品からのお願い（A2。まだ作っていないので、いまは出ない）
 )
 
-// Deal は、1つの交渉とそこから成立した取引を、エージェントタブに出すためにまとめたもの。
+// Deal は、1つの交渉とそこから成立した取引を、「探す」「売る」タブに出すためにまとめたもの。
 type Deal struct {
 	NegotiationID  uint64
 	OrderID        uint64 // 取引が成立していなければ 0
@@ -107,7 +107,7 @@ func (d Deal) title(side AgentSide) string {
 	return d.ItemName
 }
 
-// AgentTurn は「あなたの番」の1枚。
+// AgentTurn は「やること」の1枚。
 type AgentTurn struct {
 	Kind     TurnKind
 	Side     AgentSide
@@ -167,7 +167,7 @@ type AgentNotice struct {
 	CreatedAt time.Time
 }
 
-// AgentView は、エージェントタブの全部。
+// AgentView は、「探す」「売る」タブの全部。
 type AgentView struct {
 	Notices     []AgentNotice
 	YourTurn    []AgentTurn
@@ -185,8 +185,8 @@ const (
 	NoticeRefConversation
 )
 
-// noticeTypes は、エージェントタブに出すお知らせの種類と、画面向けの名前・RefID の指す先。
-// ここにない種類（買い手が見つかった・交渉し直しになった など）は、エージェントタブには出さない
+// noticeTypes は、「探す」「売る」タブに出すお知らせの種類と、画面向けの名前・RefID の指す先。
+// ここにない種類（買い手が見つかった・交渉し直しになった など）は、「探す」「売る」タブには出さない
 // （「金額を相談中」の行で分かる）。
 var noticeTypes = map[NotificationType]struct {
 	name string
@@ -205,7 +205,7 @@ var noticeTypes = map[NotificationType]struct {
 	NotifyCancelled:   {"cancelled", NoticeRefOrder},
 }
 
-// AgentNoticeTypes は、エージェントタブに出すお知らせの種類（notifications.type の値）。
+// AgentNoticeTypes は、「探す」「売る」タブに出すお知らせの種類（notifications.type の値）。
 func AgentNoticeTypes() []NotificationType {
 	out := make([]NotificationType, 0, len(noticeTypes))
 	for t := range noticeTypes {
@@ -214,13 +214,13 @@ func AgentNoticeTypes() []NotificationType {
 	return out
 }
 
-// NoticeRef は、お知らせの RefID が何を指すか（エージェントタブに出さない種類なら ok=false）。
+// NoticeRef は、お知らせの RefID が何を指すか（「探す」「売る」タブに出さない種類なら ok=false）。
 func NoticeRef(t NotificationType) (NoticeRefKind, bool) {
 	nt, ok := noticeTypes[t]
 	return nt.ref, ok
 }
 
-// MaxAgentNotices は、エージェントタブに出すお知らせの数。
+// MaxAgentNotices は、「探す」「売る」タブに出すお知らせの数。
 const MaxAgentNotices = 10
 
 // NoticeWithDeal は、未読のお知らせと、それが指す交渉・取引。
@@ -229,7 +229,7 @@ type NoticeWithDeal struct {
 	Deal         Deal
 }
 
-// BuildAgentView は、エージェントタブを組み立てる（純粋な関数）。
+// BuildAgentView は、「探す」「売る」タブを組み立てる（純粋な関数）。
 //   - deals: その人が当事者の、進行中の交渉（running / agreed）と、終わっていない取引（発送待ち・発送済み）
 //   - items / intents: その人の出品と探しもの（削除したものは除く）
 //   - notices: 未読のお知らせ（新しい順）
@@ -249,7 +249,7 @@ func BuildAgentView(userID uint64, deals []Deal, items []ItemSummary, intents []
 		v.Notices = append(v.Notices, AgentNotice{ID: n.Notification.ID, Type: nt.name, Title: n.Deal.title(side), Ref: ref, CreatedAt: n.Notification.CreatedAt})
 	}
 
-	// あなたの番: 購入手続き → 取り消しの申請への回答 → 発送 → 受け取り → 金額が空欄の出品
+	// やること: 購入手続き → 取り消しの申請への回答 → 発送 → 受け取り → 金額が空欄の出品
 	var purchase, respond, ship, receive []AgentTurn
 	for _, d := range deals {
 		side, ok := d.sideOf(userID)
@@ -326,7 +326,7 @@ func BuildAgentView(userID uint64, deals []Deal, items []ItemSummary, intents []
 	return v
 }
 
-// WithRateTurns は、「あなたの番」に評価（rate）を足す。
+// WithRateTurns は、「やること」に評価（rate）を足す。
 // unrated は、その人が当事者の、終わった取引のうち、まだ自分が評価していないもの。
 // 評価の受け付け中（受け取りから14日以内）のものだけを出す。並びは受け取り（receive）のあと、金額を決める（set_price）の前。
 // 写真は、どちらの側にも商品の写真を出す。期限は、評価の受け付けが終わる日時。
@@ -356,7 +356,7 @@ func (v AgentView) WithRateTurns(userID uint64, unrated []Deal, now time.Time) A
 	return v
 }
 
-// AgentRepository は、エージェントタブに出す交渉・取引の読み出し。
+// AgentRepository は、「探す」「売る」タブに出す交渉・取引の読み出し。
 type AgentRepository interface {
 	// ActiveDeals は、その人が当事者の、進行中の交渉（running / agreed）と、終わっていない取引（発送待ち・発送済み）。新しい順。
 	ActiveDeals(ctx context.Context, userID uint64) ([]Deal, error)

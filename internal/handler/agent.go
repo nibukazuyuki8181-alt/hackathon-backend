@@ -8,7 +8,7 @@ import (
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/usecase"
 )
 
-// agentHandler は、エージェントタブ（GET /me/agent）。
+// agentHandler は、「探す」「売る」タブ（GET /me/agent）。
 type agentHandler struct {
 	agent   *usecase.AgentUsecase
 	storage domain.ImageStorage

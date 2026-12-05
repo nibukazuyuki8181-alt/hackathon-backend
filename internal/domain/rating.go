@@ -18,7 +18,7 @@ import (
 const MaxRatingComment = 200
 
 // RateWindow は、取引が終わってから、評価を受け付ける期間。過ぎたら評価できず、片方だけの評価も公開する。
-// エージェントタブで評価をうながすのも、この間だけ。
+// 「探す」「売る」タブで評価をうながすのも、この間だけ。
 const RateWindow = 14 * 24 * time.Hour
 
 // Rating は、自分が相手に付けた評価。

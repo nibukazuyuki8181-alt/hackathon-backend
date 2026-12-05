@@ -1050,7 +1050,7 @@ func TestAIUsageIncrement(t *testing.T) {
 	}
 }
 
-// エージェントタブに出す交渉・取引と、未読のお知らせが指す先を読める。
+// 「探す」「売る」タブに出す交渉・取引と、未読のお知らせが指す先を読める。
 func TestAgentRepository(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()
@@ -1066,7 +1066,7 @@ func TestAgentRepository(t *testing.T) {
 		d.OrderID != 0 || d.ItemName != "充電器" || d.ItemImage != "aag.jpg" || d.IntentText != "x" {
 		t.Errorf("agreed deal = %+v", d)
 	}
-	// 未読のお知らせ: 購入者には「金額がまとまった」。出品者には、エージェントタブに出す種類はまだない
+	// 未読のお知らせ: 購入者には「金額がまとまった」。出品者には、「探す」「売る」タブに出す種類はまだない
 	types := domain.AgentNoticeTypes()
 	notes, err := r.UnreadNotices(ctx, buyerID, types, 10)
 	if err != nil || len(notes) != 1 || notes[0].Notification.Type != domain.NotifyAgreed || notes[0].Deal.NegotiationID != negID {
@@ -1533,7 +1533,7 @@ func TestRatings(t *testing.T) {
 	if got, _ := users.ReceivedRatings(ctx, sellerID, publicBefore, 1); len(got) != 1 {
 		t.Errorf("limit: %+v", got)
 	}
-	// エージェントタブ用: 終わった取引のうち、まだ自分が評価していないもの（受け取りが since 以降）
+	// 「探す」「売る」タブ用: 終わった取引のうち、まだ自分が評価していないもの（受け取りが since 以降）
 	ag := NewAgentRepository(db)
 	o5, s5, b5 := deliver("rt5")
 	since := domain.PublicBefore(now)

@@ -64,7 +64,7 @@ func TestBuildAgentView(t *testing.T) {
 		{Notification{ID: 31, Type: NotifyMessage, RefID: 301, CreatedAt: at}, deals[0]},
 		{Notification{ID: 30, Type: NotifySold, RefID: 50, CreatedAt: at}, deals[4]},
 		{Notification{ID: 29, Type: NotifyDeclined, RefID: 3, CreatedAt: at}, deals[2]},
-		{Notification{ID: 28, Type: NotifyBuyerFound, RefID: 3, CreatedAt: at}, deals[2]}, // エージェントタブには出さない種類
+		{Notification{ID: 28, Type: NotifyBuyerFound, RefID: 3, CreatedAt: at}, deals[2]}, // 「探す」「売る」タブには出さない種類
 		{Notification{ID: 27, Type: NotifyAgreed, RefID: 10, CreatedAt: at}, deals[9]},    // 当事者ではない
 	}
 	v := BuildAgentView(me, deals, items, intents, notices)
@@ -83,7 +83,7 @@ func TestBuildAgentView(t *testing.T) {
 		t.Errorf("declined should read as negotiation_failed: %+v", v.Notices[2])
 	}
 
-	// あなたの番: 購入手続き → 取り消しへの回答 → 発送 → 受け取り → 金額を決める
+	// やること: 購入手続き → 取り消しへの回答 → 発送 → 受け取り → 金額を決める
 	kinds := []TurnKind{}
 	for _, x := range v.YourTurn {
 		kinds = append(kinds, x.Kind)
@@ -165,7 +165,7 @@ func TestBuildAgentViewTrading(t *testing.T) {
 		deal(1, true, OrderAwaitingShipment, nil),      // 購入者: 発送を待っている
 		deal(2, false, OrderShipped, nil),              // 出品者: 受け取りを待っている
 		deal(3, false, OrderAwaitingShipment, &seller), // 出品者が取り消しを申請した: 回答を待っている
-		deal(4, false, OrderAwaitingShipment, nil),     // 出品者: 発送（あなたの番。取引中には出さない）
+		deal(4, false, OrderAwaitingShipment, nil),     // 出品者: 発送（やること。取引中には出さない）
 	}, nil, nil, nil)
 	if len(v.Trading) != 3 || len(v.YourTurn) != 1 {
 		t.Fatalf("trading = %+v, your_turn = %+v", v.Trading, v.YourTurn)
@@ -182,7 +182,7 @@ func TestBuildAgentViewTrading(t *testing.T) {
 	}
 }
 
-// 「あなたの番」の評価（rate）: 終わった取引で、まだ自分が評価していないもの。受け取りから14日で消える。
+// 「やること」の評価（rate）: 終わった取引で、まだ自分が評価していないもの。受け取りから14日で消える。
 func TestWithRateTurns(t *testing.T) {
 	const me, other = uint64(1), uint64(2)
 	now := time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)

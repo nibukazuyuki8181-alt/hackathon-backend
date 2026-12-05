@@ -13,7 +13,7 @@ const (
 	// HelpAskPromptVersion は、使い方の質問に答えるプロンプトの版。
 	HelpAskPromptVersion = "help_ask.v1"
 	// HelpGuideVersion は、答えの根拠にする文書（アプリの使い方と決まり）の版。
-	HelpGuideVersion = "help_guide.v1"
+	HelpGuideVersion = "help_guide.v2"
 )
 
 // helpSystem は、プロンプトに、案内できる画面の一覧（domain.HelpLinkDefs）と文書を差し込んだもの。毎回同じなので、起動時に1回だけ作る。
