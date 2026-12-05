@@ -137,33 +137,15 @@ func release(ctx context.Context, tx *sql.Tx, negID uint64) error {
 	return rematchIntent(ctx, tx, intentID)
 }
 
-// notifySellerEnded は、交渉が終わったことを出品者に知らせる。その出品に、ほかの進行中の交渉が残っているなら知らせない
-// （1つの出品が複数の購入希望者と同時に交渉するので、1人ずつの結果は知らせない。出品者に見せるのは人数だけ）。
-// 交渉の状態を変えたあとに呼ぶ。
-func notifySellerEnded(ctx context.Context, tx *sql.Tx, negID uint64, typ domain.NotificationType) error {
-	var seller uint64
-	var others int
-	if err := tx.QueryRowContext(ctx, `SELECT n.seller_id,
-		(SELECT COUNT(*) FROM negotiations o WHERE o.item_id = n.item_id AND o.id <> n.id AND o.status IN ('running','agreed'))
-		FROM negotiations n WHERE n.id = ?`, negID).Scan(&seller, &others); err != nil {
-		return fmt.Errorf("notify seller: %w", err)
-	}
-	if others > 0 {
-		return nil
-	}
-	return notify(ctx, tx, seller, string(typ), negID)
-}
-
-// notifyEnded は、交渉が終わったことを両方に知らせる（購入者には必ず。出品者には notifySellerEnded の決まりで）。
+// notifyEnded は、交渉が終わったことを購入者に知らせる。出品者には知らせない:
+// 出品者は、金額がまとまったこと自体を知らされていない（見えるのは人数だけ）ので、1人ずつの結果を知らせると唐突になる。
+// 出品者に届くのは、売れたときのお知らせだけ。
 func notifyEnded(ctx context.Context, tx *sql.Tx, negID uint64, typ domain.NotificationType) error {
 	var buyer uint64
 	if err := tx.QueryRowContext(ctx, `SELECT buyer_id FROM negotiations WHERE id = ?`, negID).Scan(&buyer); err != nil {
 		return fmt.Errorf("notify ended: %w", err)
 	}
-	if err := notify(ctx, tx, buyer, string(typ), negID); err != nil {
-		return err
-	}
-	return notifySellerEnded(ctx, tx, negID, typ)
+	return notify(ctx, tx, buyer, string(typ), negID)
 }
 
 // endOptions は、進行中の交渉をまとめて取り消すときの決まり。
@@ -174,8 +156,9 @@ type endOptions struct {
 	// buyerNotice は、購入者に出すお知らせ（空なら出さない）。agreedOnly なら、金額がまとまっていた購入者にだけ出す。
 	buyerNotice domain.NotificationType
 	agreedOnly  bool
-	// sellerNotice は、出品者に出すお知らせ（空なら出さない。ほかの進行中の交渉が残っている出品には出さない）。
-	sellerNotice domain.NotificationType
+	// reason は、終わった理由（domain.EndReason の値）。購入者が、終わった交渉をあとから開いたときに区別できるように残す
+	// （列は足さず、negotiations.agreement_reason に入れる）。
+	reason domain.EndReason
 	// rematchItems / rematchIntents は、空いた枠で、相手側の出品・探しものに次の相手を探させるか。
 	rematchItems, rematchIntents bool
 }
@@ -206,10 +189,9 @@ func endNegotiations(ctx context.Context, tx *sql.Tx, where string, args []any, 
 	if err := rows.Err(); err != nil {
 		return 0, err
 	}
-	// 先に全部の状態を変える（出品者に知らせるかどうかを、残りの進行中の交渉の数で決めるため）
 	for _, x := range list {
 		if _, err := tx.ExecContext(ctx, `UPDATE negotiations SET status = 'cancelled', next_turn = NULL, expires_at = NULL,
-			last_activity_at = UTC_TIMESTAMP(3) WHERE id = ?`, x.negID); err != nil {
+			agreement_reason = ?, last_activity_at = UTC_TIMESTAMP(3) WHERE id = ?`, nullString(string(o.reason)), x.negID); err != nil {
 			return 0, fmt.Errorf("cancel negotiation: %w", err)
 		}
 		if !o.keepPair {
@@ -218,17 +200,10 @@ func endNegotiations(ctx context.Context, tx *sql.Tx, where string, args []any, 
 			}
 		}
 	}
-	items, intents, sellers := map[uint64]bool{}, map[uint64]bool{}, map[uint64]bool{}
+	items, intents := map[uint64]bool{}, map[uint64]bool{}
 	for _, x := range list {
 		if o.buyerNotice != "" && (!o.agreedOnly || x.status == string(domain.NegAgreed)) {
 			if err := notify(ctx, tx, x.buyer, string(o.buyerNotice), x.negID); err != nil {
-				return 0, err
-			}
-		}
-		// 出品者には、出品ごとに1回だけ（その出品の進行中の交渉がすべてなくなったときだけ）
-		if o.sellerNotice != "" && !sellers[x.itemID] {
-			sellers[x.itemID] = true
-			if err := notifySellerEnded(ctx, tx, x.negID, o.sellerNotice); err != nil {
 				return 0, err
 			}
 		}

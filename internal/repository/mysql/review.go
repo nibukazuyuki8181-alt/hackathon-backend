@@ -131,12 +131,13 @@ func (r *ReviewRepository) approve(ctx context.Context, negID uint64, expectedPr
 		// 同じ商品の、ほかの進行中の交渉は「売り切れ」で終える。金額がまとまっていた購入者には「売り切れました」と知らせ、
 		// その探しものは、空いた枠で次の候補を探す。出品者には、1人ずつの結果は知らせない
 		if _, err := endNegotiations(ctx, tx, "n.item_id = ? AND n.id <> ?", []any{itemID, negID},
-			endOptions{buyerNotice: domain.NotifySoldOut, agreedOnly: true, rematchIntents: true}); err != nil {
+			endOptions{buyerNotice: domain.NotifySoldOut, agreedOnly: true, reason: domain.EndSoldOut, rematchIntents: true}); err != nil {
 			return err
 		}
-		// 買った探しものの、ほかの進行中の交渉も終える（1つの探しもので買うのは1つ）。その商品は、空いた枠でほかの相手を探し続ける
+		// 買った探しものの、ほかの進行中の交渉も終える（1つの探しもので買うのは1つ）。その商品は、空いた枠でほかの相手を探し続ける。
+		// その出品者には知らせない（金額がまとまったこと自体を知らないので、「まとまりませんでした」は唐突）
 		if _, err := endNegotiations(ctx, tx, "m.purchase_intent_id = ? AND n.id <> ?", []any{intentID, negID},
-			endOptions{sellerNotice: domain.NotifyFailed, rematchItems: true}); err != nil {
+			endOptions{reason: domain.EndBoughtOther, rematchItems: true}); err != nil {
 			return err
 		}
 		// 出品者に「売れました。発送してください」（ここで初めて、売れた金額が分かる）、購入者に「購入しました」

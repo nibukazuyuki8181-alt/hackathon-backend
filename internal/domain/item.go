@@ -66,12 +66,12 @@ type Item struct {
 	// HasRequest は、商品からのお願い（未確認の PSE マークを確かめたい など）が残っているか
 	HasRequest bool
 	// NegotiatingCount は金額を相談中（running）の購入希望者の数、MatchedCount は金額がまとまって購入を待っている（agreed）人数。
-	// 出品者に見せてよいのは、この人数だけ（それぞれの金額は、売れるまで見せない）
+	// 交渉の件数ではなく、購入者の重複を除いた人数。出品者に見せてよいのは、この人数だけ（それぞれの金額は、売れるまで見せない）
 	NegotiatingCount int
 	MatchedCount     int
 }
 
-// OpenNegotiations は、進行中（相談中＋金額がまとまっている）の交渉の数。
+// OpenNegotiations は、進行中（相談中＋金額がまとまっている）の交渉の相手の人数（枠の正確な判定は、交渉を始めるときに件数で行う）。
 func (it Item) OpenNegotiations() int { return it.NegotiatingCount + it.MatchedCount }
 
 // ItemDisplayStatus は、API の応答に入れる出品の状態。募集中で、進行中の交渉が1件でもあれば negotiating（表示用）。

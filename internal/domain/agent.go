@@ -258,6 +258,13 @@ func BuildAgentView(userID uint64, deals []Deal, items []ItemSummary, intents []
 	// 進行中の交渉は、出品ごと・探しものごとに1行にまとめる（並びは、最初に出てきた順＝動きの新しい順）。
 	// busy は、進行中の交渉がある出品・探しもの（「相手を探している」には出さない）
 	groups, busy := map[groupKey]*AgentNegotiating{}, map[groupKey]bool{}
+	// 出品側の人数は、購入者の重複を除いて数える（同じ人が探しものを複数持っていても1人）
+	type person struct {
+		k      groupKey
+		buyer  uint64
+		agreed bool
+	}
+	counted := map[person]bool{}
 	var order []groupKey
 	group := func(side AgentSide, d Deal, image string) {
 		k := groupKey{side, d.ItemID}
@@ -272,14 +279,23 @@ func BuildAgentView(userID uint64, deals []Deal, items []ItemSummary, intents []
 			groups[k] = g
 			order = append(order, k)
 		}
+		first := true
+		if side == AgentSell {
+			who := person{k, d.BuyerID, d.Status == NegAgreed}
+			first, counted[who] = !counted[who], true
+		}
 		if d.Status == NegAgreed {
-			g.MatchedCount++
+			if first {
+				g.MatchedCount++
+			}
 			g.Agreed = side == AgentSell
 			return
 		}
-		g.NegotiatingCount++
-		if g.NegotiatingCount == 1 || d.Round > g.Round {
+		if g.NegotiatingCount == 0 || d.Round > g.Round {
 			g.Round, g.MaxRounds = d.Round, d.MaxRounds
+		}
+		if first {
+			g.NegotiatingCount++
 		}
 		if side == AgentBuy && g.Ref.NegotiationID == 0 {
 			g.Ref.NegotiationID = d.NegotiationID // 探しもの側は、いちばん新しい相談中の交渉を開ける

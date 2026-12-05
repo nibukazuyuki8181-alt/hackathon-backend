@@ -389,6 +389,8 @@ paths:
                   expires_at: { type: [string, "null"], format: date-time }
                   hidden: { type: boolean, description: "金額（agreed_price・messages の price）・発言・期限・review を伏せてあるか。出品者が、まだ売れていない交渉を見ているときに true" }
                   redo_available: { type: boolean, description: 購入者が、まだ「交渉し直す」を使えるか }
+                  intent_id: { type: [integer, "null"], description: "購入者が見るときだけ入る（自分の探しもの。候補の一覧へ戻るのに使う）。出品者には null" }
+                  end_reason: { type: [string, "null"], enum: [sold_out, bought_other, changed, null], description: "取り消された（status=cancelled）交渉の、終わった理由。購入者が見るときだけ入る。sold_out: 同じ商品を先にほかの人が買った / bought_other: 自分が同じ探しものでほかの商品を買った / changed: 出品者か自分が、内容・条件・金額を変えた・止めた・削除した。cancelled 以外（不成立 failed・見送り declined・期限切れ expired は status で分かる）・出品者・12/5 より前の記録は null" }
                   item: { type: object, properties: { id: { type: integer }, name: { type: string }, image_url: { type: string } } }
                   images: { type: array, description: 商品の写真（全枚数）, items: { type: object, properties: { kind: { $ref: "#/components/schemas/ImageKind" }, url: { type: string } } } }
                   review: { type: object, description: "まとまったあと（agreed / completed）だけ。購入の確認の内容（my_approved, partner_approved, unconfirmed, partner, condition, attributes, images＝全枚数, shipping_method, shipping_payer）。hidden=true のときは入らない" }
@@ -793,9 +795,10 @@ paths:
             sold_out（12/5）は、金額がまとまっていた商品が、先にほかの人に売れたとき、その購入者に出る（negotiation_id と intent_id が入る）。
             negotiating（12/5 変更）は、1つの出品・1つの探しものにつき1行（交渉が何件あっても）。
             negotiating_count は金額を相談中の件数、matched_count は金額がまとまっている件数。
-            side=sell の行: 進行中の交渉が1件でもあれば出す。入るのは人数だけで、negotiation_id は null（出品者は、売れるまで金額を見られない）。agreed は matched_count > 0。
+            side=sell の行: 進行中の交渉が1件でもあれば出す。入るのは人数（購入者の重複を除く）だけで、negotiation_id は null（出品者は、売れるまで金額を見られない）。agreed は matched_count > 0。
             side=buy の行: 相談中の候補が1件でもあれば出す（negotiation_id は、いちばん新しい相談中の交渉）。金額がまとまった候補は、your_turn に kind=purchase で1件ずつ出る（最大3件）。
             進行中の交渉がある出品・探しものは、searching には出ない。
+            出品者には、negotiation_failed / expired のお知らせは出ない（1人ずつの結果は知らせない。出品者に届くのは sold だけ）。
             your_turn.kind は purchase（購入者）/ cancel_respond / ship（出品者）/ receive（購入者）/ set_price（金額が空欄の出品）の順。
             side は buy（探しもの側。intent_id だけ入る）/ sell（出品側。item_id だけ入る）。
             image_url は、出品側は自分の商品の写真、探しもの側は purchase / receive のときだけ相手の商品の写真。
@@ -969,8 +972,8 @@ components:
         status: { type: string, enum: [active, negotiating, sold], description: "画面の文（「この商品の買い手を探しています」など）は FE の文言ファイルで status と accept_offers から作る。negotiating は表示用（12/5）: 進行中の交渉が1件でもあれば negotiating（negotiating_count + matched_count > 0）。枠が空いていれば、同時にほかの相手も探している。negotiating でも変更できる" }
         accept_offers: { type: boolean }
         has_request: { type: boolean, description: 商品からのお願いがある（A2） }
-        negotiating_count: { type: integer, description: "金額を相談中の購入希望者の人数（12/5）" }
-        matched_count: { type: integer, description: "金額がまとまって、購入を待っている人数（12/5）。出品者に返すのは人数だけ。それぞれの金額は、売れるまで返さない" }
+        negotiating_count: { type: integer, description: "金額を相談中の購入希望者の人数（12/5）。交渉の件数ではなく、購入者の重複を除いた人数（同じ人が探しものを複数持っていても1人）" }
+        matched_count: { type: integer, description: "金額がまとまって、購入を待っている人数（12/5。購入者の重複を除く）。出品者に返すのは人数だけ。それぞれの金額は、売れるまで返さない" }
 
     OwnItem:
       allOf:

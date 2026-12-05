@@ -187,6 +187,7 @@ func TestNegotiation_SellerCannotSeePricesBeforeSale(t *testing.T) {
 		5: {ID: 5, ItemID: 21, IntentID: 31, BuyerID: buyer.ID, SellerID: seller.ID, Status: domain.NegAgreed, Round: 1, MaxRounds: 4, AgreedPrice: &p1, ExpiresAt: &exp, Messages: msgs(40111, 41111)},
 		6: {ID: 6, ItemID: 21, IntentID: 32, BuyerID: 60, SellerID: seller.ID, Status: domain.NegRunning, Round: 1, MaxRounds: 4, NextTurn: domain.SideBuyer, Messages: msgs(42111, 42222)},
 		7: {ID: 7, ItemID: 21, IntentID: 33, BuyerID: 60, SellerID: seller.ID, Status: domain.NegFailed, Round: 4, MaxRounds: 4, Messages: msgs(43111, 43333)},
+		9: {ID: 9, ItemID: 21, IntentID: 35, BuyerID: buyer.ID, SellerID: seller.ID, Status: domain.NegCancelled, Round: 1, MaxRounds: 4, EndReason: domain.EndSoldOut},
 		8: {ID: 8, ItemID: 21, IntentID: 34, BuyerID: 60, SellerID: seller.ID, Status: domain.NegCompleted, Round: 1, MaxRounds: 4, AgreedPrice: &p3, Messages: msgs(43222, 43333)},
 	}}
 	_ = p2
@@ -194,7 +195,7 @@ func TestNegotiation_SellerCannotSeePricesBeforeSale(t *testing.T) {
 	h := NewRouter(Deps{Auth: fakeVerifier{}, Users: usecase.NewUserUsecase(users, nil), Storage: fakeStorage{}, RequireEmailVerified: true, Negotiations: uc})
 
 	secrets := []string{"40111", "41111", "42111", "42222", "43111", "ひみつ"}
-	for _, id := range []string{"5", "6", "7"} {
+	for _, id := range []string{"5", "6", "7", "9"} {
 		rec := do(h, http.MethodGet, "/negotiations/"+id, "token-v1", "")
 		var got map[string]any
 		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != http.StatusOK {
@@ -202,6 +203,13 @@ func TestNegotiation_SellerCannotSeePricesBeforeSale(t *testing.T) {
 		}
 		if got["role"] != "seller" || got["hidden"] != true || got["agreed_price"] != nil || got["expires_at"] != nil || len(got["messages"].([]any)) != 0 {
 			t.Errorf("negotiation %s as the seller = %s", id, rec.Body)
+		}
+		// 相手の探しものの ID と、終わった理由は、出品者には返さない（項目は null である）
+		if v, ok := got["intent_id"]; !ok || v != nil {
+			t.Errorf("negotiation %s: intent_id = %#v for the seller, want null", id, v)
+		}
+		if v, ok := got["end_reason"]; !ok || v != nil {
+			t.Errorf("negotiation %s: end_reason = %#v for the seller, want null", id, v)
 		}
 		if _, ok := got["review"]; ok {
 			t.Errorf("negotiation %s: the seller must not get the review before the sale: %s", id, rec.Body)
@@ -244,6 +252,20 @@ func TestNegotiation_SellerCannotSeePricesBeforeSale(t *testing.T) {
 	review, _ := mine["review"].(map[string]any)
 	if rec.Code != http.StatusOK || mine["role"] != "buyer" || mine["hidden"] != false || mine["agreed_price"] != 41111.0 || len(mine["messages"].([]any)) != 2 || review == nil {
 		t.Fatalf("as the buyer = %d %s", rec.Code, rec.Body)
+	}
+	// 購入者には、自分の探しものの ID（候補の一覧へ戻るため）が入る。終わっていない交渉の end_reason は null
+	if mine["intent_id"] != 31.0 {
+		t.Errorf("intent_id for the buyer = %v, want 31", mine["intent_id"])
+	}
+	if v, ok := mine["end_reason"]; !ok || v != nil {
+		t.Errorf("end_reason of an open negotiation = %#v, want null", v)
+	}
+	// 売り切れで終わった交渉を、購入者があとから開くと、終わった理由が分かる
+	rec = do(h, http.MethodGet, "/negotiations/9", "token-v2", "")
+	var ended map[string]any
+	_ = json.Unmarshal(rec.Body.Bytes(), &ended)
+	if rec.Code != http.StatusOK || ended["status"] != "cancelled" || ended["end_reason"] != "sold_out" || ended["intent_id"] != 35.0 {
+		t.Errorf("sold-out negotiation as the buyer = %d %s", rec.Code, rec.Body)
 	}
 	if imgs, _ := review["images"].([]any); len(imgs) != 3 {
 		t.Errorf("the buyer must see every photo on the purchase confirmation: %v", review["images"])

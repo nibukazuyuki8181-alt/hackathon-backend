@@ -276,7 +276,7 @@ func (r *IntentRepository) Update(ctx context.Context, id uint64, ch domain.Inte
 		}
 		// 進行中の交渉を、変更に合わせて取り消す（組み合わせは閉じない。判定し直して、もう一度交渉できる）。
 		// 相手の商品には、空いた枠でほかの相手を探させる。出品者には知らせない（出品者に見せるのは人数だけ）
-		suspend := endOptions{keepPair: true, rematchItems: true}
+		suspend := endOptions{keepPair: true, reason: domain.EndChanged, rematchItems: true}
 		switch {
 		case ch.Conditions != nil || (ch.Paused != nil && *ch.Paused):
 			// 条件を変えた・探すのを止めた: すべて取り消す
@@ -302,7 +302,7 @@ func (r *IntentRepository) Update(ctx context.Context, id uint64, ch domain.Inte
 	})
 }
 
-// Delete は削除済みにし、進行中の交渉をすべて取り消す（相手に知らせ、相手の商品には、空いた枠でほかの相手を探す job を積む）。
+// Delete は削除済みにし、進行中の交渉をすべて取り消す（相手の商品には、空いた枠でほかの相手を探す job を積む。出品者には知らせない）。
 func (r *IntentRepository) Delete(ctx context.Context, id uint64) error {
 	return inTx(ctx, r.db, func(tx *sql.Tx) error {
 		var status string
@@ -315,9 +315,9 @@ func (r *IntentRepository) Delete(ctx context.Context, id uint64) error {
 		if _, err := tx.ExecContext(ctx, `UPDATE purchase_intents SET status = 'deleted' WHERE id = ?`, id); err != nil {
 			return fmt.Errorf("delete intent: %w", err)
 		}
-		// 進行中の交渉をすべて取り消し、相手（出品）に知らせて、空いた枠でほかの相手を探させる
+		// 進行中の交渉をすべて取り消し、相手の出品には、空いた枠でほかの相手を探させる（出品者には知らせない）
 		_, err := endNegotiations(ctx, tx, "m.purchase_intent_id = ?", []any{id},
-			endOptions{sellerNotice: domain.NotifyFailed, rematchItems: true})
+			endOptions{reason: domain.EndChanged, rematchItems: true})
 		return err
 	})
 }
