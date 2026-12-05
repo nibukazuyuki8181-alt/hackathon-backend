@@ -111,3 +111,28 @@ func TestRestrictionPromptAndSchema(t *testing.T) {
 		}
 	}
 }
+
+// あとから足す写真の読み取り: 同じプロンプトに、PSE マークの項目と「すでに出品されている商品」の決まりが入っている。
+func TestAnalyzePrompt_AddedPhotos(t *testing.T) {
+	cats := []domain.Category{{Name: "充電器", AttributeKeys: []string{"brand"}}}
+	s, err := analyzeSystem(cats)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"pse_mark_visible", "すでに出品されている商品", "category と name は渡されたものをそのまま返し", "推測で true にしない"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("prompt does not contain %q", want)
+		}
+	}
+	schema := analyzeSchema(cats)
+	if schema["properties"].(map[string]any)["pse_mark_visible"] == nil {
+		t.Error("schema must have pse_mark_visible")
+	}
+	found := false
+	for _, k := range schema["required"].([]string) {
+		found = found || k == "pse_mark_visible"
+	}
+	if !found {
+		t.Error("pse_mark_visible must be required")
+	}
+}
