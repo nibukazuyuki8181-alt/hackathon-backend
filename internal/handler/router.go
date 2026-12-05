@@ -27,6 +27,8 @@ type Deps struct {
 	Reports        *usecase.ReportUsecase
 	// Voice は、音声入力の書き起こし（POST /voice/transcribe）。nil なら呼び出し口を作らない。
 	Voice *usecase.VoiceUsecase
+	// Help は、使い方を AI に聞く口（POST /help/ask）。nil なら呼び出し口を作らない。
+	Help *usecase.HelpUsecase
 	// Public は、ログインなしで読める設定（GET /config）
 	Public PublicConfig
 	// RequireEmailVerified なら、メールアドレスの確認が済んでいない人はアプリの機能を使えない（GET/POST /me は使える）
@@ -104,6 +106,10 @@ func NewRouter(d Deps) http.Handler {
 		if d.Voice != nil {
 			vh := &voiceHandler{voice: d.Voice}
 			mux.Handle("POST /voice/transcribe", user(vh.transcribe))
+		}
+		if d.Help != nil {
+			hh := &helpHandler{help: d.Help}
+			mux.Handle("POST /help/ask", user(hh.ask))
 		}
 		if d.Reports != nil {
 			rh := &reportHandler{reports: d.Reports}

@@ -182,6 +182,7 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Trades:        trades,
 		Reports:       usecase.NewReportUsecase(mysql.NewReportRepository(db)),
 		Voice:         usecase.NewVoiceUsecase(ai).WithDailyLimit(usage, cfg.AIDailyLimit, time.Now),
+		Help:          usecase.NewHelpUsecase(ai).WithDailyLimit(usage, cfg.AIDailyLimit, time.Now),
 		Public: handler.PublicConfig{FeePercent: domain.FeePercent, ShipDeadlineDays: domain.Days(terms.ShipWithin), AutoCompleteDays: domain.Days(terms.AutoCompleteAfter),
 			ConfirmDeadlineDays: domain.Days(cfg.ApprovalExpiry), MinPrice: domain.MinPrice, MaxPrice: domain.MaxPrice},
 		RequireEmailVerified: cfg.RequireEmailVerified,
