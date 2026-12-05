@@ -92,7 +92,7 @@ func TestItem_CountsOnly(t *testing.T) {
 	users := &memUsers{m: map[string]domain.User{}}
 	u, _ := users.Create(context.Background(), domain.User{FirebaseUID: "v1", Email: "v1@example.com", DisplayName: "v"})
 	min := uint32(3000)
-	item := domain.Item{ID: 21, OwnerID: u.ID, CategoryID: 106, Name: "充電器 65W", Condition: domain.ConditionGood,
+	item := domain.Item{ID: 21, OwnerID: u.ID, CategoryID: 106, Name: "充電器 65W", Condition: domain.ConditionGood, Description: "ケーブルなし。4,000円以下では売りません",
 		MinPrice: &min, NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true, NegotiatingCount: 3, MatchedCount: 2}
 	items := &countItems{photoItems: photoItems{item: domain.ItemDetail{Item: item}}}
 	h := NewRouter(Deps{Auth: fakeVerifier{}, Users: usecase.NewUserUsecase(users, nil), Storage: fakeStorage{}, RequireEmailVerified: true,
@@ -166,7 +166,7 @@ func TestNegotiation_SellerCannotSeePricesBeforeSale(t *testing.T) {
 	buyer, _ := mem.Create(context.Background(), domain.User{FirebaseUID: "v2", Email: "v2@example.com", DisplayName: "買う人"})
 	users := chatUsers{memUsers: mem, byID: map[uint64]domain.User{seller.ID: seller, buyer.ID: buyer, 60: {ID: 60, DisplayName: "ほかの買う人"}}}
 	min := uint32(3000)
-	items := &photoItems{item: domain.ItemDetail{Item: domain.Item{ID: 21, OwnerID: seller.ID, CategoryID: 106, Name: "充電器 65W", Condition: domain.ConditionGood,
+	items := &photoItems{item: domain.ItemDetail{Item: domain.Item{ID: 21, OwnerID: seller.ID, CategoryID: 106, Name: "充電器 65W", Condition: domain.ConditionGood, Description: "ケーブルなし。4,000円以下では売りません",
 		MinPrice: &min, NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, NegotiatingCount: 1, MatchedCount: 2},
 		Images: []domain.ItemImage{{ObjectName: "items/1/a.jpg", Kind: domain.ImageMain}, {ObjectName: "items/1/b.jpg", Kind: domain.ImageLabel},
 			{ObjectName: "items/1/c.jpg", Kind: domain.ImageDamage}}}}
@@ -254,6 +254,10 @@ func TestNegotiation_SellerCannotSeePricesBeforeSale(t *testing.T) {
 		t.Fatalf("as the buyer = %d %s", rec.Code, rec.Body)
 	}
 	// 購入者には、自分の探しものの ID（候補の一覧へ戻るため）が入る。終わっていない交渉の end_reason は null
+	// 購入者には商品の説明が見える。文中の金額（出品者の非公開の金額になりうる）は伏せる
+	if d, _ := review["description"].(string); !strings.Contains(d, "ケーブルなし") || strings.Contains(d, "4,000") {
+		t.Errorf("description for the buyer = %q, want the text with the amount masked", d)
+	}
 	if mine["intent_id"] != 31.0 {
 		t.Errorf("intent_id for the buyer = %v, want 31", mine["intent_id"])
 	}
