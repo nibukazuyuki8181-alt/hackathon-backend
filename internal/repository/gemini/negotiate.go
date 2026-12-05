@@ -79,7 +79,8 @@ func (c *Client) move(ctx context.Context, system, user string, actions []string
 		Message string `json:"message"`
 		Reason  string `json:"reason"`
 	}
-	if err := c.generate(ctx, system, []part{textPart(user)}, moveSchema(actions), &out); err != nil {
+	// 遅い返事がほかの交渉を待たせないように、返事が遅いときは同じ呼び出しをもう1つ並べて出す
+	if err := c.generateHedged(ctx, c.opts.Model, system, []part{textPart(user)}, moveSchema(actions), &out); err != nil {
 		return domain.Move{}, err
 	}
 	price := uint32(0)

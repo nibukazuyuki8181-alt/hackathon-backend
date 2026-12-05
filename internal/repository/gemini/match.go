@@ -117,7 +117,7 @@ func (c *Client) JudgeMatch(ctx context.Context, in domain.JudgeMatchInput) (dom
 	if model == "" {
 		model = c.opts.Model
 	}
-	if err := c.generateWith(ctx, model, judgeSystem, parts, schema, &out); err != nil {
+	if err := c.generateHedged(ctx, model, judgeSystem, parts, schema, &out); err != nil {
 		return domain.MatchJudgement{}, err
 	}
 	return domain.MatchJudgement{Status: domain.MatchStatus(out.Status), UnconfirmedKeys: out.UnconfirmedKeys, PreferredHits: out.PreferredHits, Reason: out.Reason}, nil
