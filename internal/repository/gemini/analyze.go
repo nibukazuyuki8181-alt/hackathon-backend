@@ -166,7 +166,7 @@ func (c *Client) AnalyzeItem(ctx context.Context, in domain.AnalyzeInput) (domai
 		PSEMarkVisible       bool     `json:"pse_mark_visible"`
 		Description          string   `json:"description"`
 	}
-	if err := c.generate(ctx, system, parts, analyzeSchema(in.Categories), &out); err != nil {
+	if err := c.generateReading(ctx, analyzeHedgeAfter, system, parts, analyzeSchema(in.Categories), &out); err != nil {
 		return domain.RawAnalyzeResult{}, err
 	}
 	raw := domain.RawAnalyzeResult{
