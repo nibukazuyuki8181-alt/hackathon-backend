@@ -54,7 +54,12 @@ func (u *ReplyUsecase) Suggest(ctx context.Context, user domain.User, id uint64)
 	if c.SellerID == user.ID {
 		role = domain.SideSeller
 	}
-	in := domain.ReplyInput{Role: role, ItemName: c.ItemName, Price: c.Price, Stage: domain.ReplyStageOf(c), Now: u.now(),
+	price := c.Price
+	if role == domain.SideSeller && c.OrderID == 0 {
+		// 出品者には、購入が確定するまで、まとまった金額を見せない。文案にも入らないように、AI にも渡さない
+		price = nil
+	}
+	in := domain.ReplyInput{Role: role, ItemName: c.ItemName, Price: price, Stage: domain.ReplyStageOf(c), Now: u.now(),
 		Messages: domain.ReplyContext(msgs, user.ID)}
 	// 返信の言語は、会話の言語に合わせる（メッセージがなければ、頼んだ人のお知らせの言語）
 	in.Lang = domain.ReplyLang(in.Messages, domain.HelpLang(string(user.NotifyLang)))

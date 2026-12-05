@@ -12,6 +12,8 @@ import (
 type memIntents struct {
 	rows    map[uint64]domain.Intent
 	rematch int
+	// lastChanges は、最後の Update に渡された変更
+	lastChanges domain.IntentChanges
 }
 
 func (m *memIntents) Create(_ context.Context, in domain.Intent) (domain.Intent, error) {
@@ -29,6 +31,7 @@ func (m *memIntents) Find(_ context.Context, id uint64) (domain.Intent, error) {
 func (m *memIntents) ListByUser(context.Context, uint64) ([]domain.Intent, error) { return nil, nil }
 func (m *memIntents) Update(_ context.Context, id uint64, ch domain.IntentChanges, rematch bool) error {
 	in := m.rows[id]
+	m.lastChanges = ch
 	if ch.MaxPrice != nil {
 		in.MaxPrice = *ch.MaxPrice
 	}
@@ -118,11 +121,27 @@ func TestIntent_ParseAndCreate(t *testing.T) {
 		t.Errorf("empty text: %v", err)
 	}
 
+	// 候補が並んでいても（金額を相談中・まとまっている）、変えられる（12/5: 「交渉中は変えられない」をやめた）
 	row := repo.rows[got.ID]
-	row.Status = domain.IntentNegotiating
+	row.Candidates = []domain.IntentCandidate{{NegotiationID: 1, Status: domain.NegRunning}, {NegotiationID: 2, Status: domain.NegAgreed}}
 	repo.rows[got.ID] = row
 	price := int64(8000)
+	before := repo.rematch
+	if _, err := uc.Update(context.Background(), u, got.ID, UpdateIntentInput{MaxPrice: &price}); err != nil || repo.rematch != before+1 {
+		t.Errorf("price while negotiating: %v rematch=%d", err, repo.rematch)
+	}
+	// いまと同じ値の送り直しは、変更に数えない（探し直さない・交渉を取り消さない）
+	same := repo.rows[got.ID].Conditions
+	if _, err := uc.Update(context.Background(), u, got.ID, UpdateIntentInput{MaxPrice: &price, Conditions: &same}); err != nil || repo.rematch != before+1 {
+		t.Errorf("same values: %v rematch=%d", err, repo.rematch)
+	}
+	if ch := repo.lastChanges; ch.MaxPrice != nil || ch.Conditions != nil {
+		t.Errorf("same values were passed as changes: %+v", ch)
+	}
+	row = repo.rows[got.ID]
+	row.Status = domain.IntentFulfilled
+	repo.rows[got.ID] = row
 	if _, err := uc.Update(context.Background(), u, got.ID, UpdateIntentInput{MaxPrice: &price}); kindOf(err) != domain.KindConflict {
-		t.Errorf("negotiating price: %v", err)
+		t.Errorf("fulfilled price: %v", err)
 	}
 }

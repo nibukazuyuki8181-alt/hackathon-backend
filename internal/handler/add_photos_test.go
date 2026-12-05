@@ -69,10 +69,14 @@ func photoRouter(ai *photoAI, status domain.ItemStatus) (http.Handler, string) {
 	users := &memUsers{m: map[string]domain.User{}}
 	u, _ := users.Create(context.Background(), domain.User{FirebaseUID: "v1", Email: "v1@example.com", DisplayName: "v"})
 	anker, src, min := "Anker", domain.SourceUser, uint32(3000)
+	// status が negotiating のときは、募集中で、金額がまとまって購入を待っている人が1人いる出品にする（DB の状態は active のまま）
+	matched := 0
+	if status == domain.ItemNegotiating {
+		status, matched = domain.ItemActive, 1
+	}
 	items := &photoItems{item: domain.ItemDetail{Item: domain.Item{ID: 21, OwnerID: u.ID, CategoryID: 106, Name: "充電器 65W", Condition: domain.ConditionGood,
-		MinPrice: &min, NegotiationStyle: domain.StyleBalanced, Status: status, AcceptOffers: true, HasRequest: true},
-		NegotiationStatus: negotiationOf(status),
-		Attributes:        []domain.Attribute{{Key: "brand", Value: &anker, Status: domain.StatusUserConfirmed, Source: &src}, {Key: "model", Status: domain.StatusUnknown}}}}
+		MinPrice: &min, NegotiationStyle: domain.StyleBalanced, Status: status, AcceptOffers: true, HasRequest: true, MatchedCount: matched},
+		Attributes: []domain.Attribute{{Key: "brand", Value: &anker, Status: domain.StatusUserConfirmed, Source: &src}, {Key: "model", Status: domain.StatusUnknown}}}}
 	analyze := usecase.NewAnalyzeUsecase(photoImages{}, fakeStorage{}, photoCategories{}, ai).WithItems(items)
 	h := NewRouter(Deps{Auth: fakeVerifier{}, Users: usecase.NewUserUsecase(users, nil), Storage: fakeStorage{}, RequireEmailVerified: true,
 		Analyze: analyze, Items: usecase.NewItemUsecase(items, photoImages{}, photoCategories{}, 0, time.Now)})
@@ -178,15 +182,7 @@ func TestAddItemImages_Errors(t *testing.T) {
 	}
 }
 
-// negotiationOf は、テストの出品の交渉の状態。相談中（negotiating）の出品は、まとまって購入者を待っているものとする。
-func negotiationOf(status domain.ItemStatus) domain.NegotiationStatus {
-	if status == domain.ItemNegotiating {
-		return domain.NegAgreed
-	}
-	return ""
-}
-
-// 金額を相談中（交渉が running）の出品には、写真を足せる。
+// 金額を相談中（交渉が running）の相手しかいない出品には、写真を足せる。status は表示用の negotiating で返る。
 func TestAddItemImages_AllowedWhileRunning(t *testing.T) {
 	ai := &photoAI{raw: domain.RawAnalyzeResult{CategoryName: "充電器", RestrictionCode: "none", RestrictionCertainty: "clear",
 		Attributes: []domain.RawAttribute{{Key: "model", Value: "A1651", Status: "observed", Source: "photo"}}}}
@@ -194,7 +190,7 @@ func TestAddItemImages_AllowedWhileRunning(t *testing.T) {
 	u, _ := users.Create(context.Background(), domain.User{FirebaseUID: "v1", Email: "v1@example.com", DisplayName: "v"})
 	min := uint32(3000)
 	items := &photoItems{item: domain.ItemDetail{Item: domain.Item{ID: 21, OwnerID: u.ID, CategoryID: 106, Name: "充電器 65W", Condition: domain.ConditionGood,
-		MinPrice: &min, NegotiationStyle: domain.StyleBalanced, Status: domain.ItemNegotiating}, NegotiationStatus: domain.NegRunning,
+		MinPrice: &min, NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, NegotiatingCount: 2}, NegotiationStatus: domain.NegRunning,
 		Attributes: []domain.Attribute{{Key: "model", Status: domain.StatusUnknown}}}}
 	h := NewRouter(Deps{Auth: fakeVerifier{}, Users: usecase.NewUserUsecase(users, nil), Storage: fakeStorage{}, RequireEmailVerified: true,
 		Analyze: usecase.NewAnalyzeUsecase(photoImages{}, fakeStorage{}, photoCategories{}, ai).WithItems(items),
@@ -202,7 +198,8 @@ func TestAddItemImages_AllowedWhileRunning(t *testing.T) {
 	rec := do(h, http.MethodPost, "/items/21/images", "token-v1", `{"image_ids":["31"]}`)
 	var got map[string]any
 	_ = json.Unmarshal(rec.Body.Bytes(), &got)
-	if rec.Code != http.StatusOK || got["analyzed"] != true || len(got["filled"].([]any)) != 1 || got["item"].(map[string]any)["status"] != "negotiating" {
+	if rec.Code != http.StatusOK || got["analyzed"] != true || len(got["filled"].([]any)) != 1 || got["item"].(map[string]any)["status"] != "negotiating" ||
+		got["item"].(map[string]any)["negotiating_count"] != 2.0 || got["item"].(map[string]any)["matched_count"] != 0.0 {
 		t.Errorf("running = %d %s", rec.Code, rec.Body)
 	}
 }

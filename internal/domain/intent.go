@@ -11,7 +11,9 @@ import (
 type IntentStatus string
 
 const (
-	IntentActive      IntentStatus = "active"
+	IntentActive IntentStatus = "active"
+	// IntentNegotiating は、12/5 から DB には入れない（1つの探しものに、複数の商品を同時に並べるので、状態では排他しない）。
+	// API の応答の status にだけ使う（進行中の交渉が1件でもあれば negotiating。IntentDisplayStatus）。
 	IntentNegotiating IntentStatus = "negotiating"
 	IntentPaused      IntentStatus = "paused"
 	IntentFulfilled   IntentStatus = "fulfilled"
@@ -65,10 +67,48 @@ type Intent struct {
 	Status           IntentStatus
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
-	NegotiationID    *uint64 // 交渉中・確認待ちの交渉
+	// NegotiationID は、進行中の交渉のうち、いちばん新しいもの（互換のために残す。候補は Candidates）
+	NegotiationID *uint64
+	// Candidates は、この探しものに並んでいる候補（進行中の交渉。金額がまとまったもの → 相談中、それぞれ新しい順）。
+	// 相手（出品者）の「これ以上なら売る」金額や、ほかの購入希望者のことは入らない
+	Candidates []IntentCandidate
 	// ConversationID は、この探しものの、いま有効なやりとり（金額がまとまった相手とのメッセージ）。なければ nil。
 	// 有効＝確認待ち・交渉し直し中か、成立した取引（取り消されたものは除く）の、いちばん新しいもの
 	ConversationID *uint64
+}
+
+// IntentCandidate は、探しものに並んでいる候補1つ（進行中の交渉1件）。
+type IntentCandidate struct {
+	NegotiationID uint64
+	Status        NegotiationStatus // running＝金額を相談中 / agreed＝金額がまとまった（購入できる）
+	ItemName      string
+	ItemImage     string     // 商品の先頭の写真のオブジェクト名（なければ空）
+	AgreedPrice   *uint32    // まとまった金額（相談中は nil）
+	ExpiresAt     *time.Time // 購入手続きの期限（相談中は nil）
+}
+
+// MatchedCount は、金額がまとまっている候補の数。
+func (in Intent) MatchedCount() int { return in.countCandidates(NegAgreed) }
+
+// NegotiatingCount は、金額を相談中の候補の数。
+func (in Intent) NegotiatingCount() int { return in.countCandidates(NegRunning) }
+
+func (in Intent) countCandidates(st NegotiationStatus) int {
+	n := 0
+	for _, c := range in.Candidates {
+		if c.Status == st {
+			n++
+		}
+	}
+	return n
+}
+
+// IntentDisplayStatus は、API の応答に入れる探しものの状態。募集中で、進行中の交渉が1件でもあれば negotiating（表示用）。
+func IntentDisplayStatus(in Intent) IntentStatus {
+	if in.Status == IntentActive && len(in.Candidates) > 0 {
+		return IntentNegotiating
+	}
+	return in.Status
 }
 
 // ParsedIntent は、文章から作った条件と、文章に書かれていた金額（「これ以下なら買う」の下書き）。
@@ -197,8 +237,11 @@ type IntentRepository interface {
 	Find(ctx context.Context, id uint64) (Intent, error)
 	ListByUser(ctx context.Context, userID uint64) ([]Intent, error)
 	// Update は変える。rematch なら job を積む。
+	// 進行中の交渉は、変更に合わせて同じトランザクションで取り消す（組み合わせは閉じないので、判定し直して、もう一度交渉できる）:
+	//   - 条件を変えた／探すのを止めた → すべて取り消す
+	//   - 「これ以下なら買う」を下げた → まとまっていた交渉のうち、新しい金額を上回るものだけ取り消す（相談中のものは、次の1手から新しい金額で続く）
 	Update(ctx context.Context, id uint64, ch IntentChanges, rematch bool) error
-	// Delete は削除済みにし、進行中の交渉を取り消して、相手の商品を募集中に戻す。
+	// Delete は削除済みにし、進行中の交渉をすべて取り消す（相手の商品は、空いた枠でほかの相手を探す）。
 	Delete(ctx context.Context, id uint64) error
 	CountCreatedSince(ctx context.Context, userID uint64, since time.Time) (int, error)
 }

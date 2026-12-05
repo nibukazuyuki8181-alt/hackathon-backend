@@ -161,7 +161,7 @@ var (
 	errAddImagesInvalid = domain.NewError(domain.KindBadRequest, "invalid_images", "写真が見つかりません。もう一度選んでください")
 	errAddImagesTooMany = domain.NewError(domain.KindBadRequest, "too_many_images", "写真は20枚までです（1回に足せるのは8枚まで）")
 	errAddUnavailable   = domain.NewError(domain.KindConflict, "item_unavailable", "売れた商品・削除した商品には、写真を足せません")
-	errAddNegotiating   = domain.NewError(domain.KindConflict, "negotiating", "金額がまとまって購入者の手続きを待っている間は、写真を足せません")
+	errAddNegotiating   = domain.NewError(domain.KindConflict, "negotiating", "金額がまとまって購入を待っている人がいる間は、写真を足せません")
 	errAddItemNotFound  = domain.NewError(domain.KindNotFound, "not_found", "商品が見つかりません")
 	errAddNotConfigured = errors.New("analyze usecase: item repository is not set")
 )
@@ -189,8 +189,8 @@ func (u *AnalyzeUsecase) AddPhotos(ctx context.Context, user domain.User, itemID
 	if err != nil {
 		return AddPhotosResult{}, err
 	}
-	// 足せるのは、募集中か、金額を相談中の出品。まとまって購入者を待っている出品は、内容を変えない
-	switch err := domain.CanAddPhotos(d.Status, d.NegotiationStatus); {
+	// 足せるのは、募集中の出品（金額を相談中の相手がいてもよい）。金額がまとまって購入を待っている人がいる間は、内容を変えない
+	switch err := domain.CanAddPhotos(d.Status, d.MatchedCount); {
 	case errors.Is(err, domain.ErrItemNegotiating):
 		return AddPhotosResult{}, errAddNegotiating
 	case err != nil:

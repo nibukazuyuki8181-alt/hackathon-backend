@@ -20,23 +20,47 @@ type ReviewRepository struct {
 func NewReviewRepository(db *sql.DB) *ReviewRepository { return &ReviewRepository{db: db} }
 
 // Approve は購入者の承認＝購入。見ていた金額といまの合意金額を、行をロックした中で比べてから取引を作る。
+// 同じ商品を複数の人が同時に交渉しているので、買えるのは、いちばん早く購入した人（出品の行のロックを先に取れた人）。
+// ほかの購入とロックの順が食い違ってデッドロックで取り消されたときは、やり直す（やり直した側は「売り切れ」などの決まった答えになる）。
 func (r *ReviewRepository) Approve(ctx context.Context, negID uint64, expectedPrice uint32, requireProfile bool, shipDeadline time.Time) (uint64, error) {
 	var orderID uint64
-	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
-		var status string
-		var itemID, intentID, buyerID, sellerID uint64
-		var price sql.NullInt64
-		if err := tx.QueryRowContext(ctx, `SELECT n.status, n.item_id, m.purchase_intent_id, n.buyer_id, n.seller_id, n.agreed_price
-			FROM negotiations n JOIN matches m ON m.id = n.match_id WHERE n.id = ? FOR UPDATE`, negID).
-			Scan(&status, &itemID, &intentID, &buyerID, &sellerID, &price); err != nil {
-			return fmt.Errorf("lock negotiation: %w", err)
+	var err error
+	for attempt := 0; attempt < 3; attempt++ {
+		if orderID, err = r.approve(ctx, negID, expectedPrice, requireProfile, shipDeadline); !isDeadlock(err) {
+			break
 		}
-		// 二重購入の防止: 出品の行をロックして、まだ売れていないことを確かめる（orders.live_item_id は UNIQUE）
+	}
+	return orderID, err
+}
+
+func (r *ReviewRepository) approve(ctx context.Context, negID uint64, expectedPrice uint32, requireProfile bool, shipDeadline time.Time) (uint64, error) {
+	var orderID uint64
+	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
+		// 出品と探しものは、交渉が始まったあとは変わらないので、ロックなしで先に読む
+		var itemID, intentID uint64
+		if err := tx.QueryRowContext(ctx, `SELECT n.item_id, m.purchase_intent_id FROM negotiations n JOIN matches m ON m.id = n.match_id WHERE n.id = ?`, negID).
+			Scan(&itemID, &intentID); err != nil {
+			return fmt.Errorf("find negotiation: %w", err)
+		}
+		// 行のロックは、いつも 出品 → 探しもの → 交渉 の順で取る。
+		// 二重購入の防止: 出品の行をロックして、まだ売れていないことを確かめる（orders.live_item_id は UNIQUE）。
+		// 同じ商品を同時に買おうとした人は、ここで順番を待つ（先に取れた人が買える）
 		var itemStatus, shipMethod, shipPayer string
 		var minPrice sql.NullInt64
 		if err := tx.QueryRowContext(ctx, `SELECT status, shipping_method, shipping_payer, min_price FROM items WHERE id = ? FOR UPDATE`, itemID).
 			Scan(&itemStatus, &shipMethod, &shipPayer, &minPrice); err != nil {
 			return fmt.Errorf("lock item: %w", err)
+		}
+		var lockedIntent uint64
+		if err := tx.QueryRowContext(ctx, `SELECT id FROM purchase_intents WHERE id = ? FOR UPDATE`, intentID).Scan(&lockedIntent); err != nil {
+			return fmt.Errorf("lock intent: %w", err)
+		}
+		var status string
+		var buyerID, sellerID uint64
+		var price sql.NullInt64
+		if err := tx.QueryRowContext(ctx, `SELECT status, buyer_id, seller_id, agreed_price FROM negotiations WHERE id = ? FOR UPDATE`, negID).
+			Scan(&status, &buyerID, &sellerID, &price); err != nil {
+			return fmt.Errorf("lock negotiation: %w", err)
 		}
 		// 購入が確定したときの購入者の支払い方法と住所を、取引に写し取る
 		var payMethod, payLabel sql.NullString
@@ -104,16 +128,30 @@ func (r *ReviewRepository) Approve(ctx context.Context, negID uint64, expectedPr
 		if _, err := tx.ExecContext(ctx, `UPDATE purchase_intents SET status = 'fulfilled' WHERE id = ?`, intentID); err != nil {
 			return err
 		}
-		// 出品者に「売れました。発送してください」、購入者に「購入しました」
+		// 同じ商品の、ほかの進行中の交渉は「売り切れ」で終える。金額がまとまっていた購入者には「売り切れました」と知らせ、
+		// その探しものは、空いた枠で次の候補を探す。出品者には、1人ずつの結果は知らせない
+		if _, err := endNegotiations(ctx, tx, "n.item_id = ? AND n.id <> ?", []any{itemID, negID},
+			endOptions{buyerNotice: domain.NotifySoldOut, agreedOnly: true, rematchIntents: true}); err != nil {
+			return err
+		}
+		// 買った探しものの、ほかの進行中の交渉も終える（1つの探しもので買うのは1つ）。その商品は、空いた枠でほかの相手を探し続ける
+		if _, err := endNegotiations(ctx, tx, "m.purchase_intent_id = ? AND n.id <> ?", []any{intentID, negID},
+			endOptions{sellerNotice: domain.NotifyFailed, rematchItems: true}); err != nil {
+			return err
+		}
+		// 出品者に「売れました。発送してください」（ここで初めて、売れた金額が分かる）、購入者に「購入しました」
 		if err := notify(ctx, tx, sellerID, string(domain.NotifySold), orderID); err != nil {
 			return err
 		}
 		return notify(ctx, tx, buyerID, string(domain.NotifyPurchased), orderID)
 	})
-	return orderID, err
+	if err != nil {
+		return 0, err
+	}
+	return orderID, nil
 }
 
-// endAgreed は、agreed の交渉を status にして両方を募集中に戻す。
+// endAgreed は、agreed の交渉を status にして、空いた枠で出品と探しものがそれぞれ次の相手を探すようにする。
 // onlyIfExpired があれば、期限を過ぎているときだけ。期限前なら ok=false と、いまの期限を返す。
 func (r *ReviewRepository) endAgreed(ctx context.Context, negID uint64, status string, onlyIfExpired *time.Time) (bool, *time.Time, error) {
 	ok := false
@@ -142,7 +180,7 @@ func (r *ReviewRepository) endAgreed(ctx context.Context, negID uint64, status s
 		if status == string(domain.NegExpired) {
 			typ = domain.NotifyExpired
 		}
-		if err := notifyBoth(ctx, tx, negID, string(typ)); err != nil {
+		if err := notifyEnded(ctx, tx, negID, typ); err != nil {
 			return err
 		}
 		return release(ctx, tx, negID)

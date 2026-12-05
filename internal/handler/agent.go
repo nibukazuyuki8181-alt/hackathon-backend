@@ -42,12 +42,16 @@ type agentTurn struct {
 }
 
 type agentNegotiating struct {
-	Side          string  `json:"side"`
-	Title         string  `json:"title"`
-	ImageURL      *string `json:"image_url"`
-	Round         int     `json:"round"`
-	MaxRounds     int     `json:"max_rounds"`
-	Agreed        bool    `json:"agreed"` // まとまって、購入者の手続きを待っている
+	Side      string  `json:"side"`
+	Title     string  `json:"title"`
+	ImageURL  *string `json:"image_url"`
+	Round     int     `json:"round"`
+	MaxRounds int     `json:"max_rounds"`
+	Agreed    bool    `json:"agreed"` // 出品側だけ: 金額がまとまって、購入を待っている人がいる
+	// NegotiatingCount は金額を相談中の件数（出品側は人数）、MatchedCount は金額がまとまっている件数（出品側は人数）
+	NegotiatingCount int `json:"negotiating_count"`
+	MatchedCount     int `json:"matched_count"`
+	// NegotiationID は、探しもの側だけ（いちばん新しい相談中の交渉）。出品側は null（出品者は、売れるまで交渉の中身を見られない）
 	NegotiationID *uint64 `json:"negotiation_id"`
 	ItemID        *uint64 `json:"item_id"`
 	IntentID      *uint64 `json:"intent_id"`
@@ -122,7 +126,7 @@ func (h *agentHandler) get(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, n := range v.Negotiating {
 		out.Negotiating = append(out.Negotiating, agentNegotiating{Side: string(n.Side), Title: n.Title, ImageURL: h.urlOrNull(r, n.Image),
-			Round: n.Round, MaxRounds: n.MaxRounds, Agreed: n.Agreed, NegotiationID: idOrNull(n.Ref.NegotiationID), ItemID: idOrNull(n.Ref.ItemID), IntentID: idOrNull(n.Ref.IntentID)})
+			Round: n.Round, MaxRounds: n.MaxRounds, Agreed: n.Agreed, NegotiatingCount: n.NegotiatingCount, MatchedCount: n.MatchedCount, NegotiationID: idOrNull(n.Ref.NegotiationID), ItemID: idOrNull(n.Ref.ItemID), IntentID: idOrNull(n.Ref.IntentID)})
 	}
 	for _, t := range v.Trading {
 		out.Trading = append(out.Trading, agentTrading{State: string(t.State), Side: string(t.Side), Title: t.Title, ImageURL: h.urlOrNull(r, t.Image),

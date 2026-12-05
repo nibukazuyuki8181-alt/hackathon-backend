@@ -18,6 +18,7 @@ const (
 	NotifyFailed        NotificationType = "failed"           // 両方へ: まとまらなかった（また探しに出かける）
 	NotifyDeclined      NotificationType = "declined"         // 両方へ: 購入者が見送った
 	NotifyExpired       NotificationType = "expired"          // 両方へ: 購入手続きの期限（3日）が切れた
+	NotifySoldOut       NotificationType = "sold_out"         // 購入者へ: 金額がまとまっていた商品が、先にほかの人に売れた（RefID は交渉）
 	NotifyShipped       NotificationType = "shipped"          // 購入者へ: 発送された
 	NotifyDelivered     NotificationType = "delivered"        // 出品者へ: 購入者が受け取った
 	NotifyCancelAsked   NotificationType = "cancel_requested" // 相手へ: キャンセルの申請が届いた
@@ -71,6 +72,7 @@ func MailFor(t NotificationType, url string, lang Lang) Mail {
 			NotifyFailed:        "No agreement this time. We are still looking for a match",
 			NotifyDeclined:      "No agreement this time. We are still looking for a match",
 			NotifyExpired:       "The purchase deadline passed without an agreement. We are still looking for a match",
+			NotifySoldOut:       "The item sold out. We are still looking for another match",
 			NotifyShipped:       "Your item has been shipped",
 			NotifyDelivered:     "The buyer received the item",
 			NotifyCancelAsked:   "A cancellation request arrived",
@@ -96,6 +98,7 @@ func MailFor(t NotificationType, url string, lang Lang) Mail {
 		NotifyFailed:        "まとまりませんでした。引き続き相手を探しています",
 		NotifyDeclined:      "まとまりませんでした。引き続き相手を探しています",
 		NotifyExpired:       "購入手続きの期限が過ぎ、まとまりませんでした。引き続き相手を探しています",
+		NotifySoldOut:       "売り切れました。引き続きほかの商品を探しています",
 		NotifyShipped:       "商品が発送されました",
 		NotifyDelivered:     "購入者が商品を受け取りました",
 		NotifyCancelAsked:   "取引のキャンセルの申請が届きました",

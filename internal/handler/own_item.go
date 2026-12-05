@@ -48,6 +48,16 @@ type ownItemSummary struct {
 	Status       string `json:"status"`
 	AcceptOffers bool   `json:"accept_offers"`
 	HasRequest   bool   `json:"has_request"`
+	// NegotiatingCount は金額を相談中の購入希望者の人数、MatchedCount は金額がまとまって購入を待っている人数。
+	// 出品者に返すのは人数だけ（それぞれの金額は、売れるまで返さない）
+	NegotiatingCount int `json:"negotiating_count"`
+	MatchedCount     int `json:"matched_count"`
+}
+
+// toSummary は、出品の一覧・詳細に共通の項目。status は表示用（進行中の交渉が1件でもあれば negotiating）。
+func toOwnItemSummary(it domain.Item, imageURL string) ownItemSummary {
+	return ownItemSummary{ID: it.ID, Name: it.Name, ImageURL: imageURL, Status: string(domain.ItemDisplayStatus(it)), AcceptOffers: it.AcceptOffers,
+		HasRequest: it.HasRequest, NegotiatingCount: it.NegotiatingCount, MatchedCount: it.MatchedCount}
 }
 
 type ownItemResponse struct {
@@ -61,7 +71,8 @@ type ownItemResponse struct {
 	NegotiationStyle string              `json:"negotiation_style"`
 	ShippingMethod   string              `json:"shipping_method"`
 	ShippingPayer    string              `json:"shipping_payer"`
-	NegotiationID    *uint64             `json:"negotiation_id"`
+	// NegotiationID は、進行中の交渉のうち、いちばん新しいもの（互換のために残す。出品者は、売れるまで交渉の金額・発言を見られない）
+	NegotiationID *uint64 `json:"negotiation_id"`
 	// ConversationID は、金額がまとまった相手とのメッセージ（いま有効なもの）。なければ null
 	ConversationID *uint64 `json:"conversation_id"`
 	// Knowledge は下調べ（その商品の公開情報の要約）。空なら、まだ調べていないか特定できなかった
@@ -89,7 +100,7 @@ func (h *ownItemHandler) toResponse(ctx context.Context, d domain.ItemDetail) ow
 		main = imgs[0].URL
 	}
 	return ownItemResponse{
-		ownItemSummary: ownItemSummary{ID: d.ID, Name: d.Name, ImageURL: main, Status: string(d.Status), AcceptOffers: d.AcceptOffers, HasRequest: d.HasRequest},
+		ownItemSummary: toOwnItemSummary(d.Item, main),
 		CategoryID:     d.CategoryID, Condition: string(d.Condition), Description: d.Description,
 		Images: imgs, Attributes: toAttributes(d.Attributes),
 		MinPrice: d.MinPrice, NegotiationStyle: string(d.NegotiationStyle), NegotiationID: d.NegotiationID,
@@ -156,8 +167,7 @@ func (h *ownItemHandler) list(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]ownItemSummary, 0, len(items))
 	for _, it := range items {
-		out = append(out, ownItemSummary{ID: it.ID, Name: it.Name, ImageURL: h.url(r.Context(), it.MainImage), Status: string(it.Status), AcceptOffers: it.AcceptOffers,
-			HasRequest: it.HasRequest})
+		out = append(out, toOwnItemSummary(it.Item, h.url(r.Context(), it.MainImage)))
 	}
 	writeJSON(w, http.StatusOK, out)
 }

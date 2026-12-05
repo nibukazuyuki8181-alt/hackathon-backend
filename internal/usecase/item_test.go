@@ -12,6 +12,8 @@ type memItems struct {
 	rows      map[uint64]domain.ItemDetail
 	rematch   int
 	confirmed []string // 最後に写真を足したときに確認済みになった項目
+	// lastChanges は、最後の Update に渡された変更（いまと同じ値が変更に数えられていないかを確かめる）
+	lastChanges domain.ItemChanges
 }
 
 func (m *memItems) Create(_ context.Context, it domain.Item, attrs []domain.Attribute, _ []uint64) (domain.Item, error) {
@@ -36,6 +38,7 @@ func (m *memItems) Update(_ context.Context, id uint64, version uint32, ch domai
 	if d.Version != version {
 		return domain.ErrConflict
 	}
+	m.lastChanges = ch
 	if ch.MinPrice != nil {
 		d.MinPrice = ch.MinPrice
 	}
@@ -68,7 +71,7 @@ func (m *memItems) AddImages(_ context.Context, id, owner uint64, imageIDs []uin
 	if !ok || d.OwnerID != owner {
 		return domain.ErrNotFound
 	}
-	if err := domain.CanAddPhotos(d.Status, d.NegotiationStatus); err != nil {
+	if err := domain.CanAddPhotos(d.Status, d.MatchedCount); err != nil {
 		return err
 	}
 	if len(d.Images)+len(imageIDs) > domain.MaxItemImageCount {
@@ -80,7 +83,7 @@ func (m *memItems) AddImages(_ context.Context, id, owner uint64, imageIDs []uin
 	}
 	if attrs != nil {
 		d.Attributes = *attrs
-		if d.Status == domain.ItemActive { // 相談中は探し直さない
+		if d.OpenNegotiations() == 0 { // 相談中の相手がいるときは探し直さない
 			m.rematch++
 		}
 	}
@@ -176,15 +179,25 @@ func TestItemUpdate_StatusRules(t *testing.T) {
 		t.Fatalf("active update: %v rematch=%d", err, items.rematch)
 	}
 
+	// 金額を相談中の相手がいても、変えられる（12/5: 「交渉中は変えられない」をやめた）
 	row := items.rows[d.ID]
-	row.Status = domain.ItemNegotiating
+	row.NegotiatingCount, row.MatchedCount = 2, 1
 	items.rows[d.ID] = row
-	if _, err := uc.Update(context.Background(), owner, d.ID, UpdateItemInput{MinPrice: &p}); kindOf(err) != domain.KindConflict {
-		t.Errorf("negotiating price change: %v", err)
+	p2 := int64(7000)
+	if _, err := uc.Update(context.Background(), owner, d.ID, UpdateItemInput{MinPrice: &p2}); err != nil || items.rematch != 2 {
+		t.Errorf("price change while negotiating: %v rematch=%d", err, items.rematch)
+	}
+	// いまと同じ値の送り直しは、変更に数えない（探し直さない・交渉を取り消さない）
+	name := d.Name
+	if _, err := uc.Update(context.Background(), owner, d.ID, UpdateItemInput{MinPrice: &p2, Name: &name}); err != nil || items.rematch != 2 {
+		t.Errorf("same values: %v rematch=%d", err, items.rematch)
+	}
+	if ch := items.lastChanges; ch.MinPrice != nil || ch.Name != nil || ch.ChangesContent() {
+		t.Errorf("same values were passed as changes: %+v", ch)
 	}
 	off := false
-	if _, err := uc.Update(context.Background(), owner, d.ID, UpdateItemInput{AcceptOffers: &off}); err != nil {
-		t.Errorf("negotiating stop offers: %v", err)
+	if _, err := uc.Update(context.Background(), owner, d.ID, UpdateItemInput{AcceptOffers: &off}); err != nil || !items.lastChanges.StopsOffers() {
+		t.Errorf("stop offers while negotiating: %v %+v", err, items.lastChanges)
 	}
 
 	row = items.rows[d.ID]

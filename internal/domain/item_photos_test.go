@@ -82,23 +82,22 @@ func TestMergePhotoAttributes(t *testing.T) {
 	}
 }
 
-// 足せるのは、募集中か、金額を相談中の出品。まとまって購入者を待っている出品・売れた出品・削除した出品には足せない。
+// 足せるのは、募集中の出品（金額を相談中の相手がいてもよい）。金額がまとまって購入を待っている人がいる出品・売れた出品・削除した出品には足せない。
 func TestCanAddPhotos(t *testing.T) {
 	cases := []struct {
-		name        string
-		status      ItemStatus
-		negotiation NegotiationStatus
-		want        error
+		name    string
+		status  ItemStatus
+		matched int // 金額がまとまって購入を待っている人数
+		want    error
 	}{
-		{"募集中", ItemActive, "", nil},
-		{"金額を相談中", ItemNegotiating, NegRunning, nil},
-		{"まとまって購入者を待っている", ItemNegotiating, NegAgreed, ErrItemNegotiating},
-		{"相談中のはずだが交渉が見つからない（念のため足さない）", ItemNegotiating, "", ErrItemNegotiating},
-		{"売れた", ItemSold, "", ErrItemUnavailable},
-		{"削除した", ItemDeleted, "", ErrItemUnavailable},
+		{"募集中（相談中の相手がいても同じ）", ItemActive, 0, nil},
+		{"まとまって購入を待っている人が1人いる", ItemActive, 1, ErrItemNegotiating},
+		{"まとまって購入を待っている人が3人いる", ItemActive, 3, ErrItemNegotiating},
+		{"売れた", ItemSold, 0, ErrItemUnavailable},
+		{"削除した", ItemDeleted, 0, ErrItemUnavailable},
 	}
 	for _, c := range cases {
-		if got := CanAddPhotos(c.status, c.negotiation); got != c.want {
+		if got := CanAddPhotos(c.status, c.matched); got != c.want {
 			t.Errorf("%s: got %v", c.name, got)
 		}
 	}

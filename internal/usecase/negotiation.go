@@ -144,6 +144,11 @@ func (u *NegotiationUsecase) Turn(ctx context.Context, negID uint64) error {
 		}
 		feedback = v
 	}
+	if domain.StaleAccept(ref, mv) {
+		// 交渉の途中で、相手が自分の金額（これ以上なら売る／これ以下なら買う）を変えたので、前の提示はもう有効でない。
+		// その提示ではまとめず、この交渉は終わらせる（相手の新しい金額は、交渉係にも画面にも伝えない）
+		return u.negs.Fail(ctx, negID, "金額の変更で、受け入れた提示が有効でなくなった")
+	}
 
 	out := domain.Advance(n, side, mv)
 	var expires *time.Time
@@ -231,7 +236,7 @@ func (u *NegotiationUsecase) Approve(ctx context.Context, user domain.User, id u
 	return orderID, nil
 }
 
-// Decline は購入者の「見送る」。出品と探しものは募集中に戻り、別の相手を探し直す。
+// Decline は購入者の「見送る」。空いた枠で、探しものは次の候補を、出品はほかの相手を探す。
 func (u *NegotiationUsecase) Decline(ctx context.Context, user domain.User, id uint64) error {
 	v, err := u.View(ctx, user, id)
 	if err != nil {
@@ -397,11 +402,24 @@ func (u *NegotiationUsecase) Ship(ctx context.Context, user domain.User, orderID
 }
 
 // NegotiationView は、当事者に見せる交渉の経過。相手の非公開の金額や理由は入らない。
+// 出品者には、購入が確定する（completed）まで、金額（提示額・まとまった金額）と発言を入れない
+// （1つの出品が複数の購入希望者と同時に交渉するので、出品者に見せるのは人数だけ。売れたときに初めて金額が分かる）。
 type NegotiationView struct {
 	Negotiation domain.Negotiation
 	Role        domain.Side
 	Item        domain.ItemDetail
+	// Hidden は、金額と発言を伏せてあるか（出品者が、まだ売れていない交渉を見ている）
+	Hidden bool
 }
+
+// hideFromSeller は、出品者に見せてはいけないもの（提示額・まとまった金額・発言・期限）を、交渉から取り除く。
+func hideFromSeller(n domain.Negotiation) domain.Negotiation {
+	n.AgreedPrice, n.ExpiresAt, n.Messages = nil, nil, nil
+	return n
+}
+
+// sellerMaySee は、出品者がその交渉の金額と発言を見てよいか（購入が確定した交渉だけ）。
+func sellerMaySee(n domain.Negotiation) bool { return n.Status == domain.NegCompleted }
 
 var errNegotiationNotFound = domain.NewError(domain.KindNotFound, "not_found", "交渉が見つかりません")
 
@@ -431,6 +449,9 @@ func (u *NegotiationUsecase) View(ctx context.Context, user domain.User, id uint
 	for i := range n.Messages {
 		n.Messages[i].Move.Reason = ""
 	}
+	if role == domain.SideSeller && !sellerMaySee(n) {
+		return NegotiationView{Negotiation: hideFromSeller(n), Role: role, Item: item, Hidden: true}, nil
+	}
 	return NegotiationView{Negotiation: n, Role: role, Item: item}, nil
 }
 
@@ -446,11 +467,15 @@ func (u *NegotiationUsecase) List(ctx context.Context, user domain.User) ([]Nego
 		if err != nil {
 			continue
 		}
-		role := domain.SideBuyer
 		if n.SellerID == user.ID {
-			role = domain.SideSeller
+			if !sellerMaySee(n) {
+				out = append(out, NegotiationView{Negotiation: hideFromSeller(n), Role: domain.SideSeller, Item: item, Hidden: true})
+				continue
+			}
+			out = append(out, NegotiationView{Negotiation: n, Role: domain.SideSeller, Item: item})
+			continue
 		}
-		out = append(out, NegotiationView{Negotiation: n, Role: role, Item: item})
+		out = append(out, NegotiationView{Negotiation: n, Role: domain.SideBuyer, Item: item})
 	}
 	return out, nil
 }

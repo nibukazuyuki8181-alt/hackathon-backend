@@ -54,6 +54,10 @@ func (u *ConversationUsecase) view(ctx context.Context, user domain.User, c doma
 	if err != nil {
 		return ConversationView{}, err
 	}
+	if role == domain.SideSeller && c.OrderID == 0 {
+		// 出品者には、購入が確定するまで、まとまった金額を見せない（売れたときに初めて分かる）
+		c.Price = nil
+	}
 	return ConversationView{Conversation: c, Role: role, PartnerName: p.DisplayName, PartnerID: partner, PartnerAvatar: p.AvatarName}, nil
 }
 

@@ -90,7 +90,7 @@ func (r *IntentRepository) Create(ctx context.Context, in domain.Intent) (domain
 	return in, err
 }
 
-// Find は探しものと進行中の交渉を返す。
+// Find は探しものと、並んでいる候補（進行中の交渉）を返す。
 func (r *IntentRepository) Find(ctx context.Context, id uint64) (domain.Intent, error) {
 	it, err := scanIntent(r.db.QueryRowContext(ctx, "SELECT "+intentColumns+" FROM purchase_intents WHERE id = ?", id))
 	if errors.Is(err, sql.ErrNoRows) {
@@ -99,14 +99,11 @@ func (r *IntentRepository) Find(ctx context.Context, id uint64) (domain.Intent, 
 	if err != nil {
 		return domain.Intent{}, fmt.Errorf("find intent: %w", err)
 	}
-	var negID uint64
-	err = r.db.QueryRowContext(ctx, `SELECT n.id FROM negotiations n JOIN matches m ON m.id = n.match_id
-		WHERE m.purchase_intent_id = ? AND n.status IN ('running','agreed') ORDER BY n.id DESC LIMIT 1`, id).Scan(&negID)
-	if err == nil {
-		it.NegotiationID = &negID
-	} else if !errors.Is(err, sql.ErrNoRows) {
-		return it, fmt.Errorf("find negotiation: %w", err)
+	cands, err := r.candidates(ctx, `m.purchase_intent_id = ?`, id)
+	if err != nil {
+		return it, err
 	}
+	setCandidates(&it, cands[id])
 	convs, err := r.activeConversations(ctx, `m.purchase_intent_id = ?`, id)
 	if err != nil {
 		return it, err
@@ -115,6 +112,65 @@ func (r *IntentRepository) Find(ctx context.Context, id uint64) (domain.Intent, 
 		it.ConversationID = &c
 	}
 	return it, nil
+}
+
+// candidates は、探しものごとの、進行中の交渉（候補）を、1回の問い合わせで返す。
+// 並びは、金額がまとまったもの → 相談中、それぞれ新しい順。
+func (r *IntentRepository) candidates(ctx context.Context, where string, arg any) (map[uint64][]domain.IntentCandidate, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT m.purchase_intent_id, n.id, n.status, i.name,
+		COALESCE((SELECT object_name FROM item_images im WHERE im.item_id = i.id ORDER BY sort_order LIMIT 1), ''),
+		n.agreed_price, n.expires_at
+		FROM negotiations n
+		JOIN matches m ON m.id = n.match_id
+		JOIN items i ON i.id = n.item_id
+		WHERE `+where+` AND n.status IN ('running','agreed')
+		ORDER BY n.status = 'agreed' DESC, n.id DESC`, arg)
+	if err != nil {
+		return nil, fmt.Errorf("find candidates: %w", err)
+	}
+	defer rows.Close()
+	out := map[uint64][]domain.IntentCandidate{}
+	for rows.Next() {
+		var intentID uint64
+		var c domain.IntentCandidate
+		var status string
+		var agreed sql.NullInt64
+		var expires sql.NullTime
+		if err := rows.Scan(&intentID, &c.NegotiationID, &status, &c.ItemName, &c.ItemImage, &agreed, &expires); err != nil {
+			return nil, err
+		}
+		c.Status = domain.NegotiationStatus(status)
+		// 金額と期限は、まとまっているときだけ
+		if c.Status == domain.NegAgreed {
+			if agreed.Valid {
+				p := uint32(agreed.Int64)
+				c.AgreedPrice = &p
+			}
+			if expires.Valid {
+				t := expires.Time
+				c.ExpiresAt = &t
+			}
+		}
+		out[intentID] = append(out[intentID], c)
+	}
+	return out, rows.Err()
+}
+
+// setCandidates は、候補と、互換のための negotiation_id（進行中の交渉のうち、いちばん新しいもの）を入れる。
+func setCandidates(it *domain.Intent, cands []domain.IntentCandidate) {
+	it.Candidates = cands
+	if it.Candidates == nil {
+		it.Candidates = []domain.IntentCandidate{}
+	}
+	var latest uint64
+	for _, c := range cands {
+		if c.NegotiationID > latest {
+			latest = c.NegotiationID
+		}
+	}
+	if latest != 0 {
+		it.NegotiationID = &latest
+	}
 }
 
 // activeConversations は、探しものごとの、いま有効なやりとり（いちばん新しいもの）を、1回の問い合わせで返す。
@@ -158,12 +214,17 @@ func (r *IntentRepository) ListByUser(ctx context.Context, userID uint64) ([]dom
 		return nil, err
 	}
 	rows.Close()
-	// 一覧でも conversation_id を返す。探しものごとに問い合わせず、その人の分をまとめて1回で読む
+	// 一覧でも、候補と conversation_id を返す。探しものごとに問い合わせず、その人の分をまとめて1回で読む
+	cands, err := r.candidates(ctx, `n.buyer_id = ?`, userID)
+	if err != nil {
+		return nil, err
+	}
 	convs, err := r.activeConversations(ctx, `c.buyer_id = ?`, userID)
 	if err != nil {
 		return nil, err
 	}
 	for i := range out {
+		setCandidates(&out[i], cands[out[i].ID])
 		if c, ok := convs[out[i].ID]; ok {
 			out[i].ConversationID = &c
 		}
@@ -193,19 +254,40 @@ func (r *IntentRepository) Update(ctx context.Context, id uint64, ch domain.Inte
 		sets, args = append(sets, "negotiation_style = ?"), append(args, string(*ch.NegotiationStyle))
 	}
 	return inTx(ctx, r.db, func(tx *sql.Tx) error {
+		// 行のロックは 探しもの → 交渉 の順で取る（交渉の開始・購入と同じ順）
+		var status string
+		if err := tx.QueryRowContext(ctx, `SELECT status FROM purchase_intents WHERE id = ? FOR UPDATE`, id).Scan(&status); err != nil {
+			return fmt.Errorf("lock intent: %w", err)
+		}
 		if len(sets) > 0 {
 			if _, err := tx.ExecContext(ctx, "UPDATE purchase_intents SET "+strings.Join(sets, ", ")+" WHERE id = ?", append(args, id)...); err != nil {
 				return fmt.Errorf("update intent: %w", err)
 			}
 		}
 		if ch.Paused != nil {
-			// 停止・再開は、募集中と停止中のあいだだけ（交渉中は状態を変えない）
+			// 停止・再開は、募集中と停止中のあいだだけ
 			from, to := "active", "paused"
 			if !*ch.Paused {
 				from, to = "paused", "active"
 			}
 			if _, err := tx.ExecContext(ctx, `UPDATE purchase_intents SET status = ? WHERE id = ? AND status = ?`, to, id, from); err != nil {
 				return fmt.Errorf("pause intent: %w", err)
+			}
+		}
+		// 進行中の交渉を、変更に合わせて取り消す（組み合わせは閉じない。判定し直して、もう一度交渉できる）。
+		// 相手の商品には、空いた枠でほかの相手を探させる。出品者には知らせない（出品者に見せるのは人数だけ）
+		suspend := endOptions{keepPair: true, rematchItems: true}
+		switch {
+		case ch.Conditions != nil || (ch.Paused != nil && *ch.Paused):
+			// 条件を変えた・探すのを止めた: すべて取り消す
+			if _, err := endNegotiations(ctx, tx, "m.purchase_intent_id = ?", []any{id}, suspend); err != nil {
+				return err
+			}
+		case ch.MaxPrice != nil:
+			// 「これ以下なら買う」を下げた: まとまっていた金額が新しい上限を超えるものだけ取り消す。
+			// 相談中のものは続ける（審判は、次の1手から新しい上限で確かめる）
+			if _, err := endNegotiations(ctx, tx, "m.purchase_intent_id = ? AND n.status = 'agreed' AND n.agreed_price > ?", []any{id, *ch.MaxPrice}, suspend); err != nil {
+				return err
 			}
 		}
 		if ch.Conditions != nil || ch.MaxPrice != nil {
@@ -220,7 +302,7 @@ func (r *IntentRepository) Update(ctx context.Context, id uint64, ch domain.Inte
 	})
 }
 
-// Delete は削除済みにし、進行中の交渉を取り消して、相手の商品を募集中に戻す（相手に知らせ、探し直しの job を積む）。
+// Delete は削除済みにし、進行中の交渉をすべて取り消す（相手に知らせ、相手の商品には、空いた枠でほかの相手を探す job を積む）。
 func (r *IntentRepository) Delete(ctx context.Context, id uint64) error {
 	return inTx(ctx, r.db, func(tx *sql.Tx) error {
 		var status string
@@ -233,8 +315,10 @@ func (r *IntentRepository) Delete(ctx context.Context, id uint64) error {
 		if _, err := tx.ExecContext(ctx, `UPDATE purchase_intents SET status = 'deleted' WHERE id = ?`, id); err != nil {
 			return fmt.Errorf("delete intent: %w", err)
 		}
-		// 進行中の交渉を取り消し、相手（出品）に知らせて、募集中に戻して探し直させる
-		return cancelOpenNegotiations(ctx, tx, "m.purchase_intent_id = ?", id, "n.seller_id")
+		// 進行中の交渉をすべて取り消し、相手（出品）に知らせて、空いた枠でほかの相手を探させる
+		_, err := endNegotiations(ctx, tx, "m.purchase_intent_id = ?", []any{id},
+			endOptions{sellerNotice: domain.NotifyFailed, rematchItems: true})
+		return err
 	})
 }
 
