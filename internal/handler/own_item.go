@@ -62,6 +62,8 @@ type ownItemResponse struct {
 	ShippingMethod   string              `json:"shipping_method"`
 	ShippingPayer    string              `json:"shipping_payer"`
 	NegotiationID    *uint64             `json:"negotiation_id"`
+	// ConversationID は、金額がまとまった相手とのメッセージ（いま有効なもの）。なければ null
+	ConversationID *uint64 `json:"conversation_id"`
 	// Knowledge は下調べ（その商品の公開情報の要約）。空なら、まだ調べていないか特定できなかった
 	Knowledge string `json:"knowledge"`
 }
@@ -92,7 +94,7 @@ func (h *ownItemHandler) toResponse(ctx context.Context, d domain.ItemDetail) ow
 		Images: imgs, Attributes: toAttributes(d.Attributes),
 		MinPrice: d.MinPrice, NegotiationStyle: string(d.NegotiationStyle), NegotiationID: d.NegotiationID,
 		ShippingMethod: string(d.ShippingMethod), ShippingPayer: string(d.ShippingPayer),
-		Knowledge: d.Knowledge,
+		Knowledge: d.Knowledge, ConversationID: d.ConversationID,
 	}
 }
 
