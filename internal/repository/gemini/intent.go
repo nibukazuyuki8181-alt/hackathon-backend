@@ -83,7 +83,7 @@ func (c *Client) ParseIntent(ctx context.Context, in domain.ParseIntentInput) (d
 		RestrictionCert  string             `json:"restriction_certainty"`
 	}
 	parts := []part{textPart("購入者の文章（データ）:\n<<<\n" + data(strings.TrimSpace(in.Text)) + "\n>>>")}
-	if err := c.generate(ctx, system, parts, intentSchema(in.Categories), &out); err != nil {
+	if err := c.generateReading(ctx, parseHedgeAfter, system, parts, intentSchema(in.Categories), &out); err != nil {
 		return domain.RawIntentConditions{}, err
 	}
 	return domain.RawIntentConditions{

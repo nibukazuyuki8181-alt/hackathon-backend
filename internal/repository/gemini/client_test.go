@@ -323,3 +323,44 @@ func TestGenerateHedged(t *testing.T) {
 		}
 	})
 }
+
+// 探しものの文章の読み取りは、1回目が遅ければもう1つ並べて出し、先に返った答えを使う（12/6 に 45 秒の時間切れが出たため）。
+func TestParseIntentHedged(t *testing.T) {
+	old := parseHedgeAfter
+	parseHedgeAfter = 50 * time.Millisecond
+	t.Cleanup(func() { parseHedgeAfter = old })
+	const ok = `{"candidates":[{"content":{"parts":[{"text":"{\"category\":\"充電器\",\"required\":[],\"preferred\":[],\"desired_condition\":\"\",\"summary\":\"充電器\",\"budget_yen\":0,\"restriction_code\":\"\",\"restriction_certainty\":\"\"}"}]}}]}`
+	in := domain.ParseIntentInput{Text: "充電器がほしい", Categories: []domain.Category{{ID: 1, Name: "充電器", AttributeKeys: []string{"brand"}}}}
+
+	t.Run("すぐ返れば、1回だけ", func(t *testing.T) {
+		var calls atomic.Int32
+		c := testClient(t, func(w http.ResponseWriter, _ *http.Request) { calls.Add(1); _, _ = w.Write([]byte(ok)) }, 5*time.Second)
+		got, err := c.ParseIntent(context.Background(), in)
+		time.Sleep(120 * time.Millisecond)
+		if err != nil || got.CategoryName != "充電器" || calls.Load() != 1 {
+			t.Fatalf("got %+v %v after %d calls", got, err, calls.Load())
+		}
+	})
+	t.Run("1回目が遅ければ、2回目を並べて出して、その答えを使う", func(t *testing.T) {
+		var calls atomic.Int32
+		c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+			if calls.Add(1) == 1 {
+				_, _ = io.Copy(io.Discard, r.Body)
+				select {
+				case <-r.Context().Done():
+				case <-time.After(2 * time.Second):
+				}
+				return
+			}
+			_, _ = w.Write([]byte(ok))
+		}, 5*time.Second)
+		start := time.Now()
+		got, err := c.ParseIntent(context.Background(), in)
+		if err != nil || got.CategoryName != "充電器" || calls.Load() != 2 {
+			t.Fatalf("got %+v %v after %d calls", got, err, calls.Load())
+		}
+		if d := time.Since(start); d > time.Second {
+			t.Errorf("took %s: the second request was not used", d)
+		}
+	})
+}
