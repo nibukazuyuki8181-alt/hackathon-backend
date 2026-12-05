@@ -75,7 +75,7 @@ erDiagram
 | description | TEXT | ○ | 出品者の自由記述 |
 | min_price | INT UNSIGNED | ○ | 🔒 これ以上なら売る。12/4 から必須（API で空欄を受け付けない）。NULL は、それより前に空欄で登録された出品だけで、金額を決めるまでマッチングの候補から外す |
 | negotiation_style | ENUM('quick','balanced','firm') | × | 既定 balanced。🔒（相手側に渡さない） |
-| status | ENUM('active','negotiating','sold','deleted') | × | |
+| status | ENUM('active','negotiating','sold','deleted') | × | negotiating は 12/5 から入れない（交渉中も active。進行中の交渉の数で表す） |
 | accept_offers | BOOLEAN | × | 売却の打診を受けるか |
 | version | INT UNSIGNED | × | 楽観ロック用 |
 | created_at / updated_at | DATETIME(3) | × | |
@@ -136,7 +136,7 @@ UNIQUE (item_id, key)
 | desired_condition | ENUM(items.condition と同じ) | × | これ以上の状態 |
 | max_price | INT UNSIGNED | × | 🔒 これ以下なら買う |
 | negotiation_style | ENUM('quick','balanced','firm') | × | 🔒 |
-| status | ENUM('active','negotiating','paused','fulfilled','deleted') | × | |
+| status | ENUM('active','negotiating','paused','fulfilled','deleted') | × | negotiating は 12/5 から入れない（候補が並んでいても active） |
 | created_at / updated_at | DATETIME(3) | × | |
 
 INDEX (status, category_id)、INDEX (user_id)
