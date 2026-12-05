@@ -399,7 +399,7 @@ func orDefault[T ~string](v, def T) T {
 	return v
 }
 
-// AddImages は、募集中か相談中の出品に写真を足す。attrs があれば、項目を置きかえる（募集中なら探し直す）。
+// AddImages は、募集中か相談中の出品に写真を足す。attrs があれば、項目を置きかえる（募集中なら探し直す。相談中なら、交渉に進まなかった判定だけを消す）。
 func (r *ItemRepository) AddImages(ctx context.Context, itemID, ownerID uint64, imageIDs []uint64, attrs *[]domain.Attribute, confirmed []string) error {
 	// 交渉の開始・出品の削除とロックの順が逆になりうるので、デッドロックで取り消されたときは1回だけやり直す
 	err := r.addImages(ctx, itemID, ownerID, imageIDs, attrs, confirmed)
@@ -461,7 +461,12 @@ func (r *ItemRepository) addImages(ctx context.Context, itemID, ownerID uint64, 
 			return err
 		}
 		if domain.ItemStatus(status) == domain.ItemNegotiating {
-			// 相談中: 判定は消さず、探し直しもしない。交渉係は次の1手で、新しい項目を読み直す。
+			// 相談中: 探し直しはしない（仕事を積まない）。交渉係は次の1手で、新しい項目を読み直す。
+			// 交渉に進まなかった組み合わせの判定だけは消す。写真を足す前に「不一致」とされた相手が、
+			// この交渉がまとまらずに募集中へ戻ったあとの探し直しで、もう一度判定されるように（進行中の交渉とその判定は、交渉があるので残る）
+			if err := forgetJudgements(ctx, tx, "item_id", itemID); err != nil {
+				return err
+			}
 			// 進行中の交渉の「確かめられなかった項目」（購入の確認の画面に出る）から、確認済みになったものを外す
 			var raw []byte
 			if err := tx.QueryRowContext(ctx, `SELECT unconfirmed_keys FROM matches WHERE id = ? FOR UPDATE`, matchID).Scan(&raw); err != nil {

@@ -269,7 +269,7 @@ func TestAddPhotos_WhileNegotiating(t *testing.T) {
 	if !res.Analyzed || len(res.Filled) != 2 || len(res.Item.Images) != 1 || res.Item.Status != domain.ItemNegotiating {
 		t.Fatalf("result = %+v", res)
 	}
-	// 相談中は、判定を消さず、探し直しもしない。確認済みになった項目は、進行中の交渉の「確かめられなかった項目」から外すために渡す
+	// 相談中は、探し直しをしない（交渉に進まなかった判定だけを消す）。確認済みになった項目は、進行中の交渉の「確かめられなかった項目」から外すために渡す
 	if items.rematch != 0 || len(items.confirmed) != 2 || items.confirmed[0] != "brand" || items.confirmed[1] != domain.PSEMarkKey {
 		t.Errorf("rematch=%d confirmed=%v", items.rematch, items.confirmed)
 	}

@@ -141,7 +141,7 @@ type ItemRepository interface {
 	// （購入者が確かめている内容を、途中で変えないため）。売れた・削除した出品は ErrItemUnavailable。
 	// attrs が nil でなければ、項目をそれに置きかえ、解決した「商品からのお願い」を片づける。confirmed は今回確認済みになった項目のキー。
 	//   - 募集中: 交渉に進まなかった組み合わせの判定を消して、下調べからやり直す（PATCH で項目を変えたときと同じ）
-	//   - 相談中: 判定は消さず、探し直しもしない。進行中の交渉の「確かめられなかった項目」から confirmed を外す
+	//   - 相談中: 探し直しはしない。交渉に進まなかった組み合わせの判定だけを消す（進行中の交渉とその判定には触れない）。進行中の交渉の「確かめられなかった項目」から confirmed を外す
 	//     （交渉係は毎回の1手で出品の項目を読み直すので、次の1手から新しい項目が渡る）
 	// 合計が上限を超えるなら ErrTooManyImages、使えない写真（ほかの出品に使われている・他人の写真）があれば ErrConflict。
 	AddImages(ctx context.Context, itemID, ownerID uint64, imageIDs []uint64, attrs *[]Attribute, confirmed []string) error
