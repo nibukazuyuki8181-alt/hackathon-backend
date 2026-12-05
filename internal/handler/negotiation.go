@@ -120,7 +120,12 @@ func (h *negotiationHandler) toResponse(r *http.Request, v usecase.NegotiationVi
 }
 
 func (h *negotiationHandler) toProfile(r *http.Request, p domain.PublicProfile) profileResponse {
-	return profileResponse{DisplayName: p.DisplayName, Bio: p.Bio, AvatarURL: signedURL(r, h.storage, p.AvatarName), CompletedTrades: p.CompletedTrades,
+	return toProfileResponse(r, h.storage, p)
+}
+
+// toProfileResponse は、相手に見せてよいプロフィールを API の形にする（交渉・取引・メッセージの画面で同じ形）。
+func toProfileResponse(r *http.Request, storage domain.ImageStorage, p domain.PublicProfile) profileResponse {
+	return profileResponse{DisplayName: p.DisplayName, Bio: p.Bio, AvatarURL: signedURL(r, storage, p.AvatarName), CompletedTrades: p.CompletedTrades,
 		RatingAvg: p.RatingAvg, RatingCount: p.RatingCount, RecentRatings: toReceivedRatings(p.RecentRatings)}
 }
 

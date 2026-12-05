@@ -20,6 +20,13 @@ type Conversation struct {
 	ItemName          string
 	ItemImage         string // 先頭の写真のオブジェクト名
 	Last              *Message
+
+	// Price は、まとまった金額。取引が成立していればその金額、確認待ちなら合意した金額。それ以外（交渉し直し中・まとまらずに終わった）は nil
+	Price *uint32
+	// 取引が成立しているときだけ入る
+	OrderStatus       OrderStatus
+	CancelRequestedBy *Side      // 取り消しを申請した側（申請中のときだけ）
+	ShipDeadline      *time.Time // 発送の期限
 }
 
 // Open は、メッセージを送れるか。

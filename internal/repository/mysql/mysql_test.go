@@ -1836,3 +1836,65 @@ func TestActiveConversationOfItemAndIntent(t *testing.T) {
 	}
 	check("declined", itemID2, intentID2, buyerID2, 0)
 }
+
+// 会話は、まとまった金額と取引の状態（メッセージの画面に出す）を持つ。
+func TestConversationPriceAndOrderState(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	negID, _, _, sellerID, buyerID := agreedNegotiation(t, db, "41")
+	cr, tr := NewConversationRepository(db), NewTradeRepository(db)
+	var convID uint64
+	_ = db.QueryRow(`SELECT id FROM conversations WHERE negotiation_id = ?`, negID).Scan(&convID)
+
+	// 確認待ち: 合意した金額。取引はまだない
+	c, err := cr.Find(ctx, convID)
+	if err != nil || c.Price == nil || *c.Price != 5700 || c.OrderStatus != "" || c.ShipDeadline != nil || c.CancelRequestedBy != nil {
+		t.Fatalf("agreed conversation = %+v %v", c, err)
+	}
+	// 購入 → 発送待ち: 取引の金額と発送の期限
+	if err := tr.SetAddress(ctx, buyerID, domain.Address{RecipientName: "山田 花子", PostalCode: "100-0001", Prefecture: "東京都", City: "千代田区", Street: "千代田1-1", Phone: "090-1234-5678"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tr.SetPayment(ctx, buyerID, domain.PayCard, "VISA ・・・・1234"); err != nil {
+		t.Fatal(err)
+	}
+	orderID, err := NewReviewRepository(db).Approve(ctx, negID, 5700, true, shipBy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, _ = cr.Find(ctx, convID)
+	if c.OrderID != orderID || c.Price == nil || *c.Price != 5700 || c.OrderStatus != domain.OrderAwaitingShipment || c.ShipDeadline == nil {
+		t.Errorf("ordered conversation = %+v", c)
+	}
+	// 一覧でも同じ項目が入る
+	list, err := cr.ListByUser(ctx, sellerID)
+	if err != nil || len(list) != 1 || list[0].Price == nil || *list[0].Price != 5700 || list[0].OrderStatus != domain.OrderAwaitingShipment {
+		t.Errorf("list = %+v %v", list, err)
+	}
+	// 取り消しの申請中 → 取り消し
+	if err := requestCancel(tr, orderID, domain.SideBuyer, "間違えました"); err != nil {
+		t.Fatal(err)
+	}
+	c, _ = cr.Find(ctx, convID)
+	if c.CancelRequestedBy == nil || *c.CancelRequestedBy != domain.SideBuyer {
+		t.Errorf("cancel requested = %+v", c)
+	}
+	if err := tr.RespondCancel(ctx, orderID, domain.SideSeller, true); err != nil {
+		t.Fatal(err)
+	}
+	c, _ = cr.Find(ctx, convID)
+	if c.OrderStatus != domain.OrderCancelled || !c.Open() || c.Price == nil {
+		t.Errorf("cancelled = %+v", c)
+	}
+
+	// 見送った会話: まとまった金額は出さない
+	negID2, _, _, _, _ := agreedNegotiation(t, db, "42")
+	if err := NewReviewRepository(db).Decline(ctx, negID2); err != nil {
+		t.Fatal(err)
+	}
+	var conv2 uint64
+	_ = db.QueryRow(`SELECT id FROM conversations WHERE negotiation_id = ?`, negID2).Scan(&conv2)
+	if c, err := cr.Find(ctx, conv2); err != nil || c.Price != nil || c.Open() {
+		t.Errorf("declined conversation = %+v %v", c, err)
+	}
+}
