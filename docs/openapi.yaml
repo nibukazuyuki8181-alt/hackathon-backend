@@ -24,6 +24,7 @@ tags:
   - name: X3 交渉
   - name: X4 ホームとお知らせ
   - name: X5 音声入力
+  - name: X6 使い方を聞く
   - name: A2 商品からのお願い
   - name: 管理
   - name: 内部
@@ -243,6 +244,57 @@ paths:
         "422": { description: 聞き取れる言葉がなかった（code=no_speech）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "429": { description: 1日の回数の上限に達した（code=ai_daily_limit）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
         "503": { description: 文字にできなかった（code=transcribe_failed。Gemini の混雑・失敗。文字で入力できる）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+
+  /help/ask:
+    post:
+      tags: [X6 使い方を聞く]
+      summary: アプリの使い方を AI に聞く（Gemini）。アプリの使い方と決まりをまとめた文書（prompts/help_guide.v1.txt）だけを根拠に、2〜5文で答える。文書にないこと・アプリと関係ないことは known=false で「分かりません」と使い方のページの案内を返す。利用者ごとの情報（非公開の金額、出品、取引など）は渡していないので答えない。質問も答えも保存しない（DB・ログのどこにも残さない）。1人1日 AI_DAILY_LIMIT 回まで（写真・文章の読み取り、音声入力とは別に数える。超えると 429 ai_daily_limit）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string, minLength: 1, maxLength: 300, description: 質問（前後の空白を除いて 1〜300 文字） }
+                history:
+                  type: array
+                  description: これまでのやりとり（古い順。省略可）。新しい6件だけ使い、各 text は600文字で切る。role が user・assistant でないものと、text が空のものは使わない
+                  items:
+                    type: object
+                    required: [role, text]
+                    properties:
+                      role: { type: string, enum: [user, assistant] }
+                      text: { type: string }
+                lang: { type: string, enum: [ja, en], default: ja, description: 答える言語（en のほかは ja として扱う）。links の label もこの言語 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [answer, known, links]
+                properties:
+                  answer: { type: string, maxLength: 800, description: 答え（空にはならない。前後の空白を除き、800文字で切る） }
+                  known: { type: boolean, description: 文書から答えられたか。false のとき answer は「分かりません」の案内 }
+                  links:
+                    type: array
+                    maxItems: 2
+                    description: 答えに関係する画面（0〜2件。なければ空の配列）。path は決まった一覧（/guide・/help・/help/restrictions・/help/safety・/legal・/sell/new・/want/new・/agent・/notifications・/orders・/mypage・/mypage/address・/mypage/payment・/mypage/settings/language）のどれか。known=false のときは、少なくとも使い方（/guide）が入る
+                    items:
+                      type: object
+                      required: [label, path]
+                      properties:
+                        label: { type: string, description: 画面の名前（lang の言語） }
+                        path: { type: string, description: フロントのパス }
+        "400": { description: "質問を受け付けられない（code=invalid_question: 空・300文字を超える / code=invalid_json: 本文が JSON でない・知らない項目がある）", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { description: 1日の回数の上限に達した（code=ai_daily_limit）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+        "503": { description: 答えられなかった（code=help_failed。Gemini の混雑・失敗。使い方のページは見られる）, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
 
   /intents/parse:
     post:
