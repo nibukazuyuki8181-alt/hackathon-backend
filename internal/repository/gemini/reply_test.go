@@ -109,3 +109,29 @@ func TestSuggestReplies_Request(t *testing.T) {
 		t.Errorf("generationConfig = %+v", body.GenerationConfig)
 	}
 }
+
+// 返信アシストは、考える量をいちばん少なくして呼ぶ（minimal を使えると確かめたモデルのときだけ）。
+func TestSuggestReplies_MinimalThinking(t *testing.T) {
+	var level string
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			GenerationConfig struct {
+				ThinkingConfig struct {
+					ThinkingLevel string `json:"thinkingLevel"`
+				} `json:"thinkingConfig"`
+			} `json:"generationConfig"`
+		}
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &body)
+		level = body.GenerationConfig.ThinkingConfig.ThinkingLevel
+		_, _ = w.Write([]byte(`{"candidates":[{"content":{"parts":[{"text":"{\"suggestions\":[\"a\",\"b\"]}"}]}}]}`))
+	}, time.Second)
+	c.opts.Model, c.opts.ThinkingLevel = "gemini-3.5-flash", "low"
+	if _, err := c.SuggestReplies(context.Background(), domain.ReplyInput{Role: domain.SideBuyer, Stage: domain.ReplyBeforePurchase}); err != nil || level != "minimal" {
+		t.Errorf("thinking level = %q, %v", level, err)
+	}
+	// ほかの呼び出しは、設定のまま
+	if _, err := c.AnswerHelp(context.Background(), domain.HelpInput{Question: "q", Lang: domain.LangJa}); err == nil && level != "low" {
+		t.Errorf("help thinking level = %q", level)
+	}
+}

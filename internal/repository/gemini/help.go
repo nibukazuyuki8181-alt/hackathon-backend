@@ -70,7 +70,8 @@ func (c *Client) AnswerHelp(ctx context.Context, in domain.HelpInput) (domain.He
 		Answer   string   `json:"answer"`
 		LinkKeys []string `json:"link_keys"`
 	}
-	if err := c.generate(ctx, helpSystem, []part{textPart(helpUserText(in))}, helpSchema, &out); err != nil {
+	// 対話型の呼び出し（返事が遅ければ、もう1つ並べて出す。合計 20 秒で打ち切る）
+	if err := c.generateInteractive(ctx, helpSystem, []part{textPart(helpUserText(in))}, helpSchema, &out); err != nil {
 		return domain.HelpRaw{}, err
 	}
 	return domain.HelpRaw{Answer: out.Answer, Known: out.Known, LinkKeys: out.LinkKeys}, nil

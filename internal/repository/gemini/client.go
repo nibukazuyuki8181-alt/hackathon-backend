@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -64,6 +65,15 @@ func (c *Client) generate(ctx context.Context, system string, parts []part, sche
 
 // generateWith は、モデルを指定して Gemini を1回呼び、JSON Schema に沿った結果を out に読み込む。
 func (c *Client) generateWith(ctx context.Context, model, system string, parts []part, schema map[string]any, out any) error {
+	text, err := c.generateJSON(ctx, model, system, parts, schema)
+	if err != nil {
+		return err
+	}
+	return decodeOutput(text, out)
+}
+
+// generateJSON は、Gemini を1回呼び、JSON Schema に沿った答えの文字列を返す。
+func (c *Client) generateJSON(ctx context.Context, model, system string, parts []part, schema map[string]any) (string, error) {
 	gen := map[string]any{
 		"temperature":      c.opts.Temperature,
 		"responseMimeType": "application/json",
@@ -72,18 +82,102 @@ func (c *Client) generateWith(ctx context.Context, model, system string, parts [
 	if c.opts.ThinkingLevel != "" {
 		gen["thinkingConfig"] = map[string]any{"thinkingLevel": c.opts.ThinkingLevel}
 	}
-	text, err := c.call(ctx, model, map[string]any{
+	return c.call(ctx, model, map[string]any{
 		"systemInstruction": map[string]any{"parts": []part{textPart(system)}},
 		"contents":          []map[string]any{{"role": "user", "parts": parts}},
 		"generationConfig":  gen,
 	})
-	if err != nil {
-		return err
-	}
+}
+
+func decodeOutput(text string, out any) error {
 	if err := json.Unmarshal([]byte(text), out); err != nil {
 		return fmt.Errorf("gemini output is not valid json: %w", err)
 	}
 	return nil
+}
+
+// 対話型の呼び出し（音声の書き起こし・使い方を聞く・返信アシスト）の待ち時間。人が画面の前で待っている。
+// 12/5 に計測したところ、Vertex の応答は、同じ入力でもふつうは 1〜3 秒、ときどき 10〜45 秒かかる
+// （429 や 5xx は返らず、この Client のやり直しも走っていない。返事が遅いだけ）。遅い呼び出しは、
+// 1回だけ単独で起きることも、1〜数分続くこともある。そこで:
+//   - interactiveHedgeAfter たっても返事がなければ、1回目を止めずに、同じ呼び出しをもう1つ並べて出し、先に返ったほうを使う
+//     （1回目を打ち切って出し直すより、遅いだけの1回目が先に返ることがあるぶん、失敗が少ない）
+//   - 失敗（混雑）がすぐに返ったときは、待たずにもう1回だけ試す
+//   - 合計で interactiveTotalTimeout たったら、あきらめて domain.ErrAIBusy を返す
+//
+// 交渉・読み取りなど、ほかの呼び出しには使わない（そちらは Options.Timeout と call のやり直しのまま）。
+const interactiveAttempts = 2
+
+// テストで短くするので、定数ではなく変数にしている（環境変数では変えない）。
+var (
+	interactiveHedgeAfter   = 5 * time.Second
+	interactiveTotalTimeout = 20 * time.Second
+)
+
+// generateInteractive は、対話型の呼び出し。出力の形は generate と同じ。
+// 設定の誤り（domain.ErrAIConfig）のときは、やり直さない。出力が JSON として読めないときも、やり直さない。
+// 回数の上限は、呼び出し側（usecase）が1回の依頼につき1回だけ数える（ここで並べて出した分は数えない）。
+func (c *Client) generateInteractive(ctx context.Context, system string, parts []part, schema map[string]any, out any) error {
+	start := time.Now()
+	ctx, cancel := context.WithTimeout(ctx, interactiveTotalTimeout)
+	defer cancel() // 先に返ったほうを使ったら、残りの呼び出しを止める
+	type result struct {
+		text string
+		err  error
+	}
+	results := make(chan result, interactiveAttempts) // 止めたあとに返ってくる分も受け取れる大きさ
+	launch := func() {
+		go func() {
+			text, err := c.generateJSON(ctx, c.opts.Model, system, parts, schema)
+			results <- result{text, err}
+		}()
+	}
+	launch()
+	launched, pending := 1, 1
+	hedge := time.NewTimer(interactiveHedgeAfter)
+	defer hedge.Stop()
+	var last error
+	for pending > 0 {
+		select {
+		case r := <-results:
+			pending--
+			if r.err == nil {
+				return decodeOutput(r.text, out)
+			}
+			last = r.err
+			if !errors.Is(r.err, domain.ErrAIBusy) || ctx.Err() != nil {
+				return r.err
+			}
+			if launched < interactiveAttempts {
+				// 本文は出さない（何秒で、なぜ失敗したかだけ）
+				slog.WarnContext(ctx, "gemini interactive: retry after failure", "seconds", time.Since(start).Seconds(), "error", r.err)
+				launch()
+				launched, pending = launched+1, pending+1
+			}
+		case <-hedge.C:
+			if launched < interactiveAttempts {
+				slog.WarnContext(ctx, "gemini interactive: slow, sending a second request", "seconds", time.Since(start).Seconds())
+				launch()
+				launched, pending = launched+1, pending+1
+			}
+		}
+	}
+	return last
+}
+
+// minimalThinkingModels は、thinkingLevel に minimal を指定できると確かめたモデル（12/5 に Vertex の global で確認）。
+// minimal を使えないモデル（Pro など）に指定すると 400 になるので、確かめたものだけに使う。
+var minimalThinkingModels = map[string]bool{"gemini-3.5-flash": true, "gemini-3.1-flash-lite": true}
+
+// withMinimalThinking は、考える量をいちばん少なくした Client の写しを返す（短い文を作るだけの、対話型の呼び出しに使う）。
+// 標準のモデルが minimal を使えると確かめてあるときだけ下げる。そうでなければ、設定のまま。
+func (c *Client) withMinimalThinking() *Client {
+	if !minimalThinkingModels[c.opts.Model] {
+		return c
+	}
+	cp := *c
+	cp.opts.ThinkingLevel = "minimal"
+	return &cp
 }
 
 // generateText は、文章で答えさせる。search なら Google 検索で調べさせる（グラウンディング。構造化出力とは併用しない）。
@@ -149,7 +243,7 @@ func (c *Client) call(ctx context.Context, model string, payload map[string]any)
 			}
 			failure = fmt.Errorf("gemini status %d: %.300s", res.StatusCode, raw)
 		}
-		if attempt >= len(retryWaits) || ctx.Err() != nil {
+		if ctx.Err() != nil || attempt >= len(retryWaits) {
 			return "", fmt.Errorf("%w: %v", domain.ErrAIBusy, failure)
 		}
 		select {

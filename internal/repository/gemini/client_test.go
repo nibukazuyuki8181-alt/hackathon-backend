@@ -2,7 +2,9 @@ package gemini
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -87,5 +89,187 @@ func TestCall_RecoversAfterTransientFailure(t *testing.T) {
 	got, err := c.call(context.Background(), "m", map[string]any{})
 	if err != nil || got != "hello" {
 		t.Errorf("got %q %v", got, err)
+	}
+}
+
+// 対話型の呼び出し: 返事が遅ければ、1回目を止めずに2回目を並べて出し、先に返ったほうを使う。合計の制限時間で打ち切る。
+func TestGenerateInteractive(t *testing.T) {
+	// short は、並べて出すまでの時間と、合計の制限時間を短くする
+	short := func(t *testing.T, hedgeAfter, total time.Duration) {
+		oldHedge, oldTotal := interactiveHedgeAfter, interactiveTotalTimeout
+		interactiveHedgeAfter, interactiveTotalTimeout = hedgeAfter, total
+		t.Cleanup(func() { interactiveHedgeAfter, interactiveTotalTimeout = oldHedge, oldTotal })
+	}
+	// hang は、返事をしないサーバー（本文を読み切ってから待つ。読み切らないと、相手が切ったことに気づけない）
+	hang := func(r *http.Request) {
+		_, _ = io.Copy(io.Discard, r.Body)
+		select {
+		case <-r.Context().Done():
+		case <-time.After(2 * time.Second):
+		}
+	}
+	const ok = `{"candidates":[{"content":{"parts":[{"text":"{\"suggestions\":[\"a\",\"b\"]}"}]}}]}`
+	in := domain.ReplyInput{Role: domain.SideBuyer, Stage: domain.ReplyBeforePurchase}
+
+	t.Run("すぐ返れば、1回だけ", func(t *testing.T) {
+		short(t, 200*time.Millisecond, time.Second)
+		var calls atomic.Int32
+		c := testClient(t, func(w http.ResponseWriter, _ *http.Request) { calls.Add(1); _, _ = w.Write([]byte(ok)) }, 5*time.Second)
+		got, err := c.SuggestReplies(context.Background(), in)
+		time.Sleep(250 * time.Millisecond) // 返ったあとに、2回目を出していないこと
+		if err != nil || len(got) != 2 || calls.Load() != 1 {
+			t.Fatalf("got %q %v after %d calls", got, err, calls.Load())
+		}
+	})
+	t.Run("1回目が返らなければ、2回目を並べて出して、その答えを使う", func(t *testing.T) {
+		short(t, 50*time.Millisecond, 3*time.Second)
+		var calls atomic.Int32
+		c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+			if calls.Add(1) == 1 {
+				hang(r)
+				return
+			}
+			_, _ = w.Write([]byte(ok))
+		}, 5*time.Second)
+		start := time.Now()
+		got, err := c.SuggestReplies(context.Background(), in)
+		if err != nil || len(got) != 2 || calls.Load() != 2 {
+			t.Fatalf("got %q %v after %d calls", got, err, calls.Load())
+		}
+		if d := time.Since(start); d > time.Second {
+			t.Errorf("took %s: the second request was not used", d)
+		}
+	})
+	t.Run("遅いだけの1回目は止めない（2回目より先に返れば、その答えを使う）", func(t *testing.T) {
+		short(t, 50*time.Millisecond, 3*time.Second)
+		var calls atomic.Int32
+		c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+			if calls.Add(1) == 1 {
+				_, _ = io.Copy(io.Discard, r.Body)
+				time.Sleep(200 * time.Millisecond) // 並べて出す時間より遅いが、返る
+				_, _ = w.Write([]byte(ok))
+				return
+			}
+			hang(r)
+		}, 5*time.Second)
+		start := time.Now()
+		got, err := c.SuggestReplies(context.Background(), in)
+		if err != nil || len(got) != 2 || calls.Load() != 2 {
+			t.Fatalf("got %q %v after %d calls", got, err, calls.Load())
+		}
+		if d := time.Since(start); d > time.Second {
+			t.Errorf("took %s: the slow first request was not used", d)
+		}
+	})
+	t.Run("どちらも返らなければ、合計の制限時間で混雑として返す（3回目はない）", func(t *testing.T) {
+		short(t, 50*time.Millisecond, 300*time.Millisecond)
+		var calls atomic.Int32
+		c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+			calls.Add(1)
+			hang(r)
+		}, 5*time.Second)
+		start := time.Now()
+		_, err := c.SuggestReplies(context.Background(), in)
+		if !errors.Is(err, domain.ErrAIBusy) || calls.Load() != interactiveAttempts {
+			t.Fatalf("err = %v after %d calls", err, calls.Load())
+		}
+		if d := time.Since(start); d < 250*time.Millisecond || d > time.Second {
+			t.Errorf("took %s, want about the total timeout", d)
+		}
+	})
+	t.Run("混雑がすぐ返ったら、待たずにもう1回だけ試す", func(t *testing.T) {
+		short(t, time.Second, 3*time.Second)
+		var calls atomic.Int32
+		c := testClient(t, func(w http.ResponseWriter, _ *http.Request) {
+			if calls.Add(1) <= 3 { // 1回目の呼び出し（その中のやり直し2回を含む）は、すべて混雑
+				w.WriteHeader(http.StatusServiceUnavailable)
+				return
+			}
+			_, _ = w.Write([]byte(ok))
+		}, 5*time.Second)
+		start := time.Now()
+		got, err := c.SuggestReplies(context.Background(), in)
+		if err != nil || len(got) != 2 || calls.Load() != 4 {
+			t.Fatalf("got %q %v after %d calls", got, err, calls.Load())
+		}
+		if d := time.Since(start); d > 500*time.Millisecond {
+			t.Errorf("took %s: must not wait for the hedge timer", d)
+		}
+	})
+	t.Run("2回とも混雑なら、混雑として返す", func(t *testing.T) {
+		short(t, time.Second, 3*time.Second)
+		var calls atomic.Int32
+		c := testClient(t, func(w http.ResponseWriter, _ *http.Request) { calls.Add(1); w.WriteHeader(http.StatusTooManyRequests) }, 5*time.Second)
+		if _, err := c.SuggestReplies(context.Background(), in); !errors.Is(err, domain.ErrAIBusy) || calls.Load() != 6 {
+			t.Fatalf("err = %v after %d calls", err, calls.Load())
+		}
+	})
+	t.Run("設定の誤りは、やり直さない", func(t *testing.T) {
+		short(t, 50*time.Millisecond, time.Second)
+		var calls atomic.Int32
+		c := testClient(t, func(w http.ResponseWriter, _ *http.Request) { calls.Add(1); w.WriteHeader(http.StatusForbidden) }, time.Second)
+		if _, err := c.SuggestReplies(context.Background(), in); !errors.Is(err, domain.ErrAIConfig) || calls.Load() != 1 {
+			t.Fatalf("err = %v after %d calls", err, calls.Load())
+		}
+	})
+	t.Run("呼び出し側が止めたら、やり直さない", func(t *testing.T) {
+		short(t, time.Second, 3*time.Second)
+		var calls atomic.Int32
+		c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+			calls.Add(1)
+			hang(r)
+		}, 5*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+		defer cancel()
+		if _, err := c.SuggestReplies(ctx, in); !errors.Is(err, domain.ErrAIBusy) || calls.Load() != 1 {
+			t.Fatalf("err = %v after %d calls", err, calls.Load())
+		}
+	})
+	t.Run("交渉・読み取りなどの呼び出し（generate）は、並べて出さない・打ち切らない", func(t *testing.T) {
+		short(t, 20*time.Millisecond, 50*time.Millisecond)
+		var calls atomic.Int32
+		c := testClient(t, func(w http.ResponseWriter, _ *http.Request) {
+			calls.Add(1)
+			time.Sleep(150 * time.Millisecond) // 対話型の合計の制限時間より長い
+			_, _ = w.Write([]byte(ok))
+		}, 5*time.Second)
+		var out map[string]any
+		if err := c.generate(context.Background(), "s", []part{textPart("u")}, replySchema, &out); err != nil || calls.Load() != 1 {
+			t.Fatalf("err = %v after %d calls", err, calls.Load())
+		}
+	})
+}
+
+// 考える量を minimal に下げるのは、使えると確かめたモデルだけ。もとの Client は変えない。
+func TestWithMinimalThinking(t *testing.T) {
+	var sent []string
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			GenerationConfig struct {
+				ThinkingConfig struct {
+					ThinkingLevel string `json:"thinkingLevel"`
+				} `json:"thinkingConfig"`
+			} `json:"generationConfig"`
+		}
+		raw, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(raw, &body)
+		sent = append(sent, body.GenerationConfig.ThinkingConfig.ThinkingLevel)
+		_, _ = w.Write([]byte(`{"candidates":[{"content":{"parts":[{"text":"{}"}]}}]}`))
+	}, time.Second)
+	c.opts.ThinkingLevel = "low"
+	var out map[string]any
+	call := func(cl *Client) {
+		t.Helper()
+		if err := cl.generate(context.Background(), "s", []part{textPart("u")}, map[string]any{"type": "object"}, &out); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c.opts.Model = "gemini-3.5-flash"
+	call(c.withMinimalThinking())
+	call(c) // もとの Client は low のまま
+	c.opts.Model = "gemini-9-pro"
+	call(c.withMinimalThinking()) // 確かめていないモデルでは下げない
+	if len(sent) != 3 || sent[0] != "minimal" || sent[1] != "low" || sent[2] != "low" {
+		t.Errorf("thinking levels sent = %v", sent)
 	}
 }
