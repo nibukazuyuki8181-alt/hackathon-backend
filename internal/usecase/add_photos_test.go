@@ -116,7 +116,7 @@ func TestAddPhotos_KeepsConfirmedValuesAndReportsConflicts(t *testing.T) {
 	}
 }
 
-// 足せないとき: 相談中は 409、売れた・削除したものは 409、他人の出品は 404、枚数の上限は 400、使えない写真は 400。
+// 足せないとき: まとまって購入者を待っている間は 409、売れた・削除したものは 409、他人の出品は 404、枚数の上限は 400、使えない写真は 400。
 func TestAddPhotos_Rejections(t *testing.T) {
 	ctx := context.Background()
 	owner := domain.User{ID: 1}
@@ -139,9 +139,10 @@ func TestAddPhotos_Rejections(t *testing.T) {
 	if _, err := an.AddPhotos(ctx, owner, 999, []uint64{id}); kindOf(err) != domain.KindNotFound {
 		t.Errorf("missing item: %v", err)
 	}
-	// 金額を相談中
-	set(func(d *domain.ItemDetail) { d.Status = domain.ItemNegotiating })
-	check("相談中", owner, []uint64{id}, "negotiating", domain.KindConflict)
+	// 金額がまとまって、購入者の手続きを待っている（相談中なら足せる。TestAddPhotos_WhileNegotiating）
+	set(func(d *domain.ItemDetail) { d.Status, d.NegotiationStatus = domain.ItemNegotiating, domain.NegAgreed })
+	check("購入者を待っている", owner, []uint64{id}, "negotiating", domain.KindConflict)
+	set(func(d *domain.ItemDetail) { d.NegotiationStatus = "" })
 	// 売れた・削除した
 	for _, st := range []domain.ItemStatus{domain.ItemSold, domain.ItemDeleted} {
 		set(func(d *domain.ItemDetail) { d.Status = st })
@@ -229,4 +230,90 @@ func TestAddPhotos_Restriction(t *testing.T) {
 			t.Errorf("%s/%s must not stop: %v stored=%q", c.code, c.certainty, err, imgs.rows[id-1].RestrictionCode)
 		}
 	}
+}
+
+// 金額を相談中でも写真を足せる。探し直しはしないが、確認済みになった項目は、次の1手から両方の交渉係に渡る。
+func TestAddPhotos_WhileNegotiating(t *testing.T) {
+	ctx := context.Background()
+	owner := domain.User{ID: 1}
+	an, items, _, upload, itemID := setupAddPhotos(t, &fakeAI{pse: true})
+	d := items.rows[itemID]
+	d.Status, d.NegotiationStatus = domain.ItemNegotiating, domain.NegRunning
+	items.rows[itemID] = d
+
+	// 交渉は、同じ出品を読む（交渉係は、毎回の1手で出品の項目を読み直す）
+	agents := &viewAgents{}
+	intents := &memIntents{rows: map[uint64]domain.Intent{2: {ID: 2, MaxPrice: 7000, NegotiationStyle: domain.StyleBalanced}}}
+	negs := &memNegs{n: domain.Negotiation{ID: 9, ItemID: itemID, IntentID: 2, BuyerID: 100, SellerID: 1, Status: domain.NegRunning, MaxRounds: 4, NextTurn: domain.SideBuyer}}
+	neg := NewNegotiationUsecase(negs, items, intents, memCategories{}, agents, 72*time.Hour, time.Now)
+	brandOf := func(v domain.ItemPublicView) domain.Attribute {
+		for _, a := range v.Attributes {
+			if a.Key == "brand" {
+				return a
+			}
+		}
+		return domain.Attribute{}
+	}
+	// 足す前の1手（購入者側）: ブランドは未確認として渡っている
+	if err := neg.Turn(ctx, 9); err != nil {
+		t.Fatal(err)
+	}
+	if a := brandOf(agents.buyer[0].Item); a.Status != domain.StatusUnknown {
+		t.Fatalf("before adding photos, brand should be unknown: %+v", a)
+	}
+
+	res, err := an.AddPhotos(ctx, owner, itemID, []uint64{upload(1)})
+	if err != nil {
+		t.Fatalf("adding photos while negotiating must be allowed: %v", err)
+	}
+	if !res.Analyzed || len(res.Filled) != 2 || len(res.Item.Images) != 1 || res.Item.Status != domain.ItemNegotiating {
+		t.Fatalf("result = %+v", res)
+	}
+	// 相談中は、判定を消さず、探し直しもしない。確認済みになった項目は、進行中の交渉の「確かめられなかった項目」から外すために渡す
+	if items.rematch != 0 || len(items.confirmed) != 2 || items.confirmed[0] != "brand" || items.confirmed[1] != domain.PSEMarkKey {
+		t.Errorf("rematch=%d confirmed=%v", items.rematch, items.confirmed)
+	}
+
+	// 次の1手（出品者側）と、その次の1手（購入者側）には、確認済みのブランドが渡る。出品者側の答えにも使える（KnownValues）
+	if err := neg.Turn(ctx, 9); err != nil {
+		t.Fatal(err)
+	}
+	if a := brandOf(agents.seller[0].Item); a.Status != domain.StatusObserved || *a.Value != "Anker" {
+		t.Errorf("seller agent must see the confirmed brand on its next turn: %+v", a)
+	}
+	if err := neg.Turn(ctx, 9); err != nil {
+		t.Fatal(err)
+	}
+	if a := brandOf(agents.buyer[1].Item); a.Status != domain.StatusObserved || *a.Value != "Anker" {
+		t.Errorf("buyer agent must see the confirmed brand on its next turn: %+v", a)
+	}
+
+	// まとまったあと（購入者の手続きを待っている間）は足せない。写真も増えない
+	d = items.rows[itemID]
+	d.NegotiationStatus = domain.NegAgreed
+	items.rows[itemID] = d
+	if _, err := an.AddPhotos(ctx, owner, itemID, []uint64{upload(1)}); codeOf(err) != "negotiating" || kindOf(err) != domain.KindConflict {
+		t.Errorf("agreed: %v", err)
+	}
+	if len(items.rows[itemID].Images) != 1 {
+		t.Errorf("no photo may be added after the agreement: %d", len(items.rows[itemID].Images))
+	}
+}
+
+// viewAgents は、交渉係に渡された情報を覚えておく（金額は決まった手を返す）。
+type viewAgents struct {
+	buyer  []domain.BuyerView
+	seller []domain.SellerView
+}
+
+func (v *viewAgents) BuyerMove(_ context.Context, b domain.BuyerView) (domain.Move, string, error) {
+	v.buyer = append(v.buyer, b)
+	if len(v.buyer) == 1 {
+		return domain.Move{Action: domain.ActOffer, Price: 4000, Message: okMsg}, "b", nil
+	}
+	return domain.Move{Action: domain.ActCounter, Price: 4500, Message: okMsg}, "b", nil
+}
+func (v *viewAgents) SellerMove(_ context.Context, s domain.SellerView) (domain.Move, string, error) {
+	v.seller = append(v.seller, s)
+	return domain.Move{Action: domain.ActCounter, Price: 6000, Message: okMsg}, "s", nil
 }

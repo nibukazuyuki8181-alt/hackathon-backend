@@ -59,3 +59,9 @@ func isDuplicate(err error) bool {
 	var me *driver.MySQLError
 	return errors.As(err, &me) && me.Number == 1062
 }
+
+// isDeadlock は、デッドロックで取り消されたか（MySQL が片方のトランザクションを取り消す。やり直せば通る）。
+func isDeadlock(err error) bool {
+	var me *driver.MySQLError
+	return errors.As(err, &me) && me.Number == 1213
+}

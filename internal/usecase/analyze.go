@@ -157,7 +157,7 @@ var (
 	errAddImagesInvalid = domain.NewError(domain.KindBadRequest, "invalid_images", "写真が見つかりません。もう一度選んでください")
 	errAddImagesTooMany = domain.NewError(domain.KindBadRequest, "too_many_images", "写真は20枚までです（1回に足せるのは8枚まで）")
 	errAddUnavailable   = domain.NewError(domain.KindConflict, "item_unavailable", "売れた商品・削除した商品には、写真を足せません")
-	errAddNegotiating   = domain.NewError(domain.KindConflict, "negotiating", "金額の相談中は、写真を足せません。相談が終わってから足してください")
+	errAddNegotiating   = domain.NewError(domain.KindConflict, "negotiating", "金額がまとまって購入者の手続きを待っている間は、写真を足せません")
 	errAddItemNotFound  = domain.NewError(domain.KindNotFound, "not_found", "商品が見つかりません")
 	errAddNotConfigured = errors.New("analyze usecase: item repository is not set")
 )
@@ -171,6 +171,7 @@ func (u *AnalyzeUsecase) WithItems(items domain.ItemRepository) *AnalyzeUsecase 
 // AddPhotos は、出品した商品に、あとから写真を足す（「商品からのお願い」に写真で答える）。
 // 足した写真だけを、いまの商品名・カテゴリ・説明を文脈にして読み取り、いま未確認か推定の項目だけを、
 // 写真からはっきり読めた値で埋める（domain.MergePhotoAttributes）。商品名・カテゴリ・状態・金額は変えない。
+// 金額を相談中でも足せる（足した情報が、次の1手から交渉に効く）。まとまって購入者を待っている間は足せない。
 // 読み取りができなくても（Gemini の混雑・失敗、1日の回数の上限）、写真は足す（Analyzed=false）。
 // 足した写真で「出品できないもの」と判定されたら、写真を足さずに 422 prohibited_item。
 func (u *AnalyzeUsecase) AddPhotos(ctx context.Context, user domain.User, itemID uint64, imageIDs []uint64) (AddPhotosResult, error) {
@@ -184,11 +185,11 @@ func (u *AnalyzeUsecase) AddPhotos(ctx context.Context, user domain.User, itemID
 	if err != nil {
 		return AddPhotosResult{}, err
 	}
-	switch d.Status {
-	case domain.ItemActive:
-	case domain.ItemNegotiating:
+	// 足せるのは、募集中か、金額を相談中の出品。まとまって購入者を待っている出品は、内容を変えない
+	switch err := domain.CanAddPhotos(d.Status, d.NegotiationStatus); {
+	case errors.Is(err, domain.ErrItemNegotiating):
 		return AddPhotosResult{}, errAddNegotiating
-	default:
+	case err != nil:
 		return AddPhotosResult{}, errAddUnavailable
 	}
 	seen := map[uint64]bool{}
@@ -239,7 +240,7 @@ func (u *AnalyzeUsecase) AddPhotos(ctx context.Context, user domain.User, itemID
 		}
 	}
 
-	switch err := u.items.AddImages(ctx, d.ID, user.ID, imageIDs, attrs); {
+	switch err := u.items.AddImages(ctx, d.ID, user.ID, imageIDs, attrs, res.Filled); {
 	case errors.Is(err, domain.ErrNotFound):
 		return AddPhotosResult{}, errAddItemNotFound
 	case errors.Is(err, domain.ErrItemNegotiating):

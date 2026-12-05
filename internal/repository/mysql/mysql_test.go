@@ -1610,7 +1610,7 @@ func TestItemAddImages(t *testing.T) {
 
 	// 項目を変えずに写真だけ足す: 並びの最後に付く。お願い・判定はそのまま、探し直しもしない
 	a, b := img(owner.ID, "a.jpg"), img(owner.ID, "b.jpg")
-	if err := r.AddImages(ctx, it.ID, owner.ID, []uint64{a, b}, nil); err != nil {
+	if err := r.AddImages(ctx, it.ID, owner.ID, []uint64{a, b}, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	d2, _ := r.FindDetail(ctx, it.ID)
@@ -1620,7 +1620,7 @@ func TestItemAddImages(t *testing.T) {
 	// 使えない写真: もう使った写真・他人の写真。1枚でもだめなら、どれも足さない
 	c := img(owner.ID, "c.jpg")
 	for name, ids := range map[string][]uint64{"used": {c, a}, "someone else's": {c, img(other.ID, "x.jpg")}} {
-		if err := r.AddImages(ctx, it.ID, owner.ID, ids, nil); !errors.Is(err, domain.ErrConflict) {
+		if err := r.AddImages(ctx, it.ID, owner.ID, ids, nil, nil); !errors.Is(err, domain.ErrConflict) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
@@ -1628,7 +1628,7 @@ func TestItemAddImages(t *testing.T) {
 		t.Errorf("a failed add must not attach anything: %d", len(d3.Images))
 	}
 	// 他人の出品には足せない
-	if err := r.AddImages(ctx, it.ID, other.ID, []uint64{img(other.ID, "y.jpg")}, nil); !errors.Is(err, domain.ErrNotFound) {
+	if err := r.AddImages(ctx, it.ID, other.ID, []uint64{img(other.ID, "y.jpg")}, nil, nil); !errors.Is(err, domain.ErrNotFound) {
 		t.Errorf("other user's item: %v", err)
 	}
 
@@ -1636,7 +1636,7 @@ func TestItemAddImages(t *testing.T) {
 	model, yes, src := "A1651", domain.PSEMarkPresent, domain.SourcePhoto
 	filled := []domain.Attribute{{Key: "model", Value: &model, Status: domain.StatusObserved, Source: &src},
 		{Key: domain.PSEMarkKey, Value: &yes, Status: domain.StatusObserved, Source: &src}}
-	if err := r.AddImages(ctx, it.ID, owner.ID, []uint64{c}, &filled); err != nil {
+	if err := r.AddImages(ctx, it.ID, owner.ID, []uint64{c}, &filled, []string{"model", domain.PSEMarkKey}); err != nil {
 		t.Fatal(err)
 	}
 	d4, _ := r.FindDetail(ctx, it.ID)
@@ -1655,20 +1655,114 @@ func TestItemAddImages(t *testing.T) {
 	for i := 0; i < 17; i++ {
 		many = append(many, img(owner.ID, fmt.Sprintf("n%d.jpg", i)))
 	}
-	if err := r.AddImages(ctx, it.ID, owner.ID, many, nil); !errors.Is(err, domain.ErrTooManyImages) {
+	if err := r.AddImages(ctx, it.ID, owner.ID, many, nil, nil); !errors.Is(err, domain.ErrTooManyImages) {
 		t.Errorf("21 photos: %v", err)
 	}
-	if err := r.AddImages(ctx, it.ID, owner.ID, many[:16], nil); err != nil {
+	if err := r.AddImages(ctx, it.ID, owner.ID, many[:16], nil, nil); err != nil {
 		t.Errorf("20 photos: %v", err)
 	}
-	// 相談中・売れた・削除した出品には足せない
+	// 売れた・削除した出品には足せない。相談中のはずなのに交渉が見つからない出品にも、念のため足さない
 	last := many[16]
 	for status, want := range map[string]error{"negotiating": domain.ErrItemNegotiating, "sold": domain.ErrItemUnavailable, "deleted": domain.ErrItemUnavailable} {
 		if _, err := db.Exec(`UPDATE items SET status = ? WHERE id = ?`, status, it.ID); err != nil {
 			t.Fatal(err)
 		}
-		if err := r.AddImages(ctx, it.ID, owner.ID, []uint64{last}, nil); !errors.Is(err, want) {
+		if err := r.AddImages(ctx, it.ID, owner.ID, []uint64{last}, nil, nil); !errors.Is(err, want) {
 			t.Errorf("%s: %v", status, err)
 		}
+	}
+}
+
+// 金額を相談中の出品にも、写真を足せる: 項目は置きかわるが、判定は消さず、探し直しもしない。
+// 進行中の交渉の「確かめられなかった項目」から、確認済みになったものが外れる。まとまったあとは足せない。
+func TestItemAddImages_WhileNegotiating(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	users := NewUserRepository(db)
+	seller, _ := users.Create(ctx, domain.User{FirebaseUID: "an-s", Email: "s@x", DisplayName: "s", Role: domain.RoleUser})
+	buyer, _ := users.Create(ctx, domain.User{FirebaseUID: "an-b", Email: "b@x", DisplayName: "b", Role: domain.RoleUser})
+	third, _ := users.Create(ctx, domain.User{FirebaseUID: "an-t", Email: "t@x", DisplayName: "t", Role: domain.RoleUser})
+	imgs, r := NewItemImageRepository(db), NewItemRepository(db)
+	img := func(name string) uint64 {
+		i, _ := imgs.Create(ctx, domain.ItemImage{OwnerID: seller.ID, ObjectName: name, Kind: domain.ImageLabel})
+		return i.ID
+	}
+	attrs := domain.WithPSEMark([]domain.Attribute{{Key: "model", Status: domain.StatusUnknown}}, nil)
+	it, err := r.Create(ctx, domain.Item{OwnerID: seller.ID, CategoryID: 106, Name: "充電器", Condition: domain.ConditionGood, MinPrice: u32(5000),
+		NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true, RestrictionCode: domain.CodeBattery}, attrs, []uint64{img("an-m.jpg")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	intents, m := NewIntentRepository(db), NewMatchRepository(db)
+	newIntent := func(uid uint64) domain.Intent {
+		in, _ := intents.Create(ctx, domain.Intent{UserID: uid, OriginalText: "充電器", MaxPrice: 7000, NegotiationStyle: domain.StyleBalanced,
+			Status: domain.IntentActive, Conditions: domain.IntentConditions{CategoryID: 105, DesiredCondition: domain.ConditionFair}})
+		return in
+	}
+	in := newIntent(buyer.ID)
+	// 交渉の相手とは「一致の可能性あり」（型番・大きさ・PSE マークが確かめられなかった）。ほかの人とは、交渉に進まなかった判定がある
+	matchID, _ := m.SaveMatch(ctx, it.ID, in.ID, domain.MatchJudgement{Status: domain.MatchPossible, UnconfirmedKeys: []string{"model", "大きさ", "PSEマーク"}})
+	if _, err := m.SaveMatch(ctx, it.ID, newIntent(third.ID).ID, domain.MatchJudgement{Status: domain.MatchNo, UnconfirmedKeys: []string{}}); err != nil {
+		t.Fatal(err)
+	}
+	negID, ok, err := m.StartNegotiation(ctx, domain.Candidate{MatchID: matchID, ItemID: it.ID, IntentID: in.ID}, 4)
+	if err != nil || !ok {
+		t.Fatal(err)
+	}
+	count := func(q string, args ...any) (n int) {
+		_ = db.QueryRow(q, args...).Scan(&n)
+		return
+	}
+	matches := func() int { return count(`SELECT COUNT(*) FROM matches WHERE item_id = ?`, it.ID) }
+	jobs := func() int {
+		return count(`SELECT COUNT(*) FROM jobs WHERE ref_id = ? AND type IN ('research_item','match_item')`, it.ID)
+	}
+	jobsBefore := jobs()
+	d, _ := r.FindDetail(ctx, it.ID)
+	if d.Status != domain.ItemNegotiating || d.NegotiationStatus != domain.NegRunning || !d.HasRequest {
+		t.Fatalf("fixture = %s %s", d.Status, d.NegotiationStatus)
+	}
+
+	// 相談中に写真を足して、型番と PSE マークが確認済みになる
+	model, yes, src := "A1651", domain.PSEMarkPresent, domain.SourcePhoto
+	filled := []domain.Attribute{{Key: "model", Value: &model, Status: domain.StatusObserved, Source: &src},
+		{Key: domain.PSEMarkKey, Value: &yes, Status: domain.StatusObserved, Source: &src}}
+	if err := r.AddImages(ctx, it.ID, seller.ID, []uint64{img("an-l.jpg")}, &filled, []string{"model", domain.PSEMarkKey}); err != nil {
+		t.Fatalf("adding photos while negotiating: %v", err)
+	}
+	d2, _ := r.FindDetail(ctx, it.ID)
+	if len(d2.Images) != 2 || d2.Status != domain.ItemNegotiating || d2.HasRequest || *d2.Attributes[0].Value != "A1651" || d2.Version != d.Version+1 {
+		t.Errorf("after adding = %+v", d2)
+	}
+	// 交渉はそのまま続く。判定は消さず、探し直しの仕事も積まない
+	n, _ := NewNegotiationRepository(db).Find(ctx, negID)
+	if n.Status != domain.NegRunning || matches() != 2 || jobs() != jobsBefore {
+		t.Errorf("negotiation=%s matches=%d jobs %d -> %d", n.Status, matches(), jobsBefore, jobs())
+	}
+	// 購入の確認に出す「確かめられなかった項目」から、確認済みになったもの（キーでも表示名でも）が外れる。自由項目は残る
+	rv := NewReviewRepository(db)
+	if _, _, unconfirmed, err := rv.Approvals(ctx, negID); err != nil || len(unconfirmed) != 1 || unconfirmed[0] != "大きさ" {
+		t.Errorf("unconfirmed = %v %v", unconfirmed, err)
+	}
+
+	// まとまったあと（購入者の手続きを待っている間）は足せない。何も変わらない
+	p := uint32(5700)
+	exp := time.Now().Add(time.Hour)
+	if err := NewNegotiationRepository(db).Record(ctx, negID, domain.SideBuyer, 0, domain.Move{Action: domain.ActAccept, Price: 5700, Message: "ok"}, "v1",
+		domain.Outcome{Status: domain.NegAgreed, Round: 1, Agreed: &p}, &exp); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.AddImages(ctx, it.ID, seller.ID, []uint64{img("an-x.jpg")}, nil, nil); !errors.Is(err, domain.ErrItemNegotiating) {
+		t.Errorf("after the agreement: %v", err)
+	}
+	if d3, _ := r.FindDetail(ctx, it.ID); len(d3.Images) != 2 || d3.NegotiationStatus != domain.NegAgreed {
+		t.Errorf("nothing may change after the agreement: %d photos, %s", len(d3.Images), d3.NegotiationStatus)
+	}
+	// 見送りで募集中に戻ったら、また足せる（こんどは探し直す）
+	if err := rv.Decline(ctx, negID); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.AddImages(ctx, it.ID, seller.ID, []uint64{img("an-y.jpg")}, nil, nil); err != nil {
+		t.Errorf("active again: %v", err)
 	}
 }

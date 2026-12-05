@@ -23,7 +23,7 @@ func (f *photoItems) FindDetail(_ context.Context, id uint64) (domain.ItemDetail
 	}
 	return f.item, nil
 }
-func (f *photoItems) AddImages(_ context.Context, _, owner uint64, ids []uint64, attrs *[]domain.Attribute) error {
+func (f *photoItems) AddImages(_ context.Context, _, owner uint64, ids []uint64, attrs *[]domain.Attribute, _ []string) error {
 	for _, id := range ids {
 		f.item.Images = append(f.item.Images, domain.ItemImage{ID: id, OwnerID: owner, ObjectName: "items/1/new.jpg", Kind: domain.ImageLabel})
 	}
@@ -71,7 +71,8 @@ func photoRouter(ai *photoAI, status domain.ItemStatus) (http.Handler, string) {
 	anker, src, min := "Anker", domain.SourceUser, uint32(3000)
 	items := &photoItems{item: domain.ItemDetail{Item: domain.Item{ID: 21, OwnerID: u.ID, CategoryID: 106, Name: "充電器 65W", Condition: domain.ConditionGood,
 		MinPrice: &min, NegotiationStyle: domain.StyleBalanced, Status: status, AcceptOffers: true, HasRequest: true},
-		Attributes: []domain.Attribute{{Key: "brand", Value: &anker, Status: domain.StatusUserConfirmed, Source: &src}, {Key: "model", Status: domain.StatusUnknown}}}}
+		NegotiationStatus: negotiationOf(status),
+		Attributes:        []domain.Attribute{{Key: "brand", Value: &anker, Status: domain.StatusUserConfirmed, Source: &src}, {Key: "model", Status: domain.StatusUnknown}}}}
 	analyze := usecase.NewAnalyzeUsecase(photoImages{}, fakeStorage{}, photoCategories{}, ai).WithItems(items)
 	h := NewRouter(Deps{Auth: fakeVerifier{}, Users: usecase.NewUserUsecase(users, nil), Storage: fakeStorage{}, RequireEmailVerified: true,
 		Analyze: analyze, Items: usecase.NewItemUsecase(items, photoImages{}, photoCategories{}, 0, time.Now)})
@@ -146,7 +147,7 @@ func TestAddItemImages_Errors(t *testing.T) {
 		want   int
 		code   string
 	}{
-		{"相談中", domain.ItemNegotiating, "/items/21/images", `{"image_ids":["31"]}`, &photoAI{}, http.StatusConflict, "negotiating"},
+		{"まとまって購入者を待っている", domain.ItemNegotiating, "/items/21/images", `{"image_ids":["31"]}`, &photoAI{}, http.StatusConflict, "negotiating"},
 		{"売れた", domain.ItemSold, "/items/21/images", `{"image_ids":["31"]}`, &photoAI{}, http.StatusConflict, "item_unavailable"},
 		{"ない出品", domain.ItemActive, "/items/999/images", `{"image_ids":["31"]}`, &photoAI{}, http.StatusNotFound, "not_found"},
 		{"1回に9枚", domain.ItemActive, "/items/21/images", `{"image_ids":["1","2","3","4","5","6","7","8","9"]}`, &photoAI{}, http.StatusBadRequest, "too_many_images"},
@@ -174,5 +175,34 @@ func TestAddItemImages_Errors(t *testing.T) {
 	h, _ := photoRouter(&photoAI{}, domain.ItemActive)
 	if rec := do(h, http.MethodPost, "/items/21/images", "", `{"image_ids":["31"]}`); rec.Code != http.StatusUnauthorized {
 		t.Errorf("no token: %d", rec.Code)
+	}
+}
+
+// negotiationOf は、テストの出品の交渉の状態。相談中（negotiating）の出品は、まとまって購入者を待っているものとする。
+func negotiationOf(status domain.ItemStatus) domain.NegotiationStatus {
+	if status == domain.ItemNegotiating {
+		return domain.NegAgreed
+	}
+	return ""
+}
+
+// 金額を相談中（交渉が running）の出品には、写真を足せる。
+func TestAddItemImages_AllowedWhileRunning(t *testing.T) {
+	ai := &photoAI{raw: domain.RawAnalyzeResult{CategoryName: "充電器", RestrictionCode: "none", RestrictionCertainty: "clear",
+		Attributes: []domain.RawAttribute{{Key: "model", Value: "A1651", Status: "observed", Source: "photo"}}}}
+	users := &memUsers{m: map[string]domain.User{}}
+	u, _ := users.Create(context.Background(), domain.User{FirebaseUID: "v1", Email: "v1@example.com", DisplayName: "v"})
+	min := uint32(3000)
+	items := &photoItems{item: domain.ItemDetail{Item: domain.Item{ID: 21, OwnerID: u.ID, CategoryID: 106, Name: "充電器 65W", Condition: domain.ConditionGood,
+		MinPrice: &min, NegotiationStyle: domain.StyleBalanced, Status: domain.ItemNegotiating}, NegotiationStatus: domain.NegRunning,
+		Attributes: []domain.Attribute{{Key: "model", Status: domain.StatusUnknown}}}}
+	h := NewRouter(Deps{Auth: fakeVerifier{}, Users: usecase.NewUserUsecase(users, nil), Storage: fakeStorage{}, RequireEmailVerified: true,
+		Analyze: usecase.NewAnalyzeUsecase(photoImages{}, fakeStorage{}, photoCategories{}, ai).WithItems(items),
+		Items:   usecase.NewItemUsecase(items, photoImages{}, photoCategories{}, 0, time.Now)})
+	rec := do(h, http.MethodPost, "/items/21/images", "token-v1", `{"image_ids":["31"]}`)
+	var got map[string]any
+	_ = json.Unmarshal(rec.Body.Bytes(), &got)
+	if rec.Code != http.StatusOK || got["analyzed"] != true || len(got["filled"].([]any)) != 1 || got["item"].(map[string]any)["status"] != "negotiating" {
+		t.Errorf("running = %d %s", rec.Code, rec.Body)
 	}
 }
