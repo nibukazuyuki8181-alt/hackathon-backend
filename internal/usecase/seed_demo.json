@@ -55,7 +55,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 9000
+   "min_price": 9000,
+   "image": "seed/items/v1/e48ca9b92c23a561.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン",
@@ -70,7 +71,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 25000
+   "min_price": 25000,
+   "image": "seed/items/v1/68c2d5b638e4954d.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン",
@@ -85,7 +87,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 30000
+   "min_price": 30000,
+   "image": "seed/items/v1/cf778756414d3afb.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン",
@@ -100,7 +103,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 12000
+   "min_price": 12000,
+   "image": "seed/items/v1/ff83ccb299baffc9.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ・タブレット > タブレット",
@@ -131,7 +135,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 30000
+   "min_price": 30000,
+   "image": "seed/items/v1/17110415097aa94e.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ・タブレット > タブレット",
@@ -146,7 +151,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 5000
+   "min_price": 5000,
+   "image": "seed/items/v1/0d19f0ab3a886ebe.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートウォッチ",
@@ -175,7 +181,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 2500
+   "min_price": 2500,
+   "image": "seed/items/v1/f33f39e37564cb52.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器",
@@ -225,7 +232,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1000
+   "min_price": 1000,
+   "image": "seed/items/v1/c8f889b012de7850.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器",
@@ -241,7 +249,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 4000
+   "min_price": 4000,
+   "image": "seed/items/v1/503b01898d9d0505.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器",
@@ -257,7 +266,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1200
+   "min_price": 1200,
+   "image": "seed/items/v1/f1a7446f9623795f.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器",
@@ -273,7 +283,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 3500
+   "min_price": 3500,
+   "image": "seed/items/v1/76677d3eed429834.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > モバイルバッテリー",
@@ -308,7 +319,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 3500
+   "min_price": 3500,
+   "image": "seed/items/v1/b734e9a732efc338.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > モバイルバッテリー",
@@ -325,7 +337,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 7000
+   "min_price": 7000,
+   "image": "seed/items/v1/cd61750ed260ed57.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > モバイルバッテリー",
@@ -342,7 +355,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 2500
+   "min_price": 2500,
+   "image": "seed/items/v1/0eb107a3fb1d946b.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > モバイルバッテリー",
@@ -358,7 +372,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 600
+   "min_price": 600,
+   "image": "seed/items/v1/977fabc11b09b2d8.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > ケーブル・アダプタ",
@@ -387,7 +402,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 400
+   "min_price": 400,
+   "image": "seed/items/v1/164a53a6ca705e99.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > ケーブル・アダプタ",
@@ -402,7 +418,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1800
+   "min_price": 1800,
+   "image": "seed/items/v1/ca9c50d094de4252.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > スマホケース・保護フィルム",
@@ -431,7 +448,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 600
+   "min_price": 600,
+   "image": "seed/items/v1/f65105b1e08687c2.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
@@ -481,7 +499,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 9000
+   "min_price": 9000,
+   "image": "seed/items/v1/6a836724e8277849.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
@@ -497,7 +516,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 5000
+   "min_price": 5000,
+   "image": "seed/items/v1/695f4a488afddd24.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
@@ -513,7 +533,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 3000
+   "min_price": 3000,
+   "image": "seed/items/v1/66df801a63d8c93c.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
@@ -529,7 +550,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 4000
+   "min_price": 4000,
+   "image": "seed/items/v1/fa49b69a0758e3d9.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > オーディオ > ヘッドホン",
@@ -562,7 +584,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 15000
+   "min_price": 15000,
+   "image": "seed/items/v1/1d4e97b47889cbb9.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > オーディオ > ヘッドホン",
@@ -578,7 +601,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 8000
+   "min_price": 8000,
+   "image": "seed/items/v1/5284d8f06302f624.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > オーディオ > ヘッドホン",
@@ -594,7 +618,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 3500
+   "min_price": 3500,
+   "image": "seed/items/v1/59c1317b351d7a96.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > オーディオ > スピーカー",
@@ -625,7 +650,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1800
+   "min_price": 1800,
+   "image": "seed/items/v1/a828bfb2c375848f.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > オーディオ > スピーカー",
@@ -640,7 +666,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 2500
+   "min_price": 2500,
+   "image": "seed/items/v1/57e88b4b76dc6503.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > カメラ > デジタル一眼",
@@ -673,7 +700,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 30000
+   "min_price": 30000,
+   "image": "seed/items/v1/67dce1124d4ad86a.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > カメラ > ミラーレス一眼",
@@ -706,7 +734,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 25000
+   "min_price": 25000,
+   "image": "seed/items/v1/47f15c91abe3d6c2.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > カメラ > ミラーレス一眼",
@@ -722,7 +751,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 20000
+   "min_price": 20000,
+   "image": "seed/items/v1/77e7d0152bed164f.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > カメラ > コンパクトデジタルカメラ",
@@ -753,7 +783,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 6000
+   "min_price": 6000,
+   "image": "seed/items/v1/591fd2d69433c823.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > カメラ > レンズ",
@@ -782,7 +813,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 25000
+   "min_price": 25000,
+   "image": "seed/items/v1/2b027c1142b9e3b3.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > カメラ > アクションカメラ",
@@ -811,7 +843,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 12000
+   "min_price": 12000,
+   "image": "seed/items/v1/35b971304892fef1.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > ノートPC",
@@ -842,7 +875,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 60000
+   "min_price": 60000,
+   "image": "seed/items/v1/2a86ed9b35e1f86e.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > ノートPC",
@@ -857,7 +891,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 40000
+   "min_price": 40000,
+   "image": "seed/items/v1/44413c81f752c0ed.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > ノートPC",
@@ -872,7 +907,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 10000
+   "min_price": 10000,
+   "image": "seed/items/v1/e6c9547749195093.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > デスクトップPC",
@@ -903,7 +939,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 25000
+   "min_price": 25000,
+   "image": "seed/items/v1/c550e19d7eb531a1.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > モニター",
@@ -934,7 +971,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 18000
+   "min_price": 18000,
+   "image": "seed/items/v1/9d1851c7bd4d804f.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > キーボード",
@@ -965,7 +1003,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 5000
+   "min_price": 5000,
+   "image": "seed/items/v1/2f48246628fccdc6.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > キーボード",
@@ -980,7 +1019,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 20000
+   "min_price": 20000,
+   "image": "seed/items/v1/3a3725d5e5523d78.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > キーボード",
@@ -995,7 +1035,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 7000
+   "min_price": 7000,
+   "image": "seed/items/v1/558baac2a2b829d7.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > マウス",
@@ -1026,7 +1067,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1500
+   "min_price": 1500,
+   "image": "seed/items/v1/4eb6d75f93538c13.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > マウス",
@@ -1041,7 +1083,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 4000
+   "min_price": 4000,
+   "image": "seed/items/v1/0622db583ad5dce8.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > マウス",
@@ -1055,7 +1098,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 300
+   "min_price": 300,
+   "image": "seed/items/v1/e37ef66deef08cf8.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > その他の周辺機器",
@@ -1088,7 +1132,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 6000
+   "min_price": 6000,
+   "image": "seed/items/v1/0b99ecec5dd3ffdc.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > その他の周辺機器",
@@ -1102,7 +1147,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1200
+   "min_price": 1200,
+   "image": "seed/items/v1/cf5ead1b34a23202.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > 生活家電 > キッチン家電",
@@ -1131,7 +1177,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 12000
+   "min_price": 12000,
+   "image": "seed/items/v1/241c0f7c518c4935.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > 生活家電 > キッチン家電",
@@ -1145,7 +1192,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 800
+   "min_price": 800,
+   "image": "seed/items/v1/616d7998fedad73f.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > 生活家電 > 掃除機",
@@ -1174,7 +1222,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 5000
+   "min_price": 5000,
+   "image": "seed/items/v1/e0aa93c9847ec620.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > 生活家電 > 美容家電",
@@ -1203,7 +1252,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1500
+   "min_price": 1500,
+   "image": "seed/items/v1/e5d078197496c0bf.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > 生活家電 > 照明",
@@ -1233,7 +1283,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 6000
+   "min_price": 6000,
+   "image": "seed/items/v1/eae816a62af87925.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > 生活家電 > その他の生活家電",
@@ -1262,7 +1313,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 2500
+   "min_price": 2500,
+   "image": "seed/items/v1/8697e43167d1e384.jpg"
   },
   {
    "category": "ゲーム・おもちゃ > ゲーム > ゲーム機本体",
@@ -1293,7 +1345,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 12000
+   "min_price": 12000,
+   "image": "seed/items/v1/8048fab7dd7951f5.jpg"
   },
   {
    "category": "ゲーム・おもちゃ > ゲーム > ゲーム機本体",
@@ -1308,7 +1361,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 45000
+   "min_price": 45000,
+   "image": "seed/items/v1/54dadeb97f807276.jpg"
   },
   {
    "category": "ゲーム・おもちゃ > ゲーム > ゲーム機本体",
@@ -1323,7 +1377,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 12000
+   "min_price": 12000,
+   "image": "seed/items/v1/c79fb8b60280b6f8.jpg"
   },
   {
    "category": "ゲーム・おもちゃ > ゲーム > ゲームソフト",
@@ -1350,7 +1405,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 3000
+   "min_price": 3000,
+   "image": "seed/items/v1/ee2fb142e83c0a5a.jpg"
   },
   {
    "category": "ゲーム・おもちゃ > ゲーム > ゲームソフト",
@@ -1363,7 +1419,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 4500
+   "min_price": 4500,
+   "image": "seed/items/v1/a9470f4dc001cdb1.jpg"
   },
   {
    "category": "ゲーム・おもちゃ > ゲーム > ゲームソフト",
@@ -1376,7 +1433,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 2500
+   "min_price": 2500,
+   "image": "seed/items/v1/4afabbef8c05df49.jpg"
   },
   {
    "category": "ゲーム・おもちゃ > ゲーム > ゲームソフト",
@@ -1389,7 +1447,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 3500
+   "min_price": 3500,
+   "image": "seed/items/v1/c308ad162d9f4f8e.jpg"
   },
   {
    "category": "ゲーム・おもちゃ > ゲーム > コントローラー・周辺機器",
@@ -1420,7 +1479,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 4500
+   "min_price": 4500,
+   "image": "seed/items/v1/3282f3dd0f42dd16.jpg"
   },
   {
    "category": "ゲーム・おもちゃ > ゲーム > コントローラー・周辺機器",
@@ -1435,7 +1495,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 3000
+   "min_price": 3000,
+   "image": "seed/items/v1/969a6a2d4bbd2e29.jpg"
   },
   {
    "category": "ゲーム・おもちゃ > おもちゃ > フィギュア",
@@ -1462,7 +1523,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1500
+   "min_price": 1500,
+   "image": "seed/items/v1/b0b4d5f794b7aa44.jpg"
   },
   {
    "category": "ゲーム・おもちゃ > おもちゃ > プラモデル",
@@ -1491,7 +1553,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 2500
+   "min_price": 2500,
+   "image": "seed/items/v1/5483688106a82b3f.jpg"
   },
   {
    "category": "ゲーム・おもちゃ > おもちゃ > ぬいぐるみ",
@@ -1517,7 +1580,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 600
+   "min_price": 600,
+   "image": "seed/items/v1/2942d3b281078114.jpg"
   },
   {
    "category": "ゲーム・おもちゃ > おもちゃ > ボードゲーム・カードゲーム",
@@ -1546,7 +1610,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1000
+   "min_price": 1000,
+   "image": "seed/items/v1/f67b72e618f21c98.jpg"
   },
   {
    "category": "ゲーム・おもちゃ > おもちゃ > その他のおもちゃ",
@@ -1575,7 +1640,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 2000
+   "min_price": 2000,
+   "image": "seed/items/v1/b9a321a116d66fa6.jpg"
   },
   {
    "category": "本・音楽・映像 > 本 > 小説",
@@ -1602,7 +1668,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 500
+   "min_price": 500,
+   "image": "seed/items/v1/dff320c259597d5e.jpg"
   },
   {
    "category": "本・音楽・映像 > 本 > 小説",
@@ -1615,7 +1682,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 400
+   "min_price": 400,
+   "image": "seed/items/v1/584a879cc29ec7b3.jpg"
   },
   {
    "category": "本・音楽・映像 > 本 > 漫画",
@@ -1642,7 +1710,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 2500
+   "min_price": 2500,
+   "image": "seed/items/v1/69e68114a91d28d4.jpg"
   },
   {
    "category": "本・音楽・映像 > 本 > 漫画",
@@ -1655,7 +1724,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 3500
+   "min_price": 3500,
+   "image": "seed/items/v1/79daf077d4051dea.jpg"
   },
   {
    "category": "本・音楽・映像 > 本 > 実用書・ビジネス書",
@@ -1682,7 +1752,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1200
+   "min_price": 1200,
+   "image": "seed/items/v1/ed2f2270210f94c6.jpg"
   },
   {
    "category": "本・音楽・映像 > 本 > 参考書・教科書",
@@ -1709,7 +1780,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 1200
+   "min_price": 1200,
+   "image": "seed/items/v1/c1d62fa05336b866.jpg"
   },
   {
    "category": "本・音楽・映像 > 本 > 参考書・教科書",
@@ -1722,7 +1794,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1500
+   "min_price": 1500,
+   "image": "seed/items/v1/dda99991d5d7d8db.jpg"
   },
   {
    "category": "本・音楽・映像 > 本 > 絵本・児童書",
@@ -1748,7 +1821,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 300
+   "min_price": 300,
+   "image": "seed/items/v1/0a1431aef0f87593.jpg"
   },
   {
    "category": "本・音楽・映像 > 本 > 雑誌",
@@ -1773,7 +1847,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 300
+   "min_price": 300,
+   "image": "seed/items/v1/14a4ae37a8f72958.jpg"
   },
   {
    "category": "本・音楽・映像 > 音楽 > CD",
@@ -1800,7 +1875,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 600
+   "min_price": 600,
+   "image": "seed/items/v1/5884dea3b38a5f9c.jpg"
   },
   {
    "category": "本・音楽・映像 > 音楽 > レコード",
@@ -1827,7 +1903,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 1000
+   "min_price": 1000,
+   "image": "seed/items/v1/12077cb5cb2029f9.jpg"
   },
   {
    "category": "本・音楽・映像 > 音楽 > 楽器",
@@ -1856,7 +1933,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 5000
+   "min_price": 5000,
+   "image": "seed/items/v1/dacbff68bfe1d076.jpg"
   },
   {
    "category": "本・音楽・映像 > 音楽 > 楽器",
@@ -1870,7 +1948,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 2500
+   "min_price": 2500,
+   "image": "seed/items/v1/3767e037cb0076bb.jpg"
   },
   {
    "category": "本・音楽・映像 > 映像 > DVD",
@@ -1895,7 +1974,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 500
+   "min_price": 500,
+   "image": "seed/items/v1/44aa1e4efbdb7776.jpg"
   },
   {
    "category": "本・音楽・映像 > 映像 > ブルーレイ",
@@ -1920,7 +2000,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 5000
+   "min_price": 5000,
+   "image": "seed/items/v1/62a489a6c891322f.jpg"
   },
   {
    "category": "ファッション > メンズ服 > トップス",
@@ -1953,7 +2034,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1500
+   "min_price": 1500,
+   "image": "seed/items/v1/f179f138642b6807.jpg"
   },
   {
    "category": "ファッション > メンズ服 > トップス",
@@ -1969,7 +2051,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 700
+   "min_price": 700,
+   "image": "seed/items/v1/c69ea8179cc3e5e7.jpg"
   },
   {
    "category": "ファッション > メンズ服 > アウター",
@@ -2002,7 +2085,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 2000
+   "min_price": 2000,
+   "image": "seed/items/v1/ce56997d0d00aec4.jpg"
   },
   {
    "category": "ファッション > メンズ服 > パンツ",
@@ -2035,7 +2119,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 800
+   "min_price": 800,
+   "image": "seed/items/v1/13a0c0e5f331d5fb.jpg"
   },
   {
    "category": "ファッション > メンズ服 > スーツ",
@@ -2068,7 +2153,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 3000
+   "min_price": 3000,
+   "image": "seed/items/v1/aad589f56dcafbea.jpg"
   },
   {
    "category": "ファッション > メンズ服 > その他のメンズ服",
@@ -2100,7 +2186,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1200
+   "min_price": 1200,
+   "image": "seed/items/v1/e327500f7ea926ea.jpg"
   },
   {
    "category": "ファッション > レディース服 > トップス",
@@ -2133,7 +2220,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 900
+   "min_price": 900,
+   "image": "seed/items/v1/f2c3018b570263f3.jpg"
   },
   {
    "category": "ファッション > レディース服 > アウター",
@@ -2166,7 +2254,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 2000
+   "min_price": 2000,
+   "image": "seed/items/v1/f801d5b5b37c1896.jpg"
   },
   {
    "category": "ファッション > レディース服 > ワンピース",
@@ -2199,7 +2288,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 800
+   "min_price": 800,
+   "image": "seed/items/v1/8e93c6340a258a57.jpg"
   },
   {
    "category": "ファッション > レディース服 > スカート",
@@ -2232,7 +2322,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1500
+   "min_price": 1500,
+   "image": "seed/items/v1/aa51633b53e47966.jpg"
   },
   {
    "category": "ファッション > レディース服 > パンツ",
@@ -2265,7 +2356,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 1500
+   "min_price": 1500,
+   "image": "seed/items/v1/e4fe0cdf776c0223.jpg"
   },
   {
    "category": "ファッション > レディース服 > その他のレディース服",
@@ -2296,7 +2388,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 800
+   "min_price": 800,
+   "image": "seed/items/v1/bd9fee2d75287516.jpg"
   },
   {
    "category": "ファッション > 靴 > スニーカー",
@@ -2329,7 +2422,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 4000
+   "min_price": 4000,
+   "image": "seed/items/v1/5a0db7f591c1f62c.jpg"
   },
   {
    "category": "ファッション > 靴 > スニーカー",
@@ -2345,7 +2439,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 1200
+   "min_price": 1200,
+   "image": "seed/items/v1/33240c0676457957.jpg"
   },
   {
    "category": "ファッション > 靴 > スニーカー",
@@ -2361,7 +2456,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 3000
+   "min_price": 3000,
+   "image": "seed/items/v1/08e87f43ef54b4f3.jpg"
   },
   {
    "category": "ファッション > 靴 > 革靴",
@@ -2394,7 +2490,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 8000
+   "min_price": 8000,
+   "image": "seed/items/v1/29636ed01322727c.jpg"
   },
   {
    "category": "ファッション > 靴 > ブーツ",
@@ -2427,7 +2524,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 4000
+   "min_price": 4000,
+   "image": "seed/items/v1/46bb2aff8b16b212.jpg"
   },
   {
    "category": "ファッション > 靴 > サンダル",
@@ -2460,7 +2558,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 2500
+   "min_price": 2500,
+   "image": "seed/items/v1/e4ce1fc0d3f16c86.jpg"
   },
   {
    "category": "ファッション > 靴 > その他の靴",
@@ -2493,7 +2592,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 400
+   "min_price": 400,
+   "image": "seed/items/v1/d5afa1e82028285a.jpg"
   },
   {
    "category": "ファッション > バッグ > リュック",
@@ -2525,7 +2625,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 6000
+   "min_price": 6000,
+   "image": "seed/items/v1/7c332656d3b637a3.jpg"
   },
   {
    "category": "ファッション > バッグ > リュック",
@@ -2541,7 +2642,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 1000
+   "min_price": 1000,
+   "image": "seed/items/v1/a27bfa2d32b7264e.jpg"
   },
   {
    "category": "ファッション > バッグ > ショルダーバッグ",
@@ -2571,7 +2673,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 5000
+   "min_price": 5000,
+   "image": "seed/items/v1/d6057b101ff257b7.jpg"
   },
   {
    "category": "ファッション > バッグ > トートバッグ",
@@ -2602,7 +2705,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 400
+   "min_price": 400,
+   "image": "seed/items/v1/7762650e23af1d99.jpg"
   },
   {
    "category": "ファッション > バッグ > ハンドバッグ",
@@ -2632,7 +2736,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1500
+   "min_price": 1500,
+   "image": "seed/items/v1/1ed9b2f73f07fbef.jpg"
   },
   {
    "category": "ファッション > バッグ > その他のバッグ",
@@ -2662,7 +2767,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 500
+   "min_price": 500,
+   "image": "seed/items/v1/2a65f416ff4810af.jpg"
   },
   {
    "category": "ファッション > 財布・小物 > 財布",
@@ -2692,7 +2798,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 800
+   "min_price": 800,
+   "image": "seed/items/v1/e36e9f8acd69b2aa.jpg"
   },
   {
    "category": "ファッション > 財布・小物 > 帽子",
@@ -2722,7 +2829,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 800
+   "min_price": 800,
+   "image": "seed/items/v1/419383352527dade.jpg"
   },
   {
    "category": "ファッション > 財布・小物 > ベルト",
@@ -2751,7 +2859,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 400
+   "min_price": 400,
+   "image": "seed/items/v1/4340fbcb3b4486c0.jpg"
   },
   {
    "category": "ファッション > 財布・小物 > その他の小物",
@@ -2780,7 +2889,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1000
+   "min_price": 1000,
+   "image": "seed/items/v1/6dfa36587b024436.jpg"
   },
   {
    "category": "ファッション > 時計・アクセサリー > 腕時計",
@@ -2811,7 +2921,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 5000
+   "min_price": 5000,
+   "image": "seed/items/v1/fb318c89ca8c1066.jpg"
   },
   {
    "category": "ファッション > 時計・アクセサリー > 腕時計",
@@ -2826,7 +2937,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 12000
+   "min_price": 12000,
+   "image": "seed/items/v1/f433cb851d8bd6ed.jpg"
   },
   {
    "category": "ファッション > 時計・アクセサリー > アクセサリー",
@@ -2853,7 +2965,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 800
+   "min_price": 800,
+   "image": "seed/items/v1/976e1df72acbe9cc.jpg"
   },
   {
    "category": "コスメ・美容 > スキンケア",
@@ -2880,7 +2993,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 2500
+   "min_price": 2500,
+   "image": "seed/items/v1/042489513b449b14.jpg"
   },
   {
    "category": "コスメ・美容 > メイク",
@@ -2909,7 +3023,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1500
+   "min_price": 1500,
+   "image": "seed/items/v1/6febb30b6849f89c.jpg"
   },
   {
    "category": "コスメ・美容 > 香水",
@@ -2936,7 +3051,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1500
+   "min_price": 1500,
+   "image": "seed/items/v1/75d0192991e8e54b.jpg"
   },
   {
    "category": "コスメ・美容 > ヘアケア",
@@ -2963,7 +3079,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 800
+   "min_price": 800,
+   "image": "seed/items/v1/927772f346a73d80.jpg"
   },
   {
    "category": "インテリア・生活 > 家具 > 机・テーブル",
@@ -2995,7 +3112,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1500
+   "min_price": 1500,
+   "image": "seed/items/v1/9e9ddb988c7a1cd3.jpg"
   },
   {
    "category": "インテリア・生活 > 家具 > 椅子",
@@ -3025,7 +3143,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1500
+   "min_price": 1500,
+   "image": "seed/items/v1/0c53247bad62c031.jpg"
   },
   {
    "category": "インテリア・生活 > 家具 > 収納",
@@ -3056,7 +3175,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 3000
+   "min_price": 3000,
+   "image": "seed/items/v1/05ac792dc758a374.jpg"
   },
   {
    "category": "インテリア・生活 > 家具 > ベッド・寝具",
@@ -3087,7 +3207,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 4000
+   "min_price": 4000,
+   "image": "seed/items/v1/366768b10b2c6864.jpg"
   },
   {
    "category": "インテリア・生活 > 家具 > その他の家具",
@@ -3116,7 +3237,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1000
+   "min_price": 1000,
+   "image": "seed/items/v1/fafa1d655fc74d23.jpg"
   },
   {
    "category": "インテリア・生活 > キッチン・食器 > 食器",
@@ -3144,7 +3266,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 500
+   "min_price": 500,
+   "image": "seed/items/v1/8f9de9bfc20a8bed.jpg"
   },
   {
    "category": "インテリア・生活 > キッチン・食器 > 調理器具",
@@ -3173,7 +3296,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 9000
+   "min_price": 9000,
+   "image": "seed/items/v1/e35c5a3498565f51.jpg"
   },
   {
    "category": "インテリア・生活 > キッチン・食器 > その他のキッチン用品",
@@ -3201,7 +3325,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 800
+   "min_price": 800,
+   "image": "seed/items/v1/a1910302f8815c5e.jpg"
   },
   {
    "category": "インテリア・生活 > 日用品・雑貨 > 文房具",
@@ -3230,7 +3355,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 400
+   "min_price": 400,
+   "image": "seed/items/v1/29f6cbcde05e61c7.jpg"
   },
   {
    "category": "インテリア・生活 > 日用品・雑貨 > インテリア雑貨",
@@ -3258,7 +3384,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 600
+   "min_price": 600,
+   "image": "seed/items/v1/a8453e8ab56c9546.jpg"
   },
   {
    "category": "インテリア・生活 > 日用品・雑貨 > その他の日用品",
@@ -3287,7 +3414,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 500
+   "min_price": 500,
+   "image": "seed/items/v1/03a1abbdaf51643b.jpg"
   },
   {
    "category": "スポーツ・アウトドア > スポーツ > トレーニング用品",
@@ -3316,7 +3444,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 800
+   "min_price": 800,
+   "image": "seed/items/v1/34d4d98068c7e426.jpg"
   },
   {
    "category": "スポーツ・アウトドア > スポーツ > 球技",
@@ -3345,7 +3474,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 4000
+   "min_price": 4000,
+   "image": "seed/items/v1/f812e710287d5fc1.jpg"
   },
   {
    "category": "スポーツ・アウトドア > スポーツ > ゴルフ",
@@ -3373,7 +3503,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1500
+   "min_price": 1500,
+   "image": "seed/items/v1/483e383b236ee1b7.jpg"
   },
   {
    "category": "スポーツ・アウトドア > スポーツ > ウェア",
@@ -3404,7 +3535,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1500
+   "min_price": 1500,
+   "image": "seed/items/v1/aad231e2b98b4792.jpg"
   },
   {
    "category": "スポーツ・アウトドア > スポーツ > その他のスポーツ用品",
@@ -3432,7 +3564,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1000
+   "min_price": 1000,
+   "image": "seed/items/v1/af90f354c78cef61.jpg"
   },
   {
    "category": "スポーツ・アウトドア > アウトドア > キャンプ用品",
@@ -3459,7 +3592,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1500
+   "min_price": 1500,
+   "image": "seed/items/v1/8beee62f342407c0.jpg"
   },
   {
    "category": "スポーツ・アウトドア > アウトドア > キャンプ用品",
@@ -3472,7 +3606,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 1500
+   "min_price": 1500,
+   "image": "seed/items/v1/19f93dad413b5b9e.jpg"
   },
   {
    "category": "スポーツ・アウトドア > アウトドア > 釣り具",
@@ -3499,7 +3634,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 2000
+   "min_price": 2000,
+   "image": "seed/items/v1/eeceab6009be7638.jpg"
   },
   {
    "category": "スポーツ・アウトドア > アウトドア > 自転車",
@@ -3530,7 +3666,8 @@
     "damage": "使用感あり",
     "accessories": "なし"
    },
-   "min_price": 6000
+   "min_price": 6000,
+   "image": "seed/items/v1/d96aae3d513207ee.jpg"
   },
   {
    "category": "スポーツ・アウトドア > アウトドア > その他のアウトドア用品",
@@ -3557,7 +3694,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 2000
+   "min_price": 2000,
+   "image": "seed/items/v1/fb8a1160eadcb311.jpg"
   },
   {
    "category": "その他",
@@ -3584,7 +3722,8 @@
     "damage": "目立った傷なし",
     "accessories": "なし"
    },
-   "min_price": 300
+   "min_price": 300,
+   "image": "seed/items/v1/a2ee85d3c39f47fa.jpg"
   }
  ],
  "intents": [
