@@ -107,7 +107,36 @@ func (r *IntentRepository) Find(ctx context.Context, id uint64) (domain.Intent, 
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return it, fmt.Errorf("find negotiation: %w", err)
 	}
+	convs, err := r.activeConversations(ctx, `m.purchase_intent_id = ?`, id)
+	if err != nil {
+		return it, err
+	}
+	if c, ok := convs[id]; ok {
+		it.ConversationID = &c
+	}
 	return it, nil
+}
+
+// activeConversations は、探しものごとの、いま有効なやりとり（いちばん新しいもの）を、1回の問い合わせで返す。
+func (r *IntentRepository) activeConversations(ctx context.Context, where string, arg any) (map[uint64]uint64, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT m.purchase_intent_id, MAX(c.id) FROM conversations c
+		JOIN negotiations n ON n.id = c.negotiation_id
+		JOIN matches m ON m.id = n.match_id
+		LEFT JOIN orders o ON o.id = c.order_id
+		WHERE `+where+` AND `+activeConversation+` GROUP BY m.purchase_intent_id`, arg)
+	if err != nil {
+		return nil, fmt.Errorf("find conversations: %w", err)
+	}
+	defer rows.Close()
+	out := map[uint64]uint64{}
+	for rows.Next() {
+		var intentID, convID uint64
+		if err := rows.Scan(&intentID, &convID); err != nil {
+			return nil, err
+		}
+		out[intentID] = convID
+	}
+	return out, rows.Err()
 }
 
 // ListByUser は、削除していない自分の探しものを新しい順に返す。
@@ -125,7 +154,21 @@ func (r *IntentRepository) ListByUser(ctx context.Context, userID uint64) ([]dom
 		}
 		out = append(out, it)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	// 一覧でも conversation_id を返す。探しものごとに問い合わせず、その人の分をまとめて1回で読む
+	convs, err := r.activeConversations(ctx, `c.buyer_id = ?`, userID)
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		if c, ok := convs[out[i].ID]; ok {
+			out[i].ConversationID = &c
+		}
+	}
+	return out, nil
 }
 
 // Update は探しものを変える。

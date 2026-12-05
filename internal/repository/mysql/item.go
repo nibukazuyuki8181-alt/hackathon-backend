@@ -178,6 +178,17 @@ func (r *ItemRepository) FindDetail(ctx context.Context, id uint64) (domain.Item
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return d, fmt.Errorf("find negotiation: %w", err)
 	}
+
+	var convID uint64
+	err = r.db.QueryRowContext(ctx, `SELECT c.id FROM conversations c
+		JOIN negotiations n ON n.id = c.negotiation_id
+		LEFT JOIN orders o ON o.id = c.order_id
+		WHERE n.item_id = ? AND `+activeConversation+` ORDER BY c.id DESC LIMIT 1`, id).Scan(&convID)
+	if err == nil {
+		d.ConversationID = &convID
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return d, fmt.Errorf("find conversation: %w", err)
+	}
 	return d, nil
 }
 
