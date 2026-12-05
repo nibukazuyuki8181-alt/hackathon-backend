@@ -3,6 +3,7 @@ package mysql
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -170,9 +171,10 @@ func (r *ItemRepository) FindDetail(ctx context.Context, id uint64) (domain.Item
 	}
 
 	var negID uint64
-	err = r.db.QueryRowContext(ctx, `SELECT id FROM negotiations WHERE item_id = ? AND status IN ('running','agreed') ORDER BY id DESC LIMIT 1`, id).Scan(&negID)
+	var negStatus string
+	err = r.db.QueryRowContext(ctx, `SELECT id, status FROM negotiations WHERE item_id = ? AND status IN ('running','agreed') ORDER BY id DESC LIMIT 1`, id).Scan(&negID, &negStatus)
 	if err == nil {
-		d.NegotiationID = &negID
+		d.NegotiationID, d.NegotiationStatus = &negID, domain.NegotiationStatus(negStatus)
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return d, fmt.Errorf("find negotiation: %w", err)
 	}
@@ -386,9 +388,27 @@ func orDefault[T ~string](v, def T) T {
 	return v
 }
 
-// AddImages は、募集中の出品に写真を足す。attrs があれば、項目を置きかえて探し直す。
-func (r *ItemRepository) AddImages(ctx context.Context, itemID, ownerID uint64, imageIDs []uint64, attrs *[]domain.Attribute) error {
+// AddImages は、募集中か相談中の出品に写真を足す。attrs があれば、項目を置きかえる（募集中なら探し直す）。
+func (r *ItemRepository) AddImages(ctx context.Context, itemID, ownerID uint64, imageIDs []uint64, attrs *[]domain.Attribute, confirmed []string) error {
+	// 交渉の開始・出品の削除とロックの順が逆になりうるので、デッドロックで取り消されたときは1回だけやり直す
+	err := r.addImages(ctx, itemID, ownerID, imageIDs, attrs, confirmed)
+	if isDeadlock(err) {
+		err = r.addImages(ctx, itemID, ownerID, imageIDs, attrs, confirmed)
+	}
+	return err
+}
+
+func (r *ItemRepository) addImages(ctx context.Context, itemID, ownerID uint64, imageIDs []uint64, attrs *[]domain.Attribute, confirmed []string) error {
 	return inTx(ctx, r.db, func(tx *sql.Tx) error {
+		// 行のロックは 交渉 → 出品 の順で取る（交渉の1手の記録・購入と同じ順）。
+		// 進行中の交渉をロックしておくので、この間に「まとまった」に変わることはない（交渉の1手の記録は、この前かあとになる）
+		var negID, matchID uint64
+		var negStatus string
+		err := tx.QueryRowContext(ctx, `SELECT id, match_id, status FROM negotiations WHERE item_id = ? AND status IN ('running','agreed')
+			ORDER BY id DESC LIMIT 1 FOR UPDATE`, itemID).Scan(&negID, &matchID, &negStatus)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return fmt.Errorf("lock negotiation: %w", err)
+		}
 		var status string
 		if err := tx.QueryRowContext(ctx, `SELECT status FROM items WHERE id = ? AND owner_id = ? FOR UPDATE`, itemID, ownerID).Scan(&status); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
@@ -396,12 +416,8 @@ func (r *ItemRepository) AddImages(ctx context.Context, itemID, ownerID uint64, 
 			}
 			return fmt.Errorf("lock item: %w", err)
 		}
-		switch domain.ItemStatus(status) {
-		case domain.ItemActive:
-		case domain.ItemNegotiating:
-			return domain.ErrItemNegotiating
-		default:
-			return domain.ErrItemUnavailable
+		if err := domain.CanAddPhotos(domain.ItemStatus(status), domain.NegotiationStatus(negStatus)); err != nil {
+			return err
 		}
 		var count, next int
 		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(MAX(sort_order) + 1, 0) FROM item_images WHERE item_id = ?`, itemID).Scan(&count, &next); err != nil {
@@ -424,7 +440,6 @@ func (r *ItemRepository) AddImages(ctx context.Context, itemID, ownerID uint64, 
 			_, err := tx.ExecContext(ctx, `UPDATE items SET version = version + 1 WHERE id = ?`, itemID)
 			return err
 		}
-		// 項目が変わった: PATCH で項目を変えたときと同じように、判定を消して、下調べからやり直す
 		if _, err := tx.ExecContext(ctx, `DELETE FROM item_attributes WHERE item_id = ?`, itemID); err != nil {
 			return fmt.Errorf("replace attributes: %w", err)
 		}
@@ -434,6 +449,26 @@ func (r *ItemRepository) AddImages(ctx context.Context, itemID, ownerID uint64, 
 		if err := syncPSERequest(ctx, tx, itemID, *attrs); err != nil {
 			return err
 		}
+		if domain.ItemStatus(status) == domain.ItemNegotiating {
+			// 相談中: 判定は消さず、探し直しもしない。交渉係は次の1手で、新しい項目を読み直す。
+			// 進行中の交渉の「確かめられなかった項目」（購入の確認の画面に出る）から、確認済みになったものを外す
+			var raw []byte
+			if err := tx.QueryRowContext(ctx, `SELECT unconfirmed_keys FROM matches WHERE id = ? FOR UPDATE`, matchID).Scan(&raw); err != nil {
+				return fmt.Errorf("lock match: %w", err)
+			}
+			var unconfirmed []string
+			_ = json.Unmarshal(raw, &unconfirmed)
+			left, err := json.Marshal(domain.RemoveConfirmed(unconfirmed, confirmed))
+			if err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, `UPDATE matches SET unconfirmed_keys = ? WHERE id = ?`, left, matchID); err != nil {
+				return fmt.Errorf("refresh unconfirmed keys: %w", err)
+			}
+			_, err = tx.ExecContext(ctx, `UPDATE items SET version = version + 1 WHERE id = ?`, itemID)
+			return err
+		}
+		// 募集中: PATCH で項目を変えたときと同じように、判定を消して、下調べからやり直す
 		if err := forgetJudgements(ctx, tx, "item_id", itemID); err != nil {
 			return err
 		}

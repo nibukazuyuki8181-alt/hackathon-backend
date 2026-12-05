@@ -81,3 +81,42 @@ func TestMergePhotoAttributes(t *testing.T) {
 		t.Errorf("confirmed pse: %v %v", filled, conflicts)
 	}
 }
+
+// 足せるのは、募集中か、金額を相談中の出品。まとまって購入者を待っている出品・売れた出品・削除した出品には足せない。
+func TestCanAddPhotos(t *testing.T) {
+	cases := []struct {
+		name        string
+		status      ItemStatus
+		negotiation NegotiationStatus
+		want        error
+	}{
+		{"募集中", ItemActive, "", nil},
+		{"金額を相談中", ItemNegotiating, NegRunning, nil},
+		{"まとまって購入者を待っている", ItemNegotiating, NegAgreed, ErrItemNegotiating},
+		{"相談中のはずだが交渉が見つからない（念のため足さない）", ItemNegotiating, "", ErrItemNegotiating},
+		{"売れた", ItemSold, "", ErrItemUnavailable},
+		{"削除した", ItemDeleted, "", ErrItemUnavailable},
+	}
+	for _, c := range cases {
+		if got := CanAddPhotos(c.status, c.negotiation); got != c.want {
+			t.Errorf("%s: got %v", c.name, got)
+		}
+	}
+}
+
+// 「確かめられなかった項目」から、確認済みになった項目を外す。名前はキーでも表示名でもよい。自由項目は残す。
+func TestRemoveConfirmed(t *testing.T) {
+	got := RemoveConfirmed([]string{"model", "最大出力(W)", "大きさ", "ブランド"}, []string{"model", "max_output_w", "pse_mark"})
+	if len(got) != 2 || got[0] != "大きさ" || got[1] != "ブランド" {
+		t.Errorf("got %v", got)
+	}
+	if got := RemoveConfirmed([]string{"型番"}, []string{"model"}); len(got) != 0 {
+		t.Errorf("a label names the same attribute: %v", got)
+	}
+	if got := RemoveConfirmed(nil, []string{"model"}); got == nil || len(got) != 0 {
+		t.Errorf("empty stays an empty list: %v", got)
+	}
+	if got := RemoveConfirmed([]string{"model"}, nil); len(got) != 1 {
+		t.Errorf("nothing confirmed: %v", got)
+	}
+}

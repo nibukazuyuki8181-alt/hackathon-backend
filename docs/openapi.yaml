@@ -611,7 +611,7 @@ paths:
         "200": { description: "{item: GET /items/{id} と同じ形, filled: [今回確認済みになった項目のキー], conflicts: [{key, current, photo}], analyzed: 読み取れたか（Gemini の混雑・失敗、1日の上限のときは false。写真は足してある）}" }
         "400": { description: "too_many_images（1回に9枚以上・合計が20枚を超える）/ invalid_images（空・重複・ない写真・他人の写真・すでに出品に使われている写真）" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "409": { description: "negotiating（金額を相談中）/ item_unavailable（売れた・削除した）" }
+        "409": { description: "negotiating（金額がまとまって購入者の手続きを待っている間。相談中（交渉が running）なら足せる: 判定は消さず探し直しもしないが、次の1手から交渉係に新しい項目が渡り、review.unconfirmed から確認済みの項目が外れる）/ item_unavailable（売れた・削除した）" }
         "422": { description: "prohibited_item（足した写真で「出品できないもの」と判定。写真は足さない。本文に restriction）" }
 
   /restrictions:
