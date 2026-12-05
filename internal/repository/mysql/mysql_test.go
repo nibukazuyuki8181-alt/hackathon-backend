@@ -1006,8 +1006,9 @@ func TestDeleteDuringNegotiationReleasesPartner(t *testing.T) {
 	if jobs("match_item", item2) != beforeItem+1 || jobs("match_intent", intent2) != beforeIntent {
 		t.Errorf("only the seller's item must search again: item %d intent %d", jobs("match_item", item2)-beforeItem, jobs("match_intent", intent2)-beforeIntent)
 	}
-	if notes(seller2, neg2) != 1 || notes(buyer2, neg2) != 0 {
-		t.Errorf("only the partner is told: seller=%d buyer=%d", notes(seller2, neg2), notes(buyer2, neg2))
+	// 出品者には知らせない（出品者は、金額がまとまったこと自体を知らされていないので、「まとまりませんでした」は唐突）
+	if notes(seller2, neg2) != 0 || notes(buyer2, neg2) != 0 {
+		t.Errorf("nobody is told when the buyer deletes the intent: seller=%d buyer=%d", notes(seller2, neg2), notes(buyer2, neg2))
 	}
 
 	// 不成立（release）と、取り消しの成立（RespondCancel）でも、両方に探し直しの job が積まれる
@@ -1363,8 +1364,11 @@ func TestReportsAndBlocks(t *testing.T) {
 	}
 	var failed, kinds int
 	_ = db.QueryRow(`SELECT COUNT(*), COUNT(DISTINCT user_id) FROM notifications WHERE type = 'failed' AND ref_id = ?`, negID).Scan(&failed, &kinds)
-	if failed != 2 || kinds != 2 {
-		t.Errorf("both sides get the ordinary 'no agreement' notice: %d", failed)
+	// ふつうの「まとまりませんでした」が購入者にだけ出る（出品者には、1人ずつの結果は知らせない。避けられたことも伝わらない）
+	var toBuyer int
+	_ = db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE type = 'failed' AND ref_id = ? AND user_id = ?`, negID, buyerID).Scan(&toBuyer)
+	if failed != 1 || kinds != 1 || toBuyer != 1 {
+		t.Errorf("only the buyer gets the ordinary 'no agreement' notice: %d (to buyer %d)", failed, toBuyer)
 	}
 	var reports int
 	_ = db.QueryRow(`SELECT COUNT(*) FROM reports WHERE reporter_id = ?`, buyerID).Scan(&reports)

@@ -22,9 +22,10 @@ func NewItemRepository(db *sql.DB) *ItemRepository { return &ItemRepository{db: 
 
 const itemColumns = "id, owner_id, category_id, name, `condition`, description, knowledge, min_price, negotiation_style, shipping_method, shipping_payer, status, accept_offers, version, created_at, updated_at, restriction_code, restriction_confirmed_at, " +
 	"EXISTS (SELECT 1 FROM item_notes nt WHERE nt.item_id = items.id AND nt.kind = 'request' AND nt.resolved_at IS NULL), " +
-	// 進行中の交渉の数: 金額を相談中（running）と、金額がまとまって購入を待っている（agreed）
-	"(SELECT COUNT(*) FROM negotiations ng WHERE ng.item_id = items.id AND ng.status = 'running'), " +
-	"(SELECT COUNT(*) FROM negotiations ng WHERE ng.item_id = items.id AND ng.status = 'agreed')"
+	// 進行中の交渉の相手の人数: 金額を相談中（running）と、金額がまとまって購入を待っている（agreed）。
+	// 交渉の件数ではなく、購入者の重複を除いた人数（同じ人が探しものを複数持っていても1人）
+	"(SELECT COUNT(DISTINCT ng.buyer_id) FROM negotiations ng WHERE ng.item_id = items.id AND ng.status = 'running'), " +
+	"(SELECT COUNT(DISTINCT ng.buyer_id) FROM negotiations ng WHERE ng.item_id = items.id AND ng.status = 'agreed')"
 
 func scanItem(row interface{ Scan(...any) error }) (domain.Item, error) {
 	var it domain.Item
@@ -327,7 +328,7 @@ func (r *ItemRepository) Update(ctx context.Context, id uint64, version uint32, 
 		}
 		// 進行中の交渉を、変更に合わせて取り消す（組み合わせは閉じない。判定し直して、もう一度交渉できる）。
 		// 金額がまとまっていた購入者には「まとまりませんでした。引き続き探しています」と知らせる（変えた理由は知らせない）
-		suspend := endOptions{keepPair: true, buyerNotice: domain.NotifyFailed, agreedOnly: true, rematchIntents: true}
+		suspend := endOptions{keepPair: true, buyerNotice: domain.NotifyFailed, agreedOnly: true, reason: domain.EndChanged, rematchIntents: true}
 		switch {
 		case ch.ChangesContent() || ch.StopsOffers():
 			// 購入希望者が確かめる内容を変えた・売るのを止めた: すべて取り消す
@@ -399,7 +400,7 @@ func (r *ItemRepository) Delete(ctx context.Context, id uint64) error {
 		}
 		// 進行中の交渉をすべて取り消し、相手（探しもの）に知らせて、空いた枠でほかの候補を探させる
 		_, err := endNegotiations(ctx, tx, "n.item_id = ?", []any{id},
-			endOptions{buyerNotice: domain.NotifyFailed, rematchIntents: true})
+			endOptions{buyerNotice: domain.NotifyFailed, reason: domain.EndChanged, rematchIntents: true})
 		return err
 	})
 }

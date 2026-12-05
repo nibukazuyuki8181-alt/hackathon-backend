@@ -83,6 +83,26 @@ type Negotiation struct {
 	ExpiresAt      *time.Time
 	CreatedAt      time.Time
 	Messages       []NegotiationMessage
+	// EndReason は、取り消された（cancelled）交渉の、終わった理由。それ以外・分からないときは空
+	EndReason EndReason
+}
+
+// EndReason は、取り消された交渉の、終わった理由。購入者が、終わった候補をあとから開いたときに区別するのに使う。
+type EndReason string
+
+const (
+	EndSoldOut     EndReason = "sold_out"     // 同じ商品を、先にほかの人が買った
+	EndBoughtOther EndReason = "bought_other" // 購入者が、同じ探しものでほかの商品を買った
+	EndChanged     EndReason = "changed"      // 出品者か購入者が、内容・条件・金額を変えた／止めた／削除した
+)
+
+// ParseEndReason は、保存してある文字列を理由に直す（決まった値でなければ空）。
+func ParseEndReason(s string) EndReason {
+	switch r := EndReason(s); r {
+	case EndSoldOut, EndBoughtOther, EndChanged:
+		return r
+	}
+	return ""
 }
 
 // LastPrice は、その側が最後に出した金額（offer / counteroffer）。

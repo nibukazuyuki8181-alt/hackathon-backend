@@ -302,12 +302,28 @@ func TestMultiMatch_ItemNegotiatesWithSeveralBuyers(t *testing.T) {
 	if countOf(w.notes(b1.ID), string(domain.NotifyAgreed)) != 1 || countOf(w.notes(b2.ID), string(domain.NotifyAgreed)) != 1 {
 		t.Errorf("buyers must be told about the agreement: %v %v", w.notes(b1.ID), w.notes(b2.ID))
 	}
-	// 1人との交渉がまとまらなくても、ほかの人との交渉が残っている間は、出品者には知らせない
+	// 人数は、交渉の件数ではなく、購入者の重複を除いた数。同じ人（b1）が探しものをもう1つ持っていて、それも相談中でも、1人のまま
+	extra := w.intent(b1, 9500)
+	nExtra, res := w.try(it, extra, domain.MatchLimits{})
+	if res != domain.StartOK {
+		t.Fatalf("the same buyer's second intent = %v", res)
+	}
+	if d, _ := NewItemRepository(w.db).FindDetail(w.ctx, it.ID); d.NegotiatingCount != 2 || d.MatchedCount != 2 {
+		t.Errorf("after the same buyer's second intent (talking): running=%d agreed=%d, want 2 people / 2 people", d.NegotiatingCount, d.MatchedCount)
+	}
+	w.agree(nExtra, 6600)
+	if d, _ := NewItemRepository(w.db).FindDetail(w.ctx, it.ID); d.NegotiatingCount != 1 || d.MatchedCount != 2 {
+		t.Errorf("the same buyer agreed twice: running=%d agreed=%d, want 1 person / 2 people (not 3)", d.NegotiatingCount, d.MatchedCount)
+	}
+	if list, _ := NewItemRepository(w.db).ListByOwner(w.ctx, seller.ID); len(list) != 1 || list[0].MatchedCount != 2 {
+		t.Errorf("list counts people too: %+v", list)
+	}
+	// 交渉がまとまらなくても（見送り・不成立・期限切れ）、出品者には知らせない。ほかに相手が残っていなくても同じ
 	if err := NewReviewRepository(w.db).Decline(w.ctx, n1); err != nil {
 		t.Fatal(err)
 	}
 	if n := countOf(w.notes(seller.ID), string(domain.NotifyDeclined)); n != 0 {
-		t.Errorf("the seller must not be told about each buyer while others remain: %v", w.notes(seller.ID))
+		t.Errorf("the seller must not be told about each buyer: %v", w.notes(seller.ID))
 	}
 	if countOf(w.notes(b1.ID), string(domain.NotifyDeclined)) != 1 {
 		t.Errorf("the buyer is told as before: %v", w.notes(b1.ID))
@@ -350,6 +366,19 @@ func TestMultiMatch_FirstBuyerWins(t *testing.T) {
 	}
 	if w.negStatus(nLow) != "completed" {
 		t.Errorf("the buyer's negotiation = %s", w.negStatus(nLow))
+	}
+	// 終わった理由: 売り切れ（金額がまとまっていた人も、相談中だった人も）。買えた交渉には理由はない。一覧でも同じ
+	negsRepo := NewNegotiationRepository(w.db)
+	for name, id := range map[string]uint64{"agreed": nHigh, "running": nTalking} {
+		if n, _ := negsRepo.Find(w.ctx, id); n.EndReason != domain.EndSoldOut {
+			t.Errorf("%s negotiation end reason = %q, want sold_out", name, n.EndReason)
+		}
+	}
+	if n, _ := negsRepo.Find(w.ctx, nLow); n.EndReason != "" {
+		t.Errorf("the completed negotiation must have no end reason: %q", n.EndReason)
+	}
+	if list, _ := negsRepo.ListByUser(w.ctx, high.ID, 10); len(list) != 1 || list[0].EndReason != domain.EndSoldOut {
+		t.Errorf("list = %+v", list)
 	}
 	// 金額がまとまっていた人には「売り切れました」。相談中だった人には知らせない。どちらの探しものも、次の候補を探す
 	if countOf(w.notes(high.ID), string(domain.NotifySoldOut)) != 1 {
@@ -470,9 +499,18 @@ func TestMultiMatch_BuyingOneEndsTheBuyersOtherCandidates(t *testing.T) {
 	if w.negStatus(other) != "running" {
 		t.Errorf("another buyer's negotiation on the other item = %s", w.negStatus(other))
 	}
-	// ほかの商品の出品者: 相手がいなくなった s2 には「まとまりませんでした」。まだ相手がいる s3 には知らせない
-	if countOf(w.notes(s2.ID), string(domain.NotifyFailed)) != 1 || countOf(w.notes(s3.ID), string(domain.NotifyFailed)) != 0 {
-		t.Errorf("seller notices: s2=%v s3=%v", w.notes(s2.ID), w.notes(s3.ID))
+	// ほかの商品の出品者には、何も知らせない（金額がまとまったこと自体を知らないので、「まとまりませんでした」は唐突）。
+	// 相手がいなくなった s2 にも、まだ相手がいる s3 にも、最初の「買い手が見つかりました」しか出ていない
+	for name, s := range map[string]domain.User{"s2": s2, "s3": s3} {
+		if got := w.notes(s.ID); len(got) != 1 || got[0] != string(domain.NotifyBuyerFound) {
+			t.Errorf("seller %s notices = %v, want only buyer_found", name, got)
+		}
+	}
+	// 終わった理由: 買った探しもののほかの候補は bought_other。購入者があとから開いたときに区別できる
+	for _, id := range []uint64{n2, n3} {
+		if n, _ := NewNegotiationRepository(w.db).Find(w.ctx, id); n.EndReason != domain.EndBoughtOther {
+			t.Errorf("negotiation %d end reason = %q, want bought_other", id, n.EndReason)
+		}
 	}
 	// 同じ探しもので、もう1つは買えない
 	if _, err := rv.Approve(w.ctx, n2, 5500, true, shipBy()); !errors.Is(err, domain.ErrNotAgreed) {
@@ -533,6 +571,9 @@ func TestMultiMatch_SellerEditsWhileNegotiating(t *testing.T) {
 	if w.matchStatus(nA) == "closed" {
 		t.Fatal("a pair cancelled by an edit must stay open")
 	}
+	if n, _ := NewNegotiationRepository(w.db).Find(w.ctx, nA); n.EndReason != domain.EndChanged {
+		t.Errorf("end reason after the seller's edit = %q, want changed", n.EndReason)
+	}
 	cands, err := m.CandidateIntents(w.ctx, it, []uint32{106, 105, 100}, 10, 3)
 	if err != nil || len(cands) != 1 || cands[0].ID != inA.ID {
 		t.Fatalf("candidates after the edit = %+v %v (the suspended pair should come back)", cands, err)
@@ -550,7 +591,7 @@ func TestMultiMatch_SellerEditsWhileNegotiating(t *testing.T) {
 		t.Errorf("pending turn jobs for the restarted negotiation = %d, want 1", n)
 	}
 	n, _ := NewNegotiationRepository(w.db).Find(w.ctx, nA)
-	if n.Status != domain.NegRunning || n.Round != 0 || n.NextTurn != domain.SideBuyer || n.AgreedPrice != nil || n.ExpiresAt != nil || len(n.Messages) != 0 || msgsBefore == 0 {
+	if n.Status != domain.NegRunning || n.Round != 0 || n.NextTurn != domain.SideBuyer || n.AgreedPrice != nil || n.ExpiresAt != nil || len(n.Messages) != 0 || msgsBefore == 0 || n.EndReason != "" {
 		t.Errorf("restarted negotiation = %+v (messages before %d)", n, msgsBefore)
 	}
 	// 判定し直して「不一致」になった組み合わせは、候補から外れる

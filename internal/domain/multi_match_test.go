@@ -155,3 +155,28 @@ func TestSoldOutNotice(t *testing.T) {
 		t.Errorf("notices = %+v", v.Notices)
 	}
 }
+
+// 終わった理由として出すのは、決まった値だけ（不成立の記録用の文などは出さない）。
+func TestParseEndReason(t *testing.T) {
+	for in, want := range map[string]EndReason{"sold_out": EndSoldOut, "bought_other": EndBoughtOther, "changed": EndChanged,
+		"": "", "ルール違反の繰り返し: その金額は出せません": "", "型番が確認済みのため": ""} {
+		if got := ParseEndReason(in); got != want {
+			t.Errorf("%q: got %q, want %q", in, got, want)
+		}
+	}
+}
+
+// 「売る」タブの人数は、購入者の重複を除いて数える（同じ人が探しものを複数持っていても1人）。
+func TestBuildAgentView_CountsPeopleNotNegotiations(t *testing.T) {
+	const me = 1
+	deal := func(neg, intent, buyer uint64, st NegotiationStatus) Deal {
+		return Deal{NegotiationID: neg, ItemID: 21, IntentID: intent, BuyerID: buyer, SellerID: me, ItemName: "充電器", Status: st, MaxRounds: 4}
+	}
+	v := BuildAgentView(me, []Deal{
+		deal(1, 901, 51, NegAgreed), deal(2, 902, 51, NegAgreed), // 同じ人が2つの探しもので、どちらも金額がまとまった
+		deal(3, 903, 52, NegRunning), deal(4, 904, 52, NegRunning), deal(5, 905, 53, NegRunning),
+	}, nil, nil, nil)
+	if len(v.Negotiating) != 1 || v.Negotiating[0].MatchedCount != 1 || v.Negotiating[0].NegotiatingCount != 2 || !v.Negotiating[0].Agreed {
+		t.Errorf("negotiating = %+v, want 1 person matched and 2 people talking", v.Negotiating)
+	}
+}
