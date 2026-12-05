@@ -43,7 +43,8 @@ func (c *Client) TranscribeVoice(ctx context.Context, in domain.VoiceInput) (str
 		HasSpeech bool   `json:"has_speech"`
 		Text      string `json:"text"`
 	}
-	if err := c.generate(ctx, transcribeSystem, parts, transcribeSchema, &out); err != nil {
+	// 対話型の呼び出し（返事が遅ければ、もう1つ並べて出す。合計 20 秒で打ち切る）
+	if err := c.generateInteractive(ctx, transcribeSystem, parts, transcribeSchema, &out); err != nil {
 		return "", err
 	}
 	if !out.HasSpeech {

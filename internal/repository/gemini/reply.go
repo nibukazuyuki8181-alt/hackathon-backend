@@ -84,7 +84,9 @@ func (c *Client) SuggestReplies(ctx context.Context, in domain.ReplyInput) ([]st
 	var out struct {
 		Suggestions []string `json:"suggestions"`
 	}
-	if err := c.generate(ctx, replySystem, []part{textPart(replyUserText(in))}, replySchema, &out); err != nil {
+	// 対話型の呼び出し（返事が遅ければ、もう1つ並べて出す。合計 20 秒で打ち切る）。
+	// 短い文案を作るだけなので、考える量はいちばん少なくする（12/5 の計測で、文案の出来は変わらず、中央値が 2.5 秒 → 1.4 秒になった）
+	if err := c.withMinimalThinking().generateInteractive(ctx, replySystem, []part{textPart(replyUserText(in))}, replySchema, &out); err != nil {
 		return nil, err
 	}
 	return out.Suggestions, nil
