@@ -162,7 +162,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
     patch:
       tags: [M2 出品]
-      summary: 項目・金額・交渉の進め方・売却の打診の停止/再開を変える（交渉中は停止/再開だけ。他は 409 negotiating）
+      summary: "項目・金額・交渉の進め方・売却の打診の停止/再開を変える。金額を相談中でも変えられる（12/5: 409 negotiating は返さない）。進行中の交渉の扱い: 商品名・状態・説明・項目を変えた／打診を止めた → すべて取り消して判定からやり直す（同じ相手とも、もう一度交渉できる）。「これ以上なら売る」を上げた → まとまっていた金額が届かない交渉だけ取り消す（下げたときは何も取り消さない）。金額がまとまっていた購入者には negotiation_failed のお知らせが出る。いまと同じ値の送り直しは、変更に数えない。売れた商品は 409 already_sold"
       requestBody:
         content:
           application/json:
@@ -174,7 +174,7 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
     delete:
       tags: [M2 出品]
-      summary: 削除する（交渉中なら取り消す）
+      summary: 削除する（進行中の交渉は、すべて取り消す。相手の探しものは、空いた枠でほかの候補を探す）
       responses:
         "204": { description: Deleted }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -350,7 +350,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     patch:
       tags: [X1 探しもの]
-      summary: 文章（text）・条件・金額・交渉の進め方・停止/再開（paused）を変える。交渉中は停止/再開だけ。条件か金額を変えると、交渉に進まなかった組み合わせの判定を消して探し直す
+      summary: "文章（text）・条件・金額・交渉の進め方・停止/再開（paused）を変える。候補が並んでいても（金額を相談中・まとまっている）変えられる（12/5: 409 negotiating は返さない）。進行中の交渉の扱い: 条件を変えた／探すのを止めた（paused: true）→ すべて取り消して判定からやり直す（同じ商品とも、もう一度交渉できる）。「これ以下なら買う」を下げた → まとまっていた金額が超える交渉だけ取り消す（上げたときは何も取り消さない）。文章だけ・交渉の進め方 → 何も取り消さない。条件か金額を変えると、交渉に進まなかった組み合わせの判定を消して探し直す。見つかった（買った）探しものは 409 fulfilled"
       requestBody:
         content:
           application/json:
@@ -370,7 +370,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
       tags: [X3 交渉]
-      summary: 交渉の経過（当事者の2人だけ。他人は 404）。交渉係の理由と、相手の非公開の金額は返さない
+      summary: "交渉の経過と、購入の確認（当事者の2人だけ。他人は 404）。交渉係の理由と、相手の非公開の金額は返さない。購入者: 自分の交渉の金額・経過・review（商品の写真は全枚数）が見える。同じ商品のほかの購入希望者のことは、何も入らない。出品者: 売れる（completed）までは hidden=true で、agreed_price・expires_at は null、messages は []、review はなし（1つの出品が複数の購入希望者と同時に交渉するので、出品者に見せるのは人数だけ。売れたときに初めて金額が分かる）"
       responses:
         "200":
           description: OK
@@ -387,7 +387,11 @@ paths:
                   next_turn: { type: [string, "null"], enum: [buyer, seller, null] }
                   agreed_price: { type: [integer, "null"] }
                   expires_at: { type: [string, "null"], format: date-time }
+                  hidden: { type: boolean, description: "金額（agreed_price・messages の price）・発言・期限・review を伏せてあるか。出品者が、まだ売れていない交渉を見ているときに true" }
+                  redo_available: { type: boolean, description: 購入者が、まだ「交渉し直す」を使えるか }
                   item: { type: object, properties: { id: { type: integer }, name: { type: string }, image_url: { type: string } } }
+                  images: { type: array, description: 商品の写真（全枚数）, items: { type: object, properties: { kind: { $ref: "#/components/schemas/ImageKind" }, url: { type: string } } } }
+                  review: { type: object, description: "まとまったあと（agreed / completed）だけ。購入の確認の内容（my_approved, partner_approved, unconfirmed, partner, condition, attributes, images＝全枚数, shipping_method, shipping_payer）。hidden=true のときは入らない" }
                   messages:
                     type: array
                     items:
@@ -404,7 +408,7 @@ paths:
   /me/negotiations:
     get:
       tags: [X3 交渉]
-      summary: 自分が当事者の交渉（新しい順。messages は空）
+      summary: 自分が当事者の交渉（新しい順。messages は空）。出品者として当事者の交渉は、売れる（completed）まで hidden=true で、agreed_price・expires_at は null
       responses:
         "200": { description: OK }
 
@@ -436,13 +440,13 @@ paths:
         "200": { description: "{order_id}", content: { application/json: { schema: { type: object, properties: { order_id: { type: integer } } } } } }
         "400": { description: "invalid_expected_price（expected_price がない）" }
         "403": { description: "buyer_only（出品者が呼んだ）" }
-        "409": { description: "price_changed / address_required / payment_required / not_agreed（もう確認待ちではない）/ already_sold / item_unavailable。相手役（is_demo）の買い手は住所・支払い方法がなくても通る" }
+        "409": { description: "already_sold（同じ商品を、先にほかの人が購入した。買えるのは、いちばん早く購入した人。金額の高さは関係ない。同時に押しても成功するのは1人だけ）/ price_changed / address_required / payment_required / not_agreed（もう確認待ちではない: 見送り・期限切れ・交渉し直し中・自分がもう買った・同じ探しものでほかの商品を買った・出品者や自分が条件を変えた）/ item_unavailable。相手役（is_demo）の買い手は住所・支払い方法がなくても通る。成功すると、同じ商品のほかの進行中の交渉は終わり（金額がまとまっていた購入者には sold_out のお知らせ）、買った探しもののほかの候補も終わる" }
 
   /negotiations/{id}/decline:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     post:
       tags: [M3 購入]
-      summary: 購入者が見送る（不成立にして、出品と探しものを募集中に戻す）
+      summary: 購入者が見送る（その候補だけを不成立にする。空いた枠で、探しものは次の候補を、出品はほかの相手を探す）
       responses:
         "204": { description: OK }
         "403": { description: "buyer_only（出品者が呼んだ）" }
@@ -782,13 +786,20 @@ paths:
           description: |
             {notices: [{id, type, title, negotiation_id, order_id, conversation_id, item_id, intent_id, created_at}],
              your_turn: [{kind, side, title, image_url, price, negotiation_id, order_id, item_id, intent_id, conversation_id, deadline}],
-             negotiating: [{side, title, image_url, round, max_rounds, negotiation_id, item_id, intent_id}],
+             negotiating: [{side, title, image_url, round, max_rounds, agreed, negotiating_count, matched_count, negotiation_id, item_id, intent_id}],
+             trading: [{state, side, title, image_url, price, negotiation_id, order_id, item_id, intent_id, conversation_id}],
              searching: [{side, title, image_url, item_id, intent_id, has_request, paused}]}
-            notices.type は message / agreed / sold / purchased / shipped / delivered / negotiation_failed / expired / cancel_requested / cancelled。
+            notices.type は message / agreed / sold / purchased / shipped / delivered / negotiation_failed / expired / sold_out / cancel_requested / cancelled。
+            sold_out（12/5）は、金額がまとまっていた商品が、先にほかの人に売れたとき、その購入者に出る（negotiation_id と intent_id が入る）。
+            negotiating（12/5 変更）は、1つの出品・1つの探しものにつき1行（交渉が何件あっても）。
+            negotiating_count は金額を相談中の件数、matched_count は金額がまとまっている件数。
+            side=sell の行: 進行中の交渉が1件でもあれば出す。入るのは人数だけで、negotiation_id は null（出品者は、売れるまで金額を見られない）。agreed は matched_count > 0。
+            side=buy の行: 相談中の候補が1件でもあれば出す（negotiation_id は、いちばん新しい相談中の交渉）。金額がまとまった候補は、your_turn に kind=purchase で1件ずつ出る（最大3件）。
+            進行中の交渉がある出品・探しものは、searching には出ない。
             your_turn.kind は purchase（購入者）/ cancel_respond / ship（出品者）/ receive（購入者）/ set_price（金額が空欄の出品）の順。
             side は buy（探しもの側。intent_id だけ入る）/ sell（出品側。item_id だけ入る）。
             image_url は、出品側は自分の商品の写真、探しもの側は purchase / receive のときだけ相手の商品の写真。
-            まとまったあと購入者の手続きを待っている出品は、negotiating に出す。既読にするのは POST /notifications/read（メッセージは会話を読み込むと既読）
+            既読にするのは POST /notifications/read（メッセージは会話を読み込むと既読）
         "401": { $ref: "#/components/responses/Unauthorized" }
 
   /internal/tick:
@@ -955,9 +966,11 @@ components:
         id: { type: integer }
         name: { type: string }
         image_url: { type: string }
-        status: { type: string, enum: [active, negotiating, sold], description: 画面の文（「この商品の買い手を探しています」など）は FE の文言ファイルで status と accept_offers から作る }
+        status: { type: string, enum: [active, negotiating, sold], description: "画面の文（「この商品の買い手を探しています」など）は FE の文言ファイルで status と accept_offers から作る。negotiating は表示用（12/5）: 進行中の交渉が1件でもあれば negotiating（negotiating_count + matched_count > 0）。枠が空いていれば、同時にほかの相手も探している。negotiating でも変更できる" }
         accept_offers: { type: boolean }
         has_request: { type: boolean, description: 商品からのお願いがある（A2） }
+        negotiating_count: { type: integer, description: "金額を相談中の購入希望者の人数（12/5）" }
+        matched_count: { type: integer, description: "金額がまとまって、購入を待っている人数（12/5）。出品者に返すのは人数だけ。それぞれの金額は、売れるまで返さない" }
 
     OwnItem:
       allOf:
@@ -971,7 +984,7 @@ components:
             attributes: { type: array, items: { $ref: "#/components/schemas/Attribute" } }
             min_price: { type: [integer, "null"], description: 🔒 本人のみ。null は、必須にする前に空欄で登録された出品だけ（金額を決めるまで相手を探さない） }
             negotiation_style: { $ref: "#/components/schemas/NegotiationStyle" }
-            negotiation_id: { type: [integer, "null"] }
+            negotiation_id: { type: [integer, "null"], description: "進行中の交渉のうち、いちばん新しいもの（互換のために残す。出品者は、売れるまで GET /negotiations/{id} で金額・発言を見られない）" }
             conversation_id: { type: [integer, "null"], description: "この出品の、いま有効なやりとり（金額がまとまった相手とのメッセージ）。確認待ち・交渉し直し中か、成立した取引（取り消されたものは除く）の、いちばん新しい会話。なければ null（まとまる前・まとまらずに終わった・取り消された）" }
 
     ItemRequest:
@@ -1028,8 +1041,22 @@ components:
         conditions: { $ref: "#/components/schemas/IntentConditions" }
         max_price: { type: integer, description: 🔒 本人のみ }
         negotiation_style: { $ref: "#/components/schemas/NegotiationStyle" }
-        status: { type: string, enum: [active, negotiating, paused, fulfilled], description: 画面の文は FE の文言ファイルで作る }
-        negotiation_id: { type: [integer, "null"] }
+        status: { type: string, enum: [active, negotiating, paused, fulfilled], description: "画面の文は FE の文言ファイルで作る。negotiating は表示用（12/5）: 候補が1件でも並んでいれば negotiating。negotiating でも変更できる" }
+        negotiation_id: { type: [integer, "null"], description: "進行中の交渉のうち、いちばん新しいもの（互換のために残す。候補は candidates）" }
+        matched_count: { type: integer, description: "金額がまとまっている候補の件数（12/5）。一覧（GET /me/intents）でも返す" }
+        negotiating_count: { type: integer, description: "金額を相談中の候補の件数（12/5）。matched_count と合わせて最大3件" }
+        candidates:
+          type: array
+          description: "並んでいる候補（12/5）。金額がまとまったもの → 相談中、それぞれ新しい順。空でも []。一覧（GET /me/intents）でも返す"
+          items:
+            type: object
+            properties:
+              negotiation_id: { type: integer, description: "購入の確認は GET /negotiations/{negotiation_id}（写真は全枚数）、購入は POST /negotiations/{negotiation_id}/approve" }
+              status: { type: string, enum: [matched, negotiating], description: "matched: 金額がまとまった（購入できる）/ negotiating: 金額を相談中" }
+              item_name: { type: [string, "null"], description: 商品名。金額がまとまった候補だけ（相談中は null。商品は、金額がまとまるまで見せない） }
+              agreed_price: { type: [integer, "null"], description: まとまった金額（相談中は null） }
+              image_url: { type: [string, "null"], description: 商品の写真の1枚目（相談中は null） }
+              expires_at: { type: [string, "null"], format: date-time, description: 購入手続きの期限（相談中は null） }
         conversation_id: { type: [integer, "null"], description: "この探しものの、いま有効なやりとり（OwnItem の conversation_id と同じ決まり）。一覧（GET /me/intents）でも返す。なければ null" }
 
     NegotiationProgress:
@@ -1090,7 +1117,7 @@ components:
         role: { type: string, enum: [buyer, seller] }
         partner_name: { type: string }
         partner_avatar_url: { type: string, description: 相手のアイコンの URL（なければ空文字） }
-        price: { type: [integer, "null"], description: "まとまった金額（円）。取引が成立していればその金額、確認待ちなら合意した金額。交渉し直し中・まとまらずに終わった会話は null" }
+        price: { type: [integer, "null"], description: "まとまった金額（円）。取引が成立していればその金額、確認待ちなら合意した金額。交渉し直し中・まとまらずに終わった会話は null。出品者（role=seller）には、取引が成立する（stage=ordered）まで null（12/5: 出品者は、売れたときに初めて金額が分かる）" }
         item: { type: object, properties: { name: { type: string }, image_url: { type: string } } }
         last: { oneOf: [{ $ref: "#/components/schemas/Message" }, { type: "null" }] }
 
