@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 )
@@ -84,7 +83,7 @@ func (r *NegotiationRepository) Find(ctx context.Context, id uint64) (domain.Neg
 }
 
 // Record は1手を記録して状態を進める。交渉が running で手番が side、発言の数が seen のままのときだけ（二重実行を防ぐ）。
-func (r *NegotiationRepository) Record(ctx context.Context, id uint64, side domain.Side, seen int, mv domain.Move, promptVersion string, out domain.Outcome, expiresAt *time.Time) error {
+func (r *NegotiationRepository) Record(ctx context.Context, id uint64, side domain.Side, seen int, mv domain.Move, promptVersion string, out domain.Outcome) error {
 	return inTx(ctx, r.db, func(tx *sql.Tx) error {
 		var status string
 		var next sql.NullString
@@ -127,8 +126,8 @@ func (r *NegotiationRepository) Record(ctx context.Context, id uint64, side doma
 		if _, err := tx.ExecContext(ctx, `UPDATE negotiations SET status = ?, round = ?, next_turn = ?, agreed_price = ?,
 			agreement_reason = CASE WHEN ? = 'agreed' THEN ? ELSE agreement_reason END,
 			seller_approved_at = CASE WHEN ? = 'agreed' THEN UTC_TIMESTAMP(3) ELSE seller_approved_at END,
-			last_activity_at = UTC_TIMESTAMP(3), expires_at = ? WHERE id = ?`,
-			string(out.Status), out.Round, next2, agreed, string(out.Status), truncateStr(mv.Reason, 500), string(out.Status), expiresAt, id); err != nil {
+			last_activity_at = UTC_TIMESTAMP(3) WHERE id = ?`,
+			string(out.Status), out.Round, next2, agreed, string(out.Status), truncateStr(mv.Reason, 500), string(out.Status), id); err != nil {
 			return fmt.Errorf("update negotiation: %w", err)
 		}
 		switch out.Status {
@@ -145,11 +144,9 @@ func (r *NegotiationRepository) Record(ctx context.Context, id uint64, side doma
 				return err
 			}
 			// 金額がまとまった時点から、2人でメッセージをやりとりできる
+			// 購入手続きの期限はない（12/7 から）。だれかが買うか、購入者が見送るまで残る
 			if err := openConversation(ctx, tx, id); err != nil {
 				return err
-			}
-			if expiresAt != nil {
-				return enqueueJobAfter(ctx, tx, string(domain.JobExpireNegotiation), id, time.Until(*expiresAt).Microseconds())
 			}
 		case domain.NegFailed:
 			if err := notifyEnded(ctx, tx, id, domain.NotifyFailed); err != nil {

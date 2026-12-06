@@ -15,7 +15,7 @@ import (
 
 // システムの指示には、文書と、案内できる画面の key の一覧が入っている。
 func TestHelpSystem(t *testing.T) {
-	for _, want := range []string{"# 文書", "■ 売り方（出品）", "販売手数料は、売れた金額の5%", "購入から7日以内に発送", "発送の通知から9日", "受け取りから14日以内", "金額がまとまってから3日"} {
+	for _, want := range []string{"# 文書", "■ 売り方（出品）", "販売手数料は、売れた金額の5%", "購入から7日以内に発送", "発送の通知から9日", "受け取りから14日以内", "購入の期限はない"} {
 		if !strings.Contains(helpSystem, want) {
 			t.Errorf("system prompt is missing %q", want)
 		}

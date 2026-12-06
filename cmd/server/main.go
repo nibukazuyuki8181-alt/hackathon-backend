@@ -143,11 +143,10 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 	runner.Handle(domain.JobMatchIntent, matcher.MatchIntent)
 	terms := domain.TradeTerms{ShipWithin: cfg.ShipDeadline, AutoCompleteAfter: cfg.AutoCompleteAfter}.OrDefault()
 	negotiator := usecase.NewNegotiationUsecase(mysql.NewNegotiationRepository(db), mysql.NewItemRepository(db), mysql.NewIntentRepository(db),
-		mysql.NewCategoryRepository(db), ai, cfg.ApprovalExpiry, time.Now).
+		mysql.NewCategoryRepository(db), ai, time.Now).
 		WithReview(mysql.NewReviewRepository(db), mysql.NewUserRepository(db), cfg.DemoAutoApprove).
 		WithTerms(terms)
 	runner.Handle(domain.JobNegotiateTurn, negotiator.Turn)
-	runner.Handle(domain.JobExpireNegotiation, negotiator.Expire)
 	var mailer domain.Mailer = mail.Log{}
 	if cfg.SMTPHost != "" {
 		mailer = &mail.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser, Password: cfg.SMTPPassword, From: cfg.MailFrom}
@@ -196,7 +195,7 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Voice:         usecase.NewVoiceUsecase(ai).WithDailyLimit(usage, cfg.AIDailyLimit, time.Now),
 		Help:          usecase.NewHelpUsecase(ai).WithDailyLimit(usage, cfg.AIDailyLimit, time.Now),
 		Public: handler.PublicConfig{FeePercent: domain.FeePercent, ShipDeadlineDays: domain.Days(terms.ShipWithin), AutoCompleteDays: domain.Days(terms.AutoCompleteAfter),
-			ConfirmDeadlineDays: domain.Days(cfg.ApprovalExpiry), MinPrice: domain.MinPrice, MaxPrice: domain.MaxPrice},
+			MinPrice: domain.MinPrice, MaxPrice: domain.MaxPrice},
 		RequireEmailVerified: cfg.RequireEmailVerified,
 		Conversations:        usecase.NewConversationUsecase(mysql.NewConversationRepository(db), mysql.NewUserRepository(db)).WithProfile(negotiator.Profile),
 		Replies:              usecase.NewReplyUsecase(mysql.NewConversationRepository(db), ai).WithDailyLimit(usage, cfg.AIDailyLimit, time.Now),
@@ -205,9 +204,6 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 			Runner: runner, Budget: cfg.TickTimeBudget, UserBudget: cfg.UserRunBudget,
 			Audience: cfg.TickAudience, ServiceAccount: cfg.TickServiceAcct, AllowUnverified: cfg.AllowUnverifiedInternal(),
 			Sweep: func(ctx context.Context) error {
-				if _, err := negotiator.ExpireOverdue(ctx); err != nil {
-					return err
-				}
 				// ベクトルがまだない出品・探しもの（本番に出す前からあるもの・作るのに失敗したもの）を、少しずつ作る
 				if n, err := matcher.EmbedMissing(ctx, embedPerTick); err != nil {
 					slog.WarnContext(ctx, "embed missing failed", "error", err)

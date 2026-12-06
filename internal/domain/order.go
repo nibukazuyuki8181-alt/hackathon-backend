@@ -61,7 +61,7 @@ const (
 
 // 購入（購入者の承認）ができない理由。usecase が画面に出すエラーに直す。
 var (
-	ErrNotAgreed       = errorString("negotiation is not agreed")   // もう確認待ちではない（見送り・期限切れ・購入済み・交渉し直し中）
+	ErrNotAgreed       = errorString("negotiation is not agreed")   // もう確認待ちではない（見送り・購入済み・交渉し直し中）
 	ErrPriceChanged    = errorString("agreed price changed")        // 画面で見ていた金額と、いまの合意金額が違う
 	ErrAddressRequired = errorString("buyer address is required")   // 購入者の住所が未登録
 	ErrPaymentRequired = errorString("buyer payment is required")   // 購入者の支払い方法が未登録
@@ -108,15 +108,8 @@ func (c PurchaseCheck) Err() error {
 	return nil
 }
 
-// ExpiryWait は、期限切れの job が早く動いたとき、期限まであとどれだけ待つか（もう期限か、期限がなければ 0）。
-func ExpiryWait(expiresAt *time.Time, now time.Time) time.Duration {
-	if expiresAt == nil || !expiresAt.After(now) {
-		return 0
-	}
-	return expiresAt.Sub(now)
-}
-
-// ReviewRepository は、まとまった交渉の確認（購入・見送り・期限切れ）と取引の読み書き。
+// ReviewRepository は、まとまった交渉の確認（購入・見送り）と取引の読み書き。
+// 購入手続きの期限はない（12/7 から）。まとまった候補は、だれかが買うか、購入者が見送るか、出品・探しものが閉じられるまで残る。
 type ReviewRepository interface {
 	// Approve は購入者の承認＝購入。出品 → 探しもの → 交渉 の順に行をロックした中で expectedPrice といまの合意金額を比べ、
 	// 取引（支払い済み）と会話を作り、出品を売却済み・探しものを見つかった・交渉を completed にする。
@@ -129,11 +122,6 @@ type ReviewRepository interface {
 	Approve(ctx context.Context, negotiationID uint64, expectedPrice uint32, requireProfile bool, shipDeadline time.Time) (orderID uint64, err error)
 	// Decline は見送り。agreed のときだけ declined にして、空いた枠で、出品と探しものがそれぞれ次の相手を探す。
 	Decline(ctx context.Context, negotiationID uint64) error
-	// Expire は、期限を過ぎた agreed の交渉を expired にして、空いた枠で、出品と探しものがそれぞれ次の相手を探す。
-	// 期限前なら何もせず、ok=false といまの期限（expiresAt）を返す。もう agreed でなければ ok=false・expiresAt=nil。
-	Expire(ctx context.Context, negotiationID uint64, now time.Time) (ok bool, expiresAt *time.Time, err error)
-	// OverdueAgreed は、期限を過ぎたのに agreed のままの交渉（最大 limit 件）。
-	OverdueAgreed(ctx context.Context, now time.Time, limit int) ([]uint64, error)
 	// Approvals は、購入者・出品者の承認の有無と、一致の判定で確かめられなかった項目。
 	Approvals(ctx context.Context, negotiationID uint64) (buyer, seller bool, unconfirmed []string, err error)
 	ListOrders(ctx context.Context, userID uint64) ([]Order, error)

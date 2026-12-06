@@ -83,8 +83,8 @@ func TestDisplayStatus(t *testing.T) {
 	if got := IntentDisplayStatus(Intent{Status: IntentPaused}); got != IntentPaused {
 		t.Errorf("paused: %s", got)
 	}
-	if l := (MatchLimits{}).OrDefault(); l.PerIntent != 3 || l.PerItem != 5 {
-		t.Errorf("default limits = %+v, want 3 per intent and 5 per item", l)
+	if l := (MatchLimits{}).OrDefault(); l.PerIntent != 9 || l.PerItem != 9 {
+		t.Errorf("default limits = %+v, want 9 per intent and 9 per item", l)
 	}
 }
 

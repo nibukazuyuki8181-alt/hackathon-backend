@@ -186,7 +186,7 @@ UNIQUE (item_id, purchase_intent_id)
 | buyer_approved_at / seller_approved_at | DATETIME(3) | ○ | |
 | buyer_redo_used / seller_redo_used | BOOLEAN | × | |
 | last_activity_at | DATETIME(3) | × | |
-| expires_at | DATETIME(3) | ○ | agreed のとき last_activity_at + 3日 |
+| expires_at | DATETIME(3) | ○ | 使わない（12/7 に購入手続きの期限をなくした。いつも NULL） |
 | created_at | DATETIME(3) | × | |
 
 INDEX (item_id, status)、INDEX (buyer_id, status)、INDEX (seller_id, status)、INDEX (status, expires_at)
@@ -224,7 +224,7 @@ INDEX (item_id, status)、INDEX (buyer_id, status)、INDEX (seller_id, status)�
 
 | テーブル | 列 | 備考 |
 | --- | --- | --- |
-| conversations | id, negotiation_id（UNIQUE, FK negotiations）, order_id（NULL可, FK orders）, buyer_id, seller_id, created_at | 金額がまとまった2人の会話（交渉ごとに1つ。000008 で変更）。金額がまとまった時点で作り、取引が成立したら order_id を入れる。まとまらずに終わった交渉（見送り・期限切れ・取消・不成立）の会話は読むだけ |
+| conversations | id, negotiation_id（UNIQUE, FK negotiations）, order_id（NULL可, FK orders）, buyer_id, seller_id, created_at | 金額がまとまった2人の会話（交渉ごとに1つ。000008 で変更）。金額がまとまった時点で作り、取引が成立したら order_id を入れる。まとまらずに終わった交渉（見送り・取消・不成立。期限切れは 12/7 より前の記録だけ）の会話は読むだけ |
 | messages | id, conversation_id（FK）, sender_id（FK users）, body VARCHAR(1000), created_at | INDEX (conversation_id, created_at) |
 
 ### ratings（取引のあとの評価。000010。12/4 にいったんやめ、12/5 に戻した）

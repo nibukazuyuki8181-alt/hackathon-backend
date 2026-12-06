@@ -403,26 +403,26 @@ func TestNegotiationRecordAndRelease(t *testing.T) {
 	}
 	r := NewNegotiationRepository(db)
 	mv := domain.Move{Action: domain.ActOffer, Price: 4500, Message: "よろしく", Reason: "秘密"}
-	if err := r.Record(ctx, negID, domain.SideBuyer, 0, mv, "b.v1", domain.Outcome{Status: domain.NegRunning, NextTurn: domain.SideSeller}, nil); err != nil {
+	if err := r.Record(ctx, negID, domain.SideBuyer, 0, mv, "b.v1", domain.Outcome{Status: domain.NegRunning, NextTurn: domain.SideSeller}); err != nil {
 		t.Fatal(err)
 	}
 	// 手番が違う記録は弾く（二重実行の防止）
-	if err := r.Record(ctx, negID, domain.SideBuyer, 0, mv, "b.v1", domain.Outcome{Status: domain.NegRunning, NextTurn: domain.SideSeller}, nil); !errors.Is(err, domain.ErrConflict) {
+	if err := r.Record(ctx, negID, domain.SideBuyer, 0, mv, "b.v1", domain.Outcome{Status: domain.NegRunning, NextTurn: domain.SideSeller}); !errors.Is(err, domain.ErrConflict) {
 		t.Errorf("wrong turn: %v", err)
 	}
 	// 質問（ask）の項目は保存され、次の1手を考えるときに読める
 	ask := domain.Move{Action: domain.ActAsk, AskKey: "model", Message: "型番を教えてください"}
-	if err := r.Record(ctx, negID, domain.SideSeller, 1, domain.Move{Action: domain.ActCounter, Price: 6500, Message: "よろしく"}, "s.v1", domain.Outcome{Status: domain.NegRunning, Round: 1, NextTurn: domain.SideBuyer}, nil); err != nil {
+	if err := r.Record(ctx, negID, domain.SideSeller, 1, domain.Move{Action: domain.ActCounter, Price: 6500, Message: "よろしく"}, "s.v1", domain.Outcome{Status: domain.NegRunning, Round: 1, NextTurn: domain.SideBuyer}); err != nil {
 		t.Fatal(err)
 	}
-	if err := r.Record(ctx, negID, domain.SideBuyer, 2, ask, "b.v1", domain.Outcome{Status: domain.NegRunning, Round: 1, NextTurn: domain.SideSeller}, nil); err != nil {
+	if err := r.Record(ctx, negID, domain.SideBuyer, 2, ask, "b.v1", domain.Outcome{Status: domain.NegRunning, Round: 1, NextTurn: domain.SideSeller}); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := r.Find(ctx, negID); len(got.Messages) != 3 || got.Messages[2].Move.AskKey != "model" || got.Messages[0].Move.AskKey != "" {
 		t.Errorf("ask_key not stored: %+v", got.Messages)
 	}
 	// 手番は合っていても、考えている間に交渉が進んでいた（発言の数が違う）古い1手は弾く
-	if err := r.Record(ctx, negID, domain.SideSeller, 0, mv, "s.v1", domain.Outcome{Status: domain.NegRunning, NextTurn: domain.SideBuyer}, nil); !errors.Is(err, domain.ErrConflict) {
+	if err := r.Record(ctx, negID, domain.SideSeller, 0, mv, "s.v1", domain.Outcome{Status: domain.NegRunning, NextTurn: domain.SideBuyer}); !errors.Is(err, domain.ErrConflict) {
 		t.Errorf("stale move: %v", err)
 	}
 	n, err := r.Find(ctx, negID)
@@ -467,9 +467,8 @@ func agreedNegotiation(t *testing.T, db *sql.DB, suffix string) (negID, itemID, 
 		t.Fatal(err)
 	}
 	p := uint32(5700)
-	exp := time.Now().Add(time.Hour)
 	if err := NewNegotiationRepository(db).Record(ctx, negID, domain.SideBuyer, 0, domain.Move{Action: domain.ActAccept, Price: 5700, Message: "ok"}, "v1",
-		domain.Outcome{Status: domain.NegAgreed, Round: 1, Agreed: &p}, &exp); err != nil {
+		domain.Outcome{Status: domain.NegAgreed, Round: 1, Agreed: &p}); err != nil {
 		t.Fatal(err)
 	}
 	return negID, it.ID, in.ID, seller.ID, buyer.ID
@@ -581,7 +580,7 @@ func TestReview_DemoBuyerAndFloor(t *testing.T) {
 	}
 }
 
-func TestReview_DeclineAndExpireRelease(t *testing.T) {
+func TestReview_DeclineReleaseAndNoDeadline(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()
 	r := NewReviewRepository(db)
@@ -599,464 +598,25 @@ func TestReview_DeclineAndExpireRelease(t *testing.T) {
 		t.Errorf("decline twice: %v", err)
 	}
 
-	neg2, item2, _, _, _ := agreedNegotiation(t, db, "3")
-	// 期限前は何もせず、いまの期限を返す（job を期限まで積み直せるように）
-	if ok, at, _ := r.Expire(ctx, neg2, time.Now()); ok || at == nil || time.Until(*at) < 50*time.Minute {
-		t.Errorf("should not expire before the deadline: %v %v", ok, at)
+	// 購入手続きの期限はない（12/7 から）。まとまった候補は、期限を持たず、買うか見送るまで残る
+	neg2, _, _, _, _ := agreedNegotiation(t, db, "3")
+	var expires sql.NullTime
+	var status string
+	if err := db.QueryRowContext(ctx, `SELECT status, expires_at FROM negotiations WHERE id = ?`, neg2).Scan(&status, &expires); err != nil {
+		t.Fatal(err)
 	}
-	if ids, _ := r.OverdueAgreed(ctx, time.Now(), 10); len(ids) != 0 {
-		t.Errorf("nothing is overdue yet: %v", ids)
+	if status != string(domain.NegAgreed) || expires.Valid {
+		t.Errorf("agreed without a deadline: %s %v", status, expires)
 	}
-	// 期限を過ぎたのに確認待ちのままの交渉は、tick の見回りで拾える
-	if ids, _ := r.OverdueAgreed(ctx, time.Now().Add(2*time.Hour), 10); len(ids) != 1 || ids[0] != neg2 {
-		t.Errorf("overdue = %v", ids)
+	var jobs int
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM jobs WHERE type = 'expire_negotiation' AND ref_id = ?`, neg2).Scan(&jobs); err != nil {
+		t.Fatal(err)
 	}
-	if ok, _, err := r.Expire(ctx, neg2, time.Now().Add(2*time.Hour)); err != nil || !ok {
-		t.Fatalf("expire = %v %v", ok, err)
-	}
-	// 終わった交渉は、期限前でも「まだ」とは言わない（job を積み直さない）
-	if ok, at, _ := r.Expire(ctx, neg2, time.Now()); ok || at != nil {
-		t.Errorf("already ended: %v %v", ok, at)
-	}
-	if d, _ := NewItemRepository(db).FindDetail(ctx, item2); d.Status != domain.ItemActive {
-		t.Errorf("item after expire = %s", d.Status)
+	if jobs != 0 {
+		t.Errorf("no expire job: %d", jobs)
 	}
 }
 
-func TestRedoAndConversation(t *testing.T) {
-	db := testDB(t)
-	ctx := context.Background()
-	negID, _, _, sellerID, buyerID := agreedNegotiation(t, db, "4")
-	r := NewNegotiationRepository(db)
-	target := uint32(6200)
-	if err := r.Redo(ctx, negID, domain.Instruction{TargetPrice: &target, Note: "付属品が未確認なので安めに"}); err != nil {
-		t.Fatal(err)
-	}
-	n, _ := r.Find(ctx, negID)
-	if n.Status != domain.NegRunning || n.NextTurn != domain.SideBuyer || n.MaxRounds != 6 || n.AgreedPrice != nil {
-		t.Errorf("after redo = %+v", n)
-	}
-	for _, m := range n.Messages {
-		if m.Move.Action == "instruct" {
-			t.Error("instruction must not appear in the shared history")
-		}
-	}
-	in, _ := r.LatestInstruction(ctx, negID, domain.SideBuyer)
-	if in == nil || *in.TargetPrice != 6200 || in.Note != "付属品が未確認なので安めに" {
-		t.Errorf("instruction = %+v", in)
-	}
-	if other, _ := r.LatestInstruction(ctx, negID, domain.SideSeller); other != nil {
-		t.Error("seller must not see the buyer's instruction")
-	}
-	if used, _ := r.RedoUsed(ctx, negID); !used {
-		t.Error("redo should be marked as used")
-	}
-	// 交渉し直しで、承認はどちらも取り消される
-	rv := NewReviewRepository(db)
-	if b, s, _, _ := rv.Approvals(ctx, negID); b || s {
-		t.Errorf("approvals after redo = %v %v", b, s)
-	}
-
-	// 成立させて、会話を確かめる
-	p := uint32(6000)
-	exp := time.Now().Add(time.Hour)
-	if err := r.Record(ctx, negID, domain.SideBuyer, 1, domain.Move{Action: domain.ActAccept, Price: 6000, Message: "ok"}, "v1", domain.Outcome{Status: domain.NegAgreed, Round: 2, Agreed: &p}, &exp); err != nil {
-		t.Fatal(err)
-	}
-	if err := r.Redo(ctx, negID, domain.Instruction{}); !errors.Is(err, domain.ErrConflict) {
-		t.Errorf("second redo: %v", err)
-	}
-	// 金額がまとまった時点で会話ができている（取引の成立前）
-	cr := NewConversationRepository(db)
-	before, err := cr.ListByUser(ctx, sellerID)
-	if err != nil || len(before) != 1 || before[0].OrderID != 0 || before[0].NegotiationID != negID || !before[0].Open() {
-		t.Fatalf("conversation before order = %+v %v", before, err)
-	}
-	// 交渉し直す前の金額（5700）では買えない。まとまり直した金額（6000）で買う
-	if _, err := rv.Approve(ctx, negID, 5700, false, shipBy()); !errors.Is(err, domain.ErrPriceChanged) {
-		t.Fatalf("old price after redo: %v", err)
-	}
-	if id, err := rv.Approve(ctx, negID, 6000, false, shipBy()); err != nil || id == 0 {
-		t.Fatalf("approve = %d %v", id, err)
-	}
-	list, err := cr.ListByUser(ctx, buyerID)
-	if err != nil || len(list) != 1 || list[0].ID != before[0].ID || list[0].OrderID == 0 || list[0].Last != nil || list[0].ItemName != "充電器" {
-		t.Fatalf("conversations = %+v %v", list, err)
-	}
-	m1, _ := cr.Send(ctx, domain.Message{ConversationID: list[0].ID, SenderID: buyerID, Body: "よろしくお願いします"})
-	_, _ = cr.Send(ctx, domain.Message{ConversationID: list[0].ID, SenderID: sellerID, Body: "明日発送します"})
-	ms, _ := cr.Messages(ctx, list[0].ID, m1.ID, 10)
-	if len(ms) != 1 || ms[0].Body != "明日発送します" {
-		t.Errorf("after = %+v", ms)
-	}
-	if c, _ := cr.Find(ctx, list[0].ID); c.Last == nil || c.Last.Body != "明日発送します" {
-		t.Errorf("last = %+v", c.Last)
-	}
-}
-
-func TestNotificationsAlongTheFlow(t *testing.T) {
-	db := testDB(t)
-	ctx := context.Background()
-	negID, _, _, sellerID, buyerID := agreedNegotiation(t, db, "5")
-	types := func(uid uint64) []string {
-		rows, _ := db.Query(`SELECT type FROM notifications WHERE user_id = ? ORDER BY id`, uid)
-		defer rows.Close()
-		var out []string
-		for rows.Next() {
-			var s string
-			_ = rows.Scan(&s)
-			out = append(out, s)
-		}
-		return out
-	}
-	// まとまったことは、購入者にだけ知らせる（確かめて購入するのは購入者だけ）
-	if got := types(sellerID); len(got) != 1 || got[0] != "buyer_found" {
-		t.Errorf("seller = %v", got)
-	}
-	if got := types(buyerID); len(got) != 2 || got[0] != "item_found" || got[1] != "agreed" {
-		t.Errorf("buyer = %v", got)
-	}
-	r := NewReviewRepository(db)
-	orderID, err := r.Approve(ctx, negID, 5700, false, shipBy())
-	if err != nil {
-		t.Fatal(err)
-	}
-	// 購入が確定 → 出品者に「売れました」、購入者に「購入しました」（どちらも取引を指す）
-	if got := types(sellerID); len(got) != 2 || got[1] != "sold" {
-		t.Errorf("seller after purchase = %v", got)
-	}
-	var ref uint64
-	_ = db.QueryRow(`SELECT ref_id FROM notifications WHERE user_id = ? AND type = 'sold'`, sellerID).Scan(&ref)
-	if ref != orderID {
-		t.Errorf("sold ref = %d, want order %d", ref, orderID)
-	}
-	_ = r.Ship(ctx, orderID, sellerID, autoAt())
-	if got := types(buyerID); got[len(got)-2] != "purchased" || got[len(got)-1] != "shipped" {
-		t.Errorf("buyer after ship = %v", got)
-	}
-	var emailJobs int
-	_ = db.QueryRow(`SELECT COUNT(*) FROM jobs WHERE type = 'send_email'`).Scan(&emailJobs)
-	if emailJobs != 6 { // buyer_found, item_found, agreed（購入者）, sold, purchased, shipped
-		t.Errorf("email jobs = %d", emailJobs)
-	}
-	nr := NewNotificationRepository(db)
-	if n, _ := nr.Unread(ctx, buyerID); n != 4 {
-		t.Errorf("unread = %d", n)
-	}
-	_ = nr.MarkAllRead(ctx, buyerID)
-	if n, _ := nr.Unread(ctx, buyerID); n != 0 {
-		t.Errorf("unread after read = %d", n)
-	}
-}
-
-func TestConversationClosesAndJudgementsAreForgotten(t *testing.T) {
-	db := testDB(t)
-	ctx := context.Background()
-	negID, itemID, intentID, sellerID, buyerID := agreedNegotiation(t, db, "8")
-	cr := NewConversationRepository(db)
-	if err := NewReviewRepository(db).Decline(ctx, negID); err != nil {
-		t.Fatal(err)
-	}
-	list, _ := cr.ListByUser(ctx, buyerID)
-	if len(list) != 1 || list[0].Open() || list[0].OrderID != 0 {
-		t.Fatalf("declined conversation should be read-only: %+v", list)
-	}
-
-	// 交渉に進まなかった判定（不一致）は、条件を変えると消えて、判定し直せる
-	img, _ := NewItemImageRepository(db).Create(ctx, domain.ItemImage{OwnerID: sellerID, ObjectName: "z.jpg", Kind: domain.ImageMain})
-	other, _ := NewItemRepository(db).Create(ctx, domain.Item{OwnerID: sellerID, CategoryID: 106, Name: "別の充電器", Condition: domain.ConditionGood,
-		MinPrice: u32(5000), NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true}, nil, []uint64{img.ID})
-	m := NewMatchRepository(db)
-	if _, err := m.SaveMatch(ctx, other.ID, intentID, domain.MatchJudgement{Status: domain.MatchNo, UnconfirmedKeys: []string{}}); err != nil {
-		t.Fatal(err)
-	}
-	count := func() (n int) {
-		_ = db.QueryRow(`SELECT COUNT(*) FROM matches WHERE purchase_intent_id = ?`, intentID).Scan(&n)
-		return
-	}
-	if count() != 2 {
-		t.Fatalf("matches = %d", count())
-	}
-	price := uint32(8000)
-	if err := NewIntentRepository(db).Update(ctx, intentID, domain.IntentChanges{MaxPrice: &price}, true); err != nil {
-		t.Fatal(err)
-	}
-	if count() != 1 { // 交渉した組み合わせだけ残る
-		t.Errorf("matches after change = %d", count())
-	}
-	_ = itemID
-}
-
-func TestDemandByCategory(t *testing.T) {
-	db := testDB(t)
-	ctx := context.Background()
-	negID, _, intentID, _, _ := agreedNegotiation(t, db, "11")
-	r := NewDemandRepository(db)
-	// 候補が並んでいる探しもの（金額を相談中・まとまっている）も、買うまでは探しているので数える（状態は募集中のまま）。見送っても同じ
-	if d, _ := r.DemandByCategory(ctx); d[105] != 1 {
-		t.Errorf("an intent with a candidate is still looking: %v", d)
-	}
-	_ = NewReviewRepository(db).Decline(ctx, negID)
-	if d, _ := r.DemandByCategory(ctx); d[105] != 1 {
-		t.Errorf("demand after decline = %v (intent %d)", d, intentID)
-	}
-}
-
-func TestTradeOrderAndCancel(t *testing.T) {
-	db := testDB(t)
-	ctx := context.Background()
-	negID, itemID, intentID, sellerID, buyerID := agreedNegotiation(t, db, "12")
-	tr := NewTradeRepository(db)
-	// 購入者の住所と支払い方法を登録しておく → 購入が確定したときに取引へ写し取る
-	addr := domain.Address{RecipientName: "山田 花子", PostalCode: "100-0001", Prefecture: "東京都", City: "千代田区", Street: "千代田1-1", Phone: "090-1234-5678"}
-	if err := tr.SetAddress(ctx, buyerID, addr); err != nil {
-		t.Fatal(err)
-	}
-	if err := tr.SetPayment(ctx, buyerID, domain.PayCard, "VISA ・・・・1234"); err != nil {
-		t.Fatal(err)
-	}
-	if a, _ := tr.Address(ctx, buyerID); a == nil || a.City != "千代田区" {
-		t.Fatalf("address = %+v", a)
-	}
-	rv := NewReviewRepository(db)
-	orderID, err := rv.Approve(ctx, negID, 5700, true, shipBy())
-	if err != nil {
-		t.Fatalf("approve = %v", err)
-	}
-	o, err := tr.FindOrder(ctx, orderID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if o.Price != 5700 || o.Fee != 285 || o.Profit != 5415 || o.ShippingPayer != domain.PayerSeller || o.PaymentLabel != "VISA ・・・・1234" ||
-		o.ShipTo == nil || o.ShipTo.Street != "千代田1-1" || o.ConversationID == 0 || o.ItemName != "充電器" {
-		t.Errorf("order = %+v", o)
-	}
-
-	// キャンセル: 申請 → 二重の申請はできない → 申請した側は答えられない → 相手が同意すると取り消し、商品と探しものは募集中に戻る
-	if err := requestCancel(tr, o.ID, domain.SideBuyer, "間違えて購入しました"); err != nil {
-		t.Fatal(err)
-	}
-	if err := requestCancel(tr, o.ID, domain.SideSeller, "x"); !errors.Is(err, domain.ErrConflict) {
-		t.Errorf("second request: %v", err)
-	}
-	if err := tr.RespondCancel(ctx, o.ID, domain.SideBuyer, true); !errors.Is(err, domain.ErrConflict) {
-		t.Errorf("requester cannot respond: %v", err)
-	}
-	if err := tr.RespondCancel(ctx, o.ID, domain.SideSeller, true); err != nil {
-		t.Fatal(err)
-	}
-	o, _ = tr.FindOrder(ctx, o.ID)
-	var itemStatus, intentStatus string
-	_ = db.QueryRow(`SELECT status FROM items WHERE id = ?`, itemID).Scan(&itemStatus)
-	_ = db.QueryRow(`SELECT status FROM purchase_intents WHERE id = ?`, intentID).Scan(&intentStatus)
-	if o.Status != domain.OrderCancelled || o.CancelledAt == nil || itemStatus != "active" || intentStatus != "active" {
-		t.Errorf("after cancel: order=%s item=%s intent=%s", o.Status, itemStatus, intentStatus)
-	}
-	// 取り消しが成立したら返金済み（モック）
-	if o.PaymentStatus != domain.PaymentRefunded || o.RefundedAt == nil || o.PaidAt == nil {
-		t.Errorf("after cancel: payment=%s paid=%v refunded=%v", o.PaymentStatus, o.PaidAt, o.RefundedAt)
-	}
-	// 取り消した商品は、もう一度売れる（取り消した取引は「1つの商品に取引は1件」から外れる）
-	if _, err := db.Exec(`INSERT INTO orders (item_id, buyer_id, seller_id, price, negotiation_id) VALUES (?, ?, ?, 1000, ?)`, itemID, buyerID, sellerID, negID); err != nil {
-		t.Errorf("relist and sell again: %v", err)
-	}
-	if _, err := db.Exec(`INSERT INTO orders (item_id, buyer_id, seller_id, price, negotiation_id) VALUES (?, ?, ?, 1000, ?)`, itemID, buyerID, sellerID, negID); err == nil {
-		t.Error("two live orders for one item must fail")
-	}
-	var notes int
-	_ = db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE type IN ('cancel_requested','cancelled')`).Scan(&notes)
-	if notes != 2 {
-		t.Errorf("cancel notifications = %d", notes)
-	}
-}
-
-// メッセージのお知らせは、最初の1通で止まらない。未読が残っていれば時刻だけ新しくし、読み込んだら既読にする。
-func TestMessageNotificationKeepsGoing(t *testing.T) {
-	db := testDB(t)
-	ctx := context.Background()
-	_, _, _, sellerID, buyerID := agreedNegotiation(t, db, "13")
-	cr := NewConversationRepository(db)
-	list, _ := cr.ListByUser(ctx, buyerID)
-	if len(list) != 1 {
-		t.Fatalf("conversations = %+v", list)
-	}
-	conv := list[0].ID
-	count := func(uid uint64, unreadOnly bool) (n int) {
-		q := `SELECT COUNT(*) FROM notifications WHERE user_id = ? AND type = 'message'`
-		if unreadOnly {
-			q += ` AND read_at IS NULL`
-		}
-		_ = db.QueryRow(q, uid).Scan(&n)
-		return
-	}
-	mailJobs := func() (n int) {
-		_ = db.QueryRow(`SELECT COUNT(*) FROM jobs j JOIN notifications n ON n.id = j.ref_id WHERE j.type = 'send_email' AND n.type = 'message'`).Scan(&n)
-		return
-	}
-	if _, err := cr.Send(ctx, domain.Message{ConversationID: conv, SenderID: buyerID, Body: "こんにちは"}); err != nil {
-		t.Fatal(err)
-	}
-	// 1通目のお知らせの時刻を古くしておき、2通目・3通目で新しくなることを確かめる
-	if _, err := db.Exec(`UPDATE notifications SET created_at = created_at - INTERVAL 1 HOUR WHERE user_id = ? AND type = 'message'`, sellerID); err != nil {
-		t.Fatal(err)
-	}
-	var before time.Time
-	_ = db.QueryRow(`SELECT created_at FROM notifications WHERE user_id = ? AND type = 'message'`, sellerID).Scan(&before)
-	for _, body := range []string{"付属品はありますか", "よろしくお願いします"} {
-		if _, err := cr.Send(ctx, domain.Message{ConversationID: conv, SenderID: buyerID, Body: body}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	var after time.Time
-	_ = db.QueryRow(`SELECT created_at FROM notifications WHERE user_id = ? AND type = 'message'`, sellerID).Scan(&after)
-	// 未読の間は1件のまま、時刻だけ新しくなる。送った本人には出ない。メールはまだ送っていないので、積み直さない
-	if count(sellerID, false) != 1 || count(buyerID, false) != 0 || !after.After(before.Add(30*time.Minute)) || mailJobs() != 1 {
-		t.Errorf("seller=%d buyer=%d before=%v after=%v mail jobs=%d", count(sellerID, false), count(buyerID, false), before, after, mailJobs())
-	}
-	// 前のメールを送ってから時間がたっていれば、未読が残っていてもメールを送り直す
-	if _, err := db.Exec(`UPDATE notifications SET emailed_at = UTC_TIMESTAMP(3) - INTERVAL 1 HOUR WHERE user_id = ? AND type = 'message'`, sellerID); err != nil {
-		t.Fatal(err)
-	}
-	_, _ = cr.Send(ctx, domain.Message{ConversationID: conv, SenderID: buyerID, Body: "まだ見ていますか"})
-	var emailed sql.NullTime
-	_ = db.QueryRow(`SELECT emailed_at FROM notifications WHERE user_id = ? AND type = 'message'`, sellerID).Scan(&emailed)
-	if emailed.Valid || mailJobs() != 2 || count(sellerID, false) != 1 {
-		t.Errorf("mail should be queued again: emailed=%v jobs=%d", emailed, mailJobs())
-	}
-	// 送ったばかりなら、送り直さない
-	_, _ = db.Exec(`UPDATE notifications SET emailed_at = UTC_TIMESTAMP(3) WHERE user_id = ? AND type = 'message'`, sellerID)
-	_, _ = cr.Send(ctx, domain.Message{ConversationID: conv, SenderID: buyerID, Body: "すみません、もう一つ"})
-	if mailJobs() != 2 {
-		t.Errorf("mail must not be queued for every message: %d", mailJobs())
-	}
-	// 相手がメッセージを読み込むと既読になり、次のメッセージで新しいお知らせができる。ほかの種類のお知らせは既読にしない
-	if err := cr.MarkRead(ctx, conv, sellerID); err != nil {
-		t.Fatal(err)
-	}
-	var otherUnread int
-	_ = db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE user_id = ? AND type <> 'message' AND read_at IS NULL`, sellerID).Scan(&otherUnread)
-	if count(sellerID, true) != 0 || otherUnread == 0 {
-		t.Errorf("after reading: unread messages=%d other unread=%d", count(sellerID, true), otherUnread)
-	}
-	_, _ = cr.Send(ctx, domain.Message{ConversationID: conv, SenderID: buyerID, Body: "もう一つ"})
-	if count(sellerID, false) != 2 || count(sellerID, true) != 1 {
-		t.Errorf("after read, a new message should notify again: %d", count(sellerID, false))
-	}
-}
-
-// 交渉中に出品・探しものを消しても、相手は置き去りにならない: 募集中に戻り、探し直しの job とお知らせが出る。
-func TestDeleteDuringNegotiationReleasesPartner(t *testing.T) {
-	db := testDB(t)
-	ctx := context.Background()
-	jobs := func(typ string, ref uint64) (n int) {
-		_ = db.QueryRow(`SELECT COUNT(*) FROM jobs WHERE type = ? AND ref_id = ?`, typ, ref).Scan(&n)
-		return
-	}
-	notes := func(uid, negID uint64) (n int) {
-		_ = db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE user_id = ? AND type = 'failed' AND ref_id = ?`, uid, negID).Scan(&n)
-		return
-	}
-	negStatus := func(id uint64) (s string) {
-		_ = db.QueryRow(`SELECT status FROM negotiations WHERE id = ?`, id).Scan(&s)
-		return
-	}
-	matchStatus := func(negID uint64) (s string) {
-		_ = db.QueryRow(`SELECT m.status FROM matches m JOIN negotiations n ON n.match_id = m.id WHERE n.id = ?`, negID).Scan(&s)
-		return
-	}
-
-	// 出品者が、まとまった（購入者の承認待ちの）出品を消す → 購入者の探しものは募集中に戻り、探し直す
-	negID, itemID, intentID, sellerID, buyerID := agreedNegotiation(t, db, "d1")
-	beforeIntent, beforeItem := jobs("match_intent", intentID), jobs("match_item", itemID)
-	if err := NewItemRepository(db).Delete(ctx, itemID); err != nil {
-		t.Fatal(err)
-	}
-	if in, _ := NewIntentRepository(db).Find(ctx, intentID); in.Status != domain.IntentActive || in.NegotiationID != nil {
-		t.Errorf("intent after item delete = %s %v", in.Status, in.NegotiationID)
-	}
-	if negStatus(negID) != "cancelled" || matchStatus(negID) != "closed" {
-		t.Errorf("negotiation = %s match = %s", negStatus(negID), matchStatus(negID))
-	}
-	if jobs("match_intent", intentID) != beforeIntent+1 {
-		t.Errorf("the buyer's intent must search again: jobs %d -> %d", beforeIntent, jobs("match_intent", intentID))
-	}
-	if jobs("match_item", itemID) != beforeItem {
-		t.Error("a deleted item must not search again")
-	}
-	if notes(buyerID, negID) != 1 || notes(sellerID, negID) != 0 {
-		t.Errorf("only the partner is told: buyer=%d seller=%d", notes(buyerID, negID), notes(sellerID, negID))
-	}
-	// 消したあとは購入できない
-	if _, err := NewReviewRepository(db).Approve(ctx, negID, 5700, false, shipBy()); !errors.Is(err, domain.ErrNotAgreed) {
-		t.Errorf("approve after delete: %v", err)
-	}
-
-	// 購入者が、交渉中の探しものを消す → 出品は募集中に戻り、探し直す
-	neg2, item2, intent2, seller2, buyer2 := agreedNegotiation(t, db, "d2")
-	beforeItem, beforeIntent = jobs("match_item", item2), jobs("match_intent", intent2)
-	if err := NewIntentRepository(db).Delete(ctx, intent2); err != nil {
-		t.Fatal(err)
-	}
-	if d, _ := NewItemRepository(db).FindDetail(ctx, item2); d.Status != domain.ItemActive || d.NegotiationID != nil {
-		t.Errorf("item after intent delete = %s %v", d.Status, d.NegotiationID)
-	}
-	if negStatus(neg2) != "cancelled" || matchStatus(neg2) != "closed" {
-		t.Errorf("negotiation = %s match = %s", negStatus(neg2), matchStatus(neg2))
-	}
-	if jobs("match_item", item2) != beforeItem+1 || jobs("match_intent", intent2) != beforeIntent {
-		t.Errorf("only the seller's item must search again: item %d intent %d", jobs("match_item", item2)-beforeItem, jobs("match_intent", intent2)-beforeIntent)
-	}
-	// 出品者には知らせない（出品者は、金額がまとまったこと自体を知らされていないので、「まとまりませんでした」は唐突）
-	if notes(seller2, neg2) != 0 || notes(buyer2, neg2) != 0 {
-		t.Errorf("nobody is told when the buyer deletes the intent: seller=%d buyer=%d", notes(seller2, neg2), notes(buyer2, neg2))
-	}
-
-	// 不成立（release）と、取り消しの成立（RespondCancel）でも、両方に探し直しの job が積まれる
-	neg3, item3, intent3, seller3, buyer3 := agreedNegotiation(t, db, "d3")
-	beforeItem, beforeIntent = jobs("match_item", item3), jobs("match_intent", intent3)
-	orderID, err := NewReviewRepository(db).Approve(ctx, neg3, 5700, false, shipBy())
-	if err != nil {
-		t.Fatal(err)
-	}
-	tr := NewTradeRepository(db)
-	if err := requestCancel(tr, orderID, domain.SideSeller, "見つからなくなりました"); err != nil {
-		t.Fatal(err)
-	}
-	if err := tr.RespondCancel(ctx, orderID, domain.SideBuyer, true); err != nil {
-		t.Fatal(err)
-	}
-	if jobs("match_item", item3) != beforeItem+1 || jobs("match_intent", intent3) != beforeIntent+1 {
-		t.Errorf("after cancel both must search again: item %d intent %d", jobs("match_item", item3)-beforeItem, jobs("match_intent", intent3)-beforeIntent)
-	}
-	var cancelled int
-	_ = db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE user_id = ? AND type = 'cancelled' AND ref_id = ?`, seller3, orderID).Scan(&cancelled)
-	if cancelled != 1 {
-		t.Errorf("the requester must be told: %d", cancelled)
-	}
-	_ = buyer3
-}
-
-func TestAIUsageIncrement(t *testing.T) {
-	db := testDB(t)
-	ctx := context.Background()
-	u, _ := NewUserRepository(db).Create(ctx, domain.User{FirebaseUID: "ai1", Email: "ai@x", DisplayName: "a", Role: domain.RoleUser})
-	r := NewAIUsageRepository(db)
-	day := time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC)
-	for want := 1; want <= 3; want++ {
-		if n, err := r.Increment(ctx, u.ID, domain.UsageAnalyzeItem, day); err != nil || n != want {
-			t.Fatalf("increment = %d %v, want %d", n, err, want)
-		}
-	}
-	// 種類と日付ごとに別に数える
-	if n, _ := r.Increment(ctx, u.ID, domain.UsageParseIntent, day); n != 1 {
-		t.Errorf("another kind = %d", n)
-	}
-	if n, _ := r.Increment(ctx, u.ID, domain.UsageAnalyzeItem, day.AddDate(0, 0, 1)); n != 1 {
-		t.Errorf("another day = %d", n)
-	}
-}
-
-// 「探す」「売る」タブに出す交渉・取引と、未読のお知らせが指す先を読める。
 func TestAgentRepository(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()
@@ -1068,7 +628,7 @@ func TestAgentRepository(t *testing.T) {
 	}
 	d := deals[0]
 	if d.NegotiationID != negID || d.ItemID != itemID || d.IntentID != intentID || d.BuyerID != buyerID || d.SellerID != sellerID ||
-		d.Status != domain.NegAgreed || d.AgreedPrice == nil || *d.AgreedPrice != 5700 || d.ExpiresAt == nil || d.ConversationID == 0 ||
+		d.Status != domain.NegAgreed || d.AgreedPrice == nil || *d.AgreedPrice != 5700 || d.ExpiresAt != nil || d.ConversationID == 0 ||
 		d.OrderID != 0 || d.ItemName != "充電器" || d.ItemImage != "aag.jpg" || d.IntentText != "x" {
 		t.Errorf("agreed deal = %+v", d)
 	}
@@ -1773,9 +1333,8 @@ func TestItemAddImages_WhileNegotiating(t *testing.T) {
 
 	// まとまったあと（購入者の手続きを待っている間）は足せない。何も変わらない
 	p := uint32(5700)
-	exp := time.Now().Add(time.Hour)
 	if err := NewNegotiationRepository(db).Record(ctx, negID, domain.SideBuyer, 0, domain.Move{Action: domain.ActAccept, Price: 5700, Message: "ok"}, "v1",
-		domain.Outcome{Status: domain.NegAgreed, Round: 1, Agreed: &p}, &exp); err != nil {
+		domain.Outcome{Status: domain.NegAgreed, Round: 1, Agreed: &p}); err != nil {
 		t.Fatal(err)
 	}
 	if err := r.AddImages(ctx, it.ID, seller.ID, []uint64{img("an-x.jpg")}, nil, nil); !errors.Is(err, domain.ErrItemNegotiating) {

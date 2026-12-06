@@ -114,7 +114,7 @@ func TestMatchItem(t *testing.T) {
 		t.Errorf("started = %+v", m.started)
 	}
 	if m.limits.PerIntent != domain.DefaultIntentParallel || m.limits.PerItem != domain.DefaultItemParallel {
-		t.Errorf("limits = %+v, want the defaults (3 / 5)", m.limits)
+		t.Errorf("limits = %+v, want the defaults (9 / 9)", m.limits)
 	}
 
 	m.running = 5
@@ -243,7 +243,7 @@ func TestMatchItem_StopsAtGlobalCapacity(t *testing.T) {
 	}
 }
 
-// 1つの探しものには、枠（INTENT_MAX_PARALLEL＝3件）が埋まるまで商品を並べる。4件目からは始めない。
+// 1つの探しものには、枠（INTENT_MAX_PARALLEL。ここでは3件）が埋まるまで商品を並べる。4件目からは始めない。
 // 枠が埋まっている出品は飛ばして、次の商品へ進む。
 func TestMatchIntent_LinesUpThreeItems(t *testing.T) {
 	min := uint32(5000)
@@ -258,7 +258,7 @@ func TestMatchIntent_LinesUpThreeItems(t *testing.T) {
 	}
 	intents := &memIntents{rows: map[uint64]domain.Intent{7: {ID: 7, UserID: 2, MaxPrice: 6000, Status: domain.IntentActive,
 		Conditions: domain.IntentConditions{CategoryID: 1, DesiredCondition: domain.ConditionFair}}}}
-	uc := NewMatchUsecase(m, items, intents, memCategories{}, nil, &fakeAI{}, 10, 0, 4)
+	uc := NewMatchUsecase(m, items, intents, memCategories{}, nil, &fakeAI{}, 10, 0, 4).WithLimits(domain.MatchLimits{PerIntent: 3, PerItem: 5})
 	if err := uc.MatchIntent(context.Background(), 7); err != nil {
 		t.Fatal(err)
 	}
