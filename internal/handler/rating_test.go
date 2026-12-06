@@ -30,7 +30,7 @@ func TestMe_Ratings(t *testing.T) {
 	at := time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
 	users.ratingAvg = 4.666
 	users.received = []domain.ReceivedRating{
-		{Stars: 5, Comment: "丁寧な梱包でした", Role: domain.SideSeller, ItemName: "充電器", CreatedAt: at},
+		{Stars: 5, Comment: "丁寧な梱包でした", Role: domain.SideSeller, ItemName: "充電器", RaterName: "かう人", CreatedAt: at},
 		{Stars: 4, Role: domain.SideBuyer, ItemName: "スニーカー", CreatedAt: at.Add(-time.Hour)},
 		{Stars: 5, Role: domain.SideSeller, ItemName: "本", CreatedAt: at.Add(-2 * time.Hour)},
 	}
@@ -44,7 +44,7 @@ func TestMe_Ratings(t *testing.T) {
 		t.Fatalf("list = %s", rec.Body)
 	}
 	first := list[0]
-	if len(first) != 5 || first["stars"] != 5.0 || first["comment"] != "丁寧な梱包でした" || first["role"] != "seller" || first["item_name"] != "充電器" || first["created_at"] != "2026-12-05T09:00:00Z" {
+	if len(first) != 6 || first["rater_name"] != "かう人" || first["stars"] != 5.0 || first["comment"] != "丁寧な梱包でした" || first["role"] != "seller" || first["item_name"] != "充電器" || first["created_at"] != "2026-12-05T09:00:00Z" {
 		t.Errorf("first = %v", first)
 	}
 	if list[1]["role"] != "buyer" || list[1]["comment"] != "" {
@@ -55,7 +55,7 @@ func TestMe_Ratings(t *testing.T) {
 	}
 }
 
-// 相手のプロフィールの形: rating_avg（0件なら null）、rating_count、recent_ratings（名前・商品名は入れない）。
+// 相手のプロフィールの形: rating_avg（0件なら null）、rating_count、recent_ratings（評価した人の表示名は入れる。商品名は入れない）。
 func TestProfileResponse_Ratings(t *testing.T) {
 	nh := &negotiationHandler{}
 	req, _ := http.NewRequest(http.MethodGet, "/", nil)
@@ -68,12 +68,12 @@ func TestProfileResponse_Ratings(t *testing.T) {
 	avg := 4.8
 	at := time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
 	b, _ = json.Marshal(nh.toProfile(req, domain.PublicProfile{DisplayName: "売る人", RatingAvg: &avg, RatingCount: 12,
-		RecentRatings: []domain.ReceivedRating{{Stars: 5, Comment: "丁寧な梱包でした", Role: domain.SideSeller, ItemName: "充電器", CreatedAt: at}}}))
+		RecentRatings: []domain.ReceivedRating{{Stars: 5, Comment: "丁寧な梱包でした", Role: domain.SideSeller, ItemName: "充電器", RaterName: "かう人", CreatedAt: at}}}))
 	var got map[string]any
 	_ = json.Unmarshal(b, &got)
 	recent := got["recent_ratings"].([]any)
 	r := recent[0].(map[string]any)
-	if got["rating_avg"] != 4.8 || got["rating_count"] != 12.0 || len(recent) != 1 || len(r) != 4 ||
+	if got["rating_avg"] != 4.8 || got["rating_count"] != 12.0 || len(recent) != 1 || len(r) != 5 || r["rater_name"] != "かう人" || r["item_name"] != nil ||
 		r["stars"] != 5.0 || r["comment"] != "丁寧な梱包でした" || r["role"] != "seller" || r["created_at"] != "2026-12-05T09:00:00Z" {
 		t.Errorf("profile = %s", b)
 	}
