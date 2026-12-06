@@ -191,7 +191,7 @@ func TestNegotiation_SellerCannotSeePricesBeforeSale(t *testing.T) {
 		8: {ID: 8, ItemID: 21, IntentID: 34, BuyerID: 60, SellerID: seller.ID, Status: domain.NegCompleted, Round: 1, MaxRounds: 4, AgreedPrice: &p3, Messages: msgs(43222, 43333)},
 	}}
 	_ = p2
-	uc := usecase.NewNegotiationUsecase(negs, items, &refIntents{}, photoCategories{}, nil, 72*time.Hour, time.Now).WithReview(sellerReviews{}, users, false)
+	uc := usecase.NewNegotiationUsecase(negs, items, &refIntents{}, photoCategories{}, nil, time.Now).WithReview(sellerReviews{}, users, false)
 	h := NewRouter(Deps{Auth: fakeVerifier{}, Users: usecase.NewUserUsecase(users, nil), Storage: fakeStorage{}, RequireEmailVerified: true, Negotiations: uc})
 
 	secrets := []string{"40111", "41111", "42111", "42222", "43111", "ひみつ"}

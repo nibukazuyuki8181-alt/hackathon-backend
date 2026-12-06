@@ -50,7 +50,7 @@ type ownIntent struct {
 	NegotiationID *uint64 `json:"negotiation_id"`
 	// ConversationID は、金額がまとまった相手とのメッセージ（いま有効なもの）。なければ null
 	ConversationID *uint64 `json:"conversation_id"`
-	// MatchedCount は金額がまとまっている候補の件数、NegotiatingCount は金額を相談中の候補の件数（合わせて最大3件）
+	// MatchedCount は金額がまとまっている候補の件数、NegotiatingCount は金額を相談中の候補の件数（合わせて最大 INTENT_MAX_PARALLEL 件）
 	MatchedCount     int `json:"matched_count"`
 	NegotiatingCount int `json:"negotiating_count"`
 	// Candidates は、並んでいる候補（金額がまとまったもの → 相談中）。空でも []

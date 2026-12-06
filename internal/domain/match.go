@@ -183,9 +183,9 @@ type MatchLimits struct {
 
 const (
 	// DefaultIntentParallel は、1つの探しものに同時に並べる商品の数の既定値（INTENT_MAX_PARALLEL）。
-	DefaultIntentParallel = 3
+	DefaultIntentParallel = 9
 	// DefaultItemParallel は、1つの出品が同時に交渉する購入希望者の数の既定値（ITEM_MAX_PARALLEL）。
-	DefaultItemParallel = 5
+	DefaultItemParallel = 9
 )
 
 // OrDefault は、0 以下の値を既定値に直す。

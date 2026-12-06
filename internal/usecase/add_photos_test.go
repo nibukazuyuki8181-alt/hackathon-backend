@@ -245,7 +245,7 @@ func TestAddPhotos_WhileNegotiating(t *testing.T) {
 	agents := &viewAgents{}
 	intents := &memIntents{rows: map[uint64]domain.Intent{2: {ID: 2, MaxPrice: 7000, NegotiationStyle: domain.StyleBalanced}}}
 	negs := &memNegs{n: domain.Negotiation{ID: 9, ItemID: itemID, IntentID: 2, BuyerID: 100, SellerID: 1, Status: domain.NegRunning, MaxRounds: 4, NextTurn: domain.SideBuyer}}
-	neg := NewNegotiationUsecase(negs, items, intents, memCategories{}, agents, 72*time.Hour, time.Now)
+	neg := NewNegotiationUsecase(negs, items, intents, memCategories{}, agents, time.Now)
 	brandOf := func(v domain.ItemPublicView) domain.Attribute {
 		for _, a := range v.Attributes {
 			if a.Key == "brand" {

@@ -349,7 +349,7 @@ type NegotiationRepository interface {
 	// 1手を記録して状態を進める（1トランザクション）。
 	// 進んだら次の1手の job を積む。不成立なら組み合わせを閉じ、空いた枠で次の相手を探すように、マッチングの job を積み直す。
 	// 状態が変わっていれば ErrConflict。
-	Record(ctx context.Context, id uint64, side Side, seen int, mv Move, promptVersion string, out Outcome, expiresAt *time.Time) error
+	Record(ctx context.Context, id uint64, side Side, seen int, mv Move, promptVersion string, out Outcome) error
 	// Fail は、交渉を不成立で終わらせる（違反の繰り返し・Gemini の失敗など）。
 	Fail(ctx context.Context, id uint64, reason string) error
 	// ListByUser は、その人が当事者の交渉（終わったものを含む）を新しい順に返す。

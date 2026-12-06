@@ -47,7 +47,7 @@ const (
 	DefaultMatchJudgeParallel = 5
 )
 
-// WithLimits は、同時に進める交渉の数の上限を決める（INTENT_MAX_PARALLEL・ITEM_MAX_PARALLEL）。決めなければ既定（3件・5人）。
+// WithLimits は、同時に進める交渉の数の上限を決める（INTENT_MAX_PARALLEL・ITEM_MAX_PARALLEL）。決めなければ既定（9件・9人）。
 func (u *MatchUsecase) WithLimits(l domain.MatchLimits) *MatchUsecase {
 	u.limits = l
 	return u
@@ -464,7 +464,7 @@ func (u *MatchUsecase) start(ctx context.Context, cands []domain.Candidate, byIt
 	return nil
 }
 
-// ErrNotYet は、job がまだ実行する時刻ではなかったとき（期限切れの job が少し早く動いた など）。
+// ErrNotYet は、job がまだ実行する時刻ではなかったとき（実行する時刻の前に job が動いた など）。
 // NotYetError で包んで、あとどれだけ待つかを伝える。
 var ErrNotYet = errors.New("not yet")
 

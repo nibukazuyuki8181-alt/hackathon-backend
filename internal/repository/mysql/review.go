@@ -152,74 +152,24 @@ func (r *ReviewRepository) approve(ctx context.Context, negID uint64, expectedPr
 	return orderID, nil
 }
 
-// endAgreed は、agreed の交渉を status にして、空いた枠で出品と探しものがそれぞれ次の相手を探すようにする。
-// onlyIfExpired があれば、期限を過ぎているときだけ。期限前なら ok=false と、いまの期限を返す。
-func (r *ReviewRepository) endAgreed(ctx context.Context, negID uint64, status string, onlyIfExpired *time.Time) (bool, *time.Time, error) {
-	ok := false
-	var notYet *time.Time
-	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
+// Decline は見送り。agreed の交渉を declined にして、空いた枠で出品と探しものがそれぞれ次の相手を探すようにする。
+func (r *ReviewRepository) Decline(ctx context.Context, negID uint64) error {
+	return inTx(ctx, r.db, func(tx *sql.Tx) error {
 		var cur string
-		var expires sql.NullTime
-		if err := tx.QueryRowContext(ctx, `SELECT status, expires_at FROM negotiations WHERE id = ? FOR UPDATE`, negID).Scan(&cur, &expires); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT status FROM negotiations WHERE id = ? FOR UPDATE`, negID).Scan(&cur); err != nil {
 			return fmt.Errorf("lock negotiation: %w", err)
 		}
 		if cur != string(domain.NegAgreed) {
-			return nil
+			return domain.ErrConflict
 		}
-		if onlyIfExpired != nil && (!expires.Valid || expires.Time.After(*onlyIfExpired)) {
-			if expires.Valid {
-				t := expires.Time
-				notYet = &t
-			}
-			return nil
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE negotiations SET status = ?, expires_at = NULL, last_activity_at = UTC_TIMESTAMP(3) WHERE id = ?`, status, negID); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE negotiations SET status = ?, expires_at = NULL, last_activity_at = UTC_TIMESTAMP(3) WHERE id = ?`, string(domain.NegDeclined), negID); err != nil {
 			return err
 		}
-		ok = true
-		typ := domain.NotifyDeclined
-		if status == string(domain.NegExpired) {
-			typ = domain.NotifyExpired
-		}
-		if err := notifyEnded(ctx, tx, negID, typ); err != nil {
+		if err := notifyEnded(ctx, tx, negID, domain.NotifyDeclined); err != nil {
 			return err
 		}
 		return release(ctx, tx, negID)
 	})
-	return ok, notYet, err
-}
-
-// Decline は見送り。
-func (r *ReviewRepository) Decline(ctx context.Context, negID uint64) error {
-	ok, _, err := r.endAgreed(ctx, negID, string(domain.NegDeclined), nil)
-	if err == nil && !ok {
-		return domain.ErrConflict
-	}
-	return err
-}
-
-// Expire は期限切れ（3日ルール）。期限前なら、いまの期限を返す。
-func (r *ReviewRepository) Expire(ctx context.Context, negID uint64, now time.Time) (bool, *time.Time, error) {
-	return r.endAgreed(ctx, negID, string(domain.NegExpired), &now)
-}
-
-// OverdueAgreed は、期限を過ぎたのに agreed のままの交渉。
-func (r *ReviewRepository) OverdueAgreed(ctx context.Context, now time.Time, limit int) ([]uint64, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT id FROM negotiations WHERE status = 'agreed' AND expires_at IS NOT NULL AND expires_at <= ?
-		ORDER BY expires_at LIMIT ?`, now.UTC(), limit)
-	if err != nil {
-		return nil, fmt.Errorf("overdue negotiations: %w", err)
-	}
-	defer rows.Close()
-	var ids []uint64
-	for rows.Next() {
-		var id uint64
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	return ids, rows.Err()
 }
 
 // Approvals は承認の有無と、確かめられなかった項目。
