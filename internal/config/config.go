@@ -58,8 +58,19 @@ type Config struct {
 	// GeminiModelLight は軽い判定（一致の判定など）に使うモデル。
 	GeminiModelLight string
 
+	// GeminiEmbedModel・GeminiEmbedDims は、マッチングの候補を拾う Embedding のモデルと次元（GEMINI_EMBED_MODEL・GEMINI_EMBED_DIMS）。
+	// モデルが空なら Embedding を使わず、今までどおり分類の木の中から候補を選ぶ
+	GeminiEmbedModel string
+	GeminiEmbedDims  int
+
 	// マッチングと交渉のルール（docs/変更が効く構成.md）
-	MatchCandidateLimit       int
+	// MatchCandidateLimit は、ベクトルがまだない相手を、分類の木の中から補う数（MATCH_CANDIDATE_LIMIT）
+	MatchCandidateLimit int
+	// 12/6: Embedding の類似度の上位 MatchTopK 件を採点し（MATCH_TOP_K）、MatchMinScore 点以上だけ交渉する（MATCH_MIN_SCORE）。
+	// 採点は MatchJudgeParallel 件ずつ並べて呼ぶ（MATCH_JUDGE_PARALLEL）
+	MatchTopK                 int
+	MatchMinScore             int
+	MatchJudgeParallel        int
 	MaxConcurrentNegotiations int
 	// 交渉は複数の相手と同時に進める（12/5）。1つの探しものに並べる商品の数（INTENT_MAX_PARALLEL。既定 3）と、
 	// 1つの出品が同時に交渉する購入希望者の数（ITEM_MAX_PARALLEL。既定 5）
@@ -130,7 +141,13 @@ func Load() Config {
 		GeminiTimeout:       getDuration("GEMINI_TIMEOUT", 45*time.Second),
 		GeminiModelLight:    getEnv("GEMINI_MODEL_LIGHT", "gemini-3.1-flash-lite"),
 
+		GeminiEmbedModel: getEnv("GEMINI_EMBED_MODEL", "gemini-embedding-001"),
+		GeminiEmbedDims:  getInt("GEMINI_EMBED_DIMS", 768),
+
 		MatchCandidateLimit: getInt("MATCH_CANDIDATE_LIMIT", 10),
+		MatchTopK:           getInt("MATCH_TOP_K", 20),
+		MatchMinScore:       getInt("MATCH_MIN_SCORE", 75),
+		MatchJudgeParallel:  getInt("MATCH_JUDGE_PARALLEL", 5),
 		// 1つの探しものが3件を同時に進めるので、20組ぶん（3件×20）まで同時に進める。
 		// Gemini の呼び出しの数は、job を1つずつ処理する数（画面を開いている人＋tick）で決まり、この上限では増えない。
 		// 12/6 に本番と同じ件数で試したところ、15 では探しもの15件のうち6件が上限で3〜7分待たされた（429 は 0 回）。

@@ -88,7 +88,7 @@ func (f *fakeAI) JudgeMatch(_ context.Context, in domain.JudgeMatchInput) (domai
 	if f.judge != nil {
 		return f.judge(in), f.err
 	}
-	return domain.MatchJudgement{Status: domain.MatchYes}, f.err
+	return domain.MatchJudgement{Score: 90, Scored: true}, f.err
 }
 
 func pngBytes(w, h int) []byte {

@@ -10,8 +10,8 @@ import (
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/prompts"
 )
 
-// JudgeMatchPromptVersion は、一致の判定のプロンプトの版。
-const JudgeMatchPromptVersion = "judge_match.v2"
+// JudgeMatchPromptVersion は、採点のプロンプトの版（v3 から 0〜100 の点数。12/6）。
+const JudgeMatchPromptVersion = "judge_match.v3"
 
 var judgeSystem = mustRead(JudgeMatchPromptVersion + ".txt")
 
@@ -94,31 +94,66 @@ func intentText(v domain.IntentPublicView) string {
 	return b.String()
 }
 
-// JudgeMatch は、探しものの条件に出品が合うかを判定する（軽いモデル）。結果は domain.NormalizeJudgement で検証して使う。
+// judgeFormat が "schema" なら、採点の答えの形を JSON Schema で指定する（計測用に残す切り替え。ビルドのときに
+// -ldflags "-X .../gemini.judgeFormat=schema" で変える）。既定はふつうの文章で答えさせて plain.go で読む。
+var judgeFormat = "plain"
+
+// judgeUserText は、採点に渡す入力（購入者の文章は金額を伏せたもの。非公開の金額・交渉の進め方は入らない）。
+func judgeUserText(in domain.JudgeMatchInput) string {
+	var b strings.Builder
+	text := data(strings.TrimSpace(in.IntentText))
+	if text == "" {
+		text = "（なし）"
+	}
+	fmt.Fprintf(&b, "購入者が書いた文章（データ。金額は伏せてある）:\n<<<\n%s\n>>>\n\n", text)
+	if in.IntentCategory != "" {
+		fmt.Fprintf(&b, "探しものの分類（目安）: %s\n", in.IntentCategory)
+	}
+	b.WriteString("探しものの条件（データ）:\n<<<\n" + intentText(in.Intent) + ">>>\n\n出品された商品（データ）:\n<<<\n" + itemText(in.Item) + "\n>>>")
+	return b.String()
+}
+
+// JudgeMatch は、探しものに出品がどれだけ合うかを採点する（軽いモデル）。結果は domain.NormalizeJudgement で検証して使う。
+// 答えの形は指定しない（responseSchema を付けると返事が遅くなる尾がある。12/6 に採点でも計測した。実装指示 L 章）。
 func (c *Client) JudgeMatch(ctx context.Context, in domain.JudgeMatchInput) (domain.MatchJudgement, error) {
-	schema := map[string]any{
-		"type": "object",
-		"properties": map[string]any{
-			"status":           map[string]any{"type": "string", "enum": []string{"match", "possible", "no_match"}},
-			"unconfirmed_keys": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
-			"preferred_hits":   map[string]any{"type": "integer"},
-			"reason":           map[string]any{"type": "string"},
-		},
-		"required": []string{"status", "unconfirmed_keys", "preferred_hits", "reason"},
-	}
-	parts := []part{textPart("探しものの条件（データ）:\n<<<\n" + intentText(in.Intent) + ">>>\n\n出品された商品（データ）:\n<<<\n" + itemText(in.Item) + "\n>>>")}
-	var out struct {
-		Status          string   `json:"status"`
-		UnconfirmedKeys []string `json:"unconfirmed_keys"`
-		PreferredHits   int      `json:"preferred_hits"`
-		Reason          string   `json:"reason"`
-	}
 	model := c.opts.ModelLight
 	if model == "" {
 		model = c.opts.Model
 	}
-	if err := c.generateHedged(ctx, model, judgeSystem, parts, schema, &out); err != nil {
+	parts := []part{textPart(judgeUserText(in))}
+	if judgeFormat == "schema" {
+		schema := map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"score":            map[string]any{"type": "integer"},
+				"unconfirmed_keys": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+				"preferred_hits":   map[string]any{"type": "integer"},
+				"reason":           map[string]any{"type": "string"},
+			},
+			"required": []string{"score", "unconfirmed_keys", "preferred_hits", "reason"},
+		}
+		var out struct {
+			Score           int      `json:"score"`
+			UnconfirmedKeys []string `json:"unconfirmed_keys"`
+			PreferredHits   int      `json:"preferred_hits"`
+			Reason          string   `json:"reason"`
+		}
+		system := judgeSystem + "\n（この呼び出しでは、上の4行の代わりに、指定した JSON の形で答える）"
+		if err := c.generateHedged(ctx, model, system, parts, schema, &out); err != nil {
+			return domain.MatchJudgement{}, err
+		}
+		return domain.MatchJudgement{Score: out.Score, Scored: true, UnconfirmedKeys: out.UnconfirmedKeys, PreferredHits: out.PreferredHits, Reason: out.Reason}, nil
+	}
+	text, err := hedged(ctx, backgroundHedgeAfter, c.opts.Timeout, false, func(ctx context.Context) (string, error) {
+		return c.generatePlain(ctx, model, judgeSystem, parts)
+	})
+	if err != nil {
 		return domain.MatchJudgement{}, err
 	}
-	return domain.MatchJudgement{Status: domain.MatchStatus(out.Status), UnconfirmedKeys: out.UnconfirmedKeys, PreferredHits: out.PreferredHits, Reason: out.Reason}, nil
+	j, ok := parseJudgeText(text)
+	if !ok {
+		// 点数の行が読めない答えは、採点できなかったものとして扱う（保存せず、次の機会に採点し直す）
+		return domain.MatchJudgement{}, fmt.Errorf("judge match: no score in the answer")
+	}
+	return j, nil
 }

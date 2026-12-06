@@ -148,12 +148,27 @@ INDEX (status, category_id)、INDEX (user_id)
 | id | BIGINT UNSIGNED | × | PK |
 | item_id | BIGINT UNSIGNED | × | FK items |
 | purchase_intent_id | BIGINT UNSIGNED | × | FK purchase_intents |
-| status | ENUM('match','possible','no_match','no_overlap','closed') | × | closed は不成立で終わった組み合わせ（再マッチングしない） |
+| status | ENUM('match','possible','no_match','no_overlap','closed') | × | closed は不成立で終わった組み合わせ（再マッチングしない）。12/6 から、採点が基準点（MATCH_MIN_SCORE）に届かない組み合わせも no_match |
+| score | TINYINT UNSIGNED | ○ | 採点（0〜100。12/6〜）。Go のふるいで決めた判定・前の方式の判定は NULL |
+| similarity | FLOAT | ○ | 1段目（Embedding）のコサイン類似度（記録用）。分類の木から補った相手は 0 |
 | unconfirmed_keys | JSON | × | |
-| reason | VARCHAR(500) | ○ | Gemini の判定理由（記録用。画面には出さない） |
+| reason | VARCHAR(500) | ○ | Gemini の採点の理由（記録用。画面には出さない） |
 | created_at | DATETIME(3) | × | |
 
 UNIQUE (item_id, purchase_intent_id)
+
+### embeddings（12/6〜）
+
+マッチングの候補を拾うためのベクトル。出品は「商品名・分類・項目・説明・下調べの要約」、探しものは「原文・まとめ・分類・条件」を文章にして作る（どちらも非公開の金額は入れず、文中の金額は伏せる）。件数が少ないので、Go で総当たりのコサイン類似度を計算する。
+
+| 列 | 型 | NULL | 備考 |
+| --- | --- | --- | --- |
+| kind | ENUM('item','intent') | × | PK |
+| ref_id | BIGINT UNSIGNED | × | PK（items.id か purchase_intents.id。外部キーは張らない） |
+| text_hash | CHAR(64) | × | もとの文章とモデル名から作った印。同じなら作り直さない |
+| dims | SMALLINT UNSIGNED | × | 次元 |
+| vector | MEDIUMBLOB | × | float32 のリトルエンディアンの並び |
+| updated_at | DATETIME(3) | × | |
 
 ### negotiations
 
