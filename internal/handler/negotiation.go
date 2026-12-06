@@ -67,13 +67,14 @@ type receivedRatingResponse struct {
 	Stars     uint8     `json:"stars"`
 	Comment   string    `json:"comment"`
 	Role      string    `json:"role"`
+	RaterName string    `json:"rater_name"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
 func toReceivedRatings(list []domain.ReceivedRating) []receivedRatingResponse {
 	out := make([]receivedRatingResponse, 0, len(list))
 	for _, r := range list {
-		out = append(out, receivedRatingResponse{Stars: r.Stars, Comment: r.Comment, Role: string(r.Role), CreatedAt: r.CreatedAt})
+		out = append(out, receivedRatingResponse{Stars: r.Stars, Comment: r.Comment, Role: string(r.Role), RaterName: r.RaterName, CreatedAt: r.CreatedAt})
 	}
 	return out
 }

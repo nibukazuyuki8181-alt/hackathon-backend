@@ -182,8 +182,8 @@ func (r *UserRepository) RatingSummary(ctx context.Context, id uint64, publicBef
 
 // ReceivedRatings は、もらった評価のうち公開されたものを新しい順に返す。
 func (r *UserRepository) ReceivedRatings(ctx context.Context, id uint64, publicBefore time.Time, limit int) ([]domain.ReceivedRating, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT rt.stars, rt.comment, IF(o.seller_id = rt.ratee_id, 'seller', 'buyer'), i.name, rt.created_at
-		FROM ratings rt JOIN orders o ON o.id = rt.order_id JOIN items i ON i.id = o.item_id
+	rows, err := r.db.QueryContext(ctx, `SELECT rt.stars, rt.comment, IF(o.seller_id = rt.ratee_id, 'seller', 'buyer'), i.name, rt.created_at, COALESCE(ru.display_name, '')
+		FROM ratings rt JOIN orders o ON o.id = rt.order_id JOIN items i ON i.id = o.item_id LEFT JOIN users ru ON ru.id = rt.rater_id
 		WHERE rt.ratee_id = ? AND `+publicRating+`
 		ORDER BY rt.created_at DESC, rt.id DESC LIMIT ?`, id, publicBefore.UTC(), limit)
 	if err != nil {
@@ -195,7 +195,7 @@ func (r *UserRepository) ReceivedRatings(ctx context.Context, id uint64, publicB
 		var rt domain.ReceivedRating
 		var comment sql.NullString
 		var role string
-		if err := rows.Scan(&rt.Stars, &comment, &role, &rt.ItemName, &rt.CreatedAt); err != nil {
+		if err := rows.Scan(&rt.Stars, &comment, &role, &rt.ItemName, &rt.CreatedAt, &rt.RaterName); err != nil {
 			return nil, err
 		}
 		rt.Comment, rt.Role = comment.String, domain.Side(role)

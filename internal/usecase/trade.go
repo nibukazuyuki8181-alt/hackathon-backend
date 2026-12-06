@@ -175,8 +175,33 @@ var (
 	errRatingClosed  = domain.NewError(domain.KindConflict, "rating_closed", "評価の受け付けは終わりました（受け取りから14日まで）")
 )
 
-// demoRatingComment は、相手役（テスト用アカウント）が付ける評価のひとこと。
-const demoRatingComment = "ありがとうございました。"
+// demoRatingComments は、相手役（テスト用アカウント）が付ける評価のひとこと。毎回同じにならないよう、取引ごとに選ぶ。
+// ratee（評価される人）の立場に合う文だけを使う（購入者には受け取りの連絡、出品者には発送や梱包のこと）。
+var demoRatingComments = map[domain.Side][]string{
+	domain.SideBuyer: {
+		"ありがとうございました。",
+		"すぐに受け取りの連絡をいただき、安心してお取引できました。",
+		"スムーズなお取引でした。また機会があればよろしくお願いします。",
+		"丁寧なメッセージをありがとうございました。気持ちよくお取引できました。",
+		"お支払いから受け取りまで、とてもスムーズでした。",
+	},
+	domain.SideSeller: {
+		"ありがとうございました。",
+		"丁寧に梱包していただき、きれいな状態で届きました。",
+		"すぐに発送していただき助かりました。",
+		"説明どおりの状態で、満足しています。またよろしくお願いします。",
+		"やりとりが分かりやすく、安心してお取引できました。",
+	},
+}
+
+// demoRatingComment は、取引ごとに決まった（毎回変わらない）文を選ぶ。ratee は評価される人の立場。
+func demoRatingComment(orderID uint64, ratee domain.Side) string {
+	list := demoRatingComments[ratee]
+	if len(list) == 0 {
+		return "ありがとうございました。"
+	}
+	return list[orderID%uint64(len(list))]
+}
 
 // Rate は、取引の相手を評価する（星1〜5、ひとことは任意で200文字まで）。
 // 取引が終わったあと（受け取り済み。自動完了を含む）の14日間に、当事者がそれぞれ1回だけ。
@@ -211,7 +236,8 @@ func (u *TradeUsecase) Rate(ctx context.Context, user domain.User, id uint64, st
 		partnerID = o.BuyerID
 	}
 	if u.isDemo(ctx, partnerID) {
-		err := u.trades.Rate(ctx, o.ID, partnerID, domain.Rating{Stars: 5, Comment: demoRatingComment}, u.now())
+		// 相手役が評価するのは、この人（role の側）。その立場に合う文を選ぶ
+		err := u.trades.Rate(ctx, o.ID, partnerID, domain.Rating{Stars: 5, Comment: demoRatingComment(o.ID, role)}, u.now())
 		if err != nil && !errors.Is(err, domain.ErrAlreadyRated) {
 			slog.WarnContext(ctx, "auto rate failed", "order_id", o.ID, "error", err)
 		}
