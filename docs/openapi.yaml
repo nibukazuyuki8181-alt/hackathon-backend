@@ -1052,9 +1052,9 @@ components:
             properties:
               negotiation_id: { type: integer, description: "購入の確認は GET /negotiations/{negotiation_id}（写真は全枚数）、購入は POST /negotiations/{negotiation_id}/approve" }
               status: { type: string, enum: [matched, negotiating], description: "matched: 金額がまとまった（購入できる）/ negotiating: 金額を相談中" }
-              item_name: { type: [string, "null"], description: 商品名。金額がまとまった候補だけ（相談中は null。商品は、金額がまとまるまで見せない） }
+              item_name: { type: [string, "null"], description: 商品名（相談中の候補にも入る。12/7） }
               agreed_price: { type: [integer, "null"], description: まとまった金額（相談中は null） }
-              image_url: { type: [string, "null"], description: 商品の写真の1枚目（相談中は null） }
+              image_url: { type: [string, "null"], description: 商品の写真の1枚目（相談中の候補にも入る。写真がなければ null） }
               expires_at: { type: [string, "null"], format: date-time, description: "使わない（12/7 に購入手続きの期限をなくした。いつも null）" }
         conversation_id: { type: [integer, "null"], description: "この探しものの、いま有効なやりとり（OwnItem の conversation_id と同じ決まり）。一覧（GET /me/intents）でも返す。なければ null" }
 
