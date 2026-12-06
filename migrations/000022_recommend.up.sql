@@ -6,7 +6,7 @@ CREATE TABLE embeddings (
   ref_id      BIGINT UNSIGNED NOT NULL,
   text_hash   CHAR(64) NOT NULL,
   dims        SMALLINT UNSIGNED NOT NULL,
-  vector      MEDIUMBLOB NOT NULL,
+  vec         MEDIUMBLOB NOT NULL, -- 列名は vector にしない（Cloud SQL の MySQL 8.0 では VECTOR 型の予約語）
   updated_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (kind, ref_id)
 );
