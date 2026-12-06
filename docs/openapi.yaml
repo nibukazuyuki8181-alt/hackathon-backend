@@ -388,7 +388,7 @@ paths:
                   max_rounds: { type: integer }
                   next_turn: { type: [string, "null"], enum: [buyer, seller, null] }
                   agreed_price: { type: [integer, "null"] }
-                  expires_at: { type: [string, "null"], format: date-time }
+                  expires_at: { type: [string, "null"], format: date-time, description: "使わない（12/7 に購入手続きの期限をなくした。いつも null）" }
                   hidden: { type: boolean, description: "金額（agreed_price・messages の price）・発言・期限・review を伏せてあるか。出品者が、まだ売れていない交渉を見ているときに true" }
                   redo_available: { type: boolean, description: 購入者が、まだ「交渉し直す」を使えるか }
                   intent_id: { type: [integer, "null"], description: "購入者が見るときだけ入る（自分の探しもの。候補の一覧へ戻るのに使う）。出品者には null" }
@@ -643,15 +643,6 @@ paths:
         "204": { description: OK }
         "403": { $ref: "#/components/responses/Forbidden" }
 
-  /admin/negotiations/{id}/expire:
-    parameters: [{ $ref: "#/components/parameters/Id" }]
-    post:
-      tags: [管理]
-      summary: デモ用に期限切れを起こす（admin のみ）
-      responses:
-        "204": { description: OK }
-        "403": { $ref: "#/components/responses/Forbidden" }
-
   /jobs/run:
     post:
       tags: [内部]
@@ -751,7 +742,7 @@ paths:
       summary: 画面に出す決まりの数字。ログインなしで読める
       security: []
       responses:
-        "200": { description: "{fee_percent: 5, ship_deadline_days: 7, auto_complete_days: 9, confirm_deadline_days: 3, min_price: 300, max_price: 9999999}（期限は SHIP_DEADLINE / AUTO_COMPLETE_AFTER / APPROVAL_EXPIRY を日数に切り上げたもの）" }
+        "200": { description: "{fee_percent: 5, ship_deadline_days: 7, auto_complete_days: 9, min_price: 300, max_price: 9999999}（期限は SHIP_DEADLINE / AUTO_COMPLETE_AFTER を日数に切り上げたもの。購入手続きの期限は 12/7 になくした）" }
 
   /reports:
     post:
@@ -1064,7 +1055,7 @@ components:
               item_name: { type: [string, "null"], description: 商品名。金額がまとまった候補だけ（相談中は null。商品は、金額がまとまるまで見せない） }
               agreed_price: { type: [integer, "null"], description: まとまった金額（相談中は null） }
               image_url: { type: [string, "null"], description: 商品の写真の1枚目（相談中は null） }
-              expires_at: { type: [string, "null"], format: date-time, description: 購入手続きの期限（相談中は null） }
+              expires_at: { type: [string, "null"], format: date-time, description: "使わない（12/7 に購入手続きの期限をなくした。いつも null）" }
         conversation_id: { type: [integer, "null"], description: "この探しものの、いま有効なやりとり（OwnItem の conversation_id と同じ決まり）。一覧（GET /me/intents）でも返す。なければ null" }
 
     NegotiationProgress:
@@ -1098,7 +1089,7 @@ components:
         shipping: { type: string, examples: [出品者負担] }
         attributes: { type: array, items: { $ref: "#/components/schemas/Attribute" } }
         unconfirmed_notes: { type: array, items: { type: string }, description: 注意（未確認の項目） }
-        expires_at: { type: string, format: date-time }
+        expires_at: { type: [string, "null"], format: date-time, description: "使わない（12/7 に購入手続きの期限をなくした。いつも null）" }
         approved_by_me: { type: boolean }
         approved_by_other: { type: boolean }
         can_redo: { type: boolean }

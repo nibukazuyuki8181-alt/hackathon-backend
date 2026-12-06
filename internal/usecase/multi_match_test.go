@@ -25,7 +25,7 @@ func (m *manyNegs) Find(_ context.Context, id uint64) (domain.Negotiation, error
 	}
 	return n, nil
 }
-func (m *manyNegs) Record(_ context.Context, id uint64, side domain.Side, _ int, mv domain.Move, _ string, out domain.Outcome, _ *time.Time) error {
+func (m *manyNegs) Record(_ context.Context, id uint64, side domain.Side, _ int, mv domain.Move, _ string, out domain.Outcome) error {
 	n := m.rows[id]
 	n.Messages = append(n.Messages, domain.NegotiationMessage{Side: side, Move: mv})
 	n.Status, n.Round, n.NextTurn = out.Status, out.Round, out.NextTurn
@@ -69,7 +69,7 @@ func TestTurn_SellerAgentSeesOnlyItsOwnNegotiation(t *testing.T) {
 		11: {ID: 11, ItemID: 1, IntentID: 4, BuyerID: 102, SellerID: 200, Status: domain.NegAgreed, MaxRounds: 4, AgreedPrice: &agreed, Messages: offer(8800)},
 	}}
 	agents := &viewAgents{}
-	uc := NewNegotiationUsecase(negs, items, intents, memCategories{}, agents, 72*time.Hour, time.Now)
+	uc := NewNegotiationUsecase(negs, items, intents, memCategories{}, agents, time.Now)
 	if err := uc.Turn(context.Background(), 9); err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +141,7 @@ func TestNegotiationView_HidesPricesFromSellerUntilSold(t *testing.T) {
 		if st == domain.NegAgreed || st == domain.NegCompleted {
 			n.AgreedPrice, n.ExpiresAt = &price, &exp
 		}
-		uc := NewNegotiationUsecase(&memNegs{n: n}, items, &memIntents{rows: map[uint64]domain.Intent{}}, memCategories{}, nil, 72*time.Hour, time.Now)
+		uc := NewNegotiationUsecase(&memNegs{n: n}, items, &memIntents{rows: map[uint64]domain.Intent{}}, memCategories{}, nil, time.Now)
 		v, err := uc.View(context.Background(), seller, 9)
 		if err != nil {
 			t.Fatal(err)

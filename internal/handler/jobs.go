@@ -27,7 +27,7 @@ type TickConfig struct {
 	Audience        string
 	ServiceAccount  string
 	AllowUnverified bool
-	// Sweep は、tick ごとに行う見回り（期限を過ぎたのに確認待ちのままの交渉を終わらせる など）。nil なら何もしない。
+	// Sweep は、tick ごとに行う見回り（ベクトルがまだない出品・探しものを作る など）。nil なら何もしない。
 	Sweep func(ctx context.Context) error
 	// MailTest は、送信の設定を確かめるために、送信用のアドレス自身へ1通送る（Cloud Scheduler の証明が必要）。
 	MailTest func(ctx context.Context) error
@@ -92,7 +92,7 @@ func (c TickConfig) mailTest(w http.ResponseWriter, r *http.Request) {
 
 var errTickForbidden = domain.NewError(domain.KindUnauthorized, "unauthorized", "呼び出しを確認できませんでした")
 
-// tick は Cloud Scheduler から1分ごとに呼ばれ、jobs（マッチング・交渉・期限切れ・メール）を進める。
+// tick は Cloud Scheduler から1分ごとに呼ばれ、jobs（マッチング・交渉・メール）を進める。
 func (c TickConfig) tick(w http.ResponseWriter, r *http.Request) {
 	if !c.verify(r) {
 		writeError(w, r, errTickForbidden)

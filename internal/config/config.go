@@ -72,13 +72,12 @@ type Config struct {
 	MatchMinScore             int
 	MatchJudgeParallel        int
 	MaxConcurrentNegotiations int
-	// 交渉は複数の相手と同時に進める（12/5）。1つの探しものに並べる商品の数（INTENT_MAX_PARALLEL。既定 3）と、
-	// 1つの出品が同時に交渉する購入希望者の数（ITEM_MAX_PARALLEL。既定 5）
+	// 交渉は複数の相手と同時に進める（12/5）。1つの探しものに並べる商品の数（INTENT_MAX_PARALLEL。既定 9）と、
+	// 1つの出品が同時に交渉する購入希望者の数（ITEM_MAX_PARALLEL。既定 9）
 	IntentMaxParallel    int
 	ItemMaxParallel      int
 	NegotiationMaxRounds int
-	ApprovalExpiry       time.Duration
-	// 取引の期限（取引の安全のルール）。3日ルールと同じように、デモでは短くできる
+	// 取引の期限（取引の安全のルール）。デモでは短くできる（金額がまとまった候補の購入手続きには、12/7 から期限がない）
 	ShipDeadline      time.Duration // 購入の確定から、発送するまでの期限（SHIP_DEADLINE。既定 7日）
 	AutoCompleteAfter time.Duration // 発送から、受け取りの確認がなくても自動で完了するまで（AUTO_COMPLETE_AFTER。既定 9日）
 	// jobs の処理
@@ -148,15 +147,14 @@ func Load() Config {
 		MatchTopK:           getInt("MATCH_TOP_K", 20),
 		MatchMinScore:       getInt("MATCH_MIN_SCORE", 75),
 		MatchJudgeParallel:  getInt("MATCH_JUDGE_PARALLEL", 5),
-		// 1つの探しものが3件を同時に進めるので、20組ぶん（3件×20）まで同時に進める。
+		// 1つの探しものが複数件を同時に進める（12/6 に3件×20組ぶんとして決めた）。
 		// Gemini の呼び出しの数は、job を1つずつ処理する数（画面を開いている人＋tick）で決まり、この上限では増えない。
 		// 12/6 に本番と同じ件数で試したところ、15 では探しもの15件のうち6件が上限で3〜7分待たされた（429 は 0 回）。
 		// 60 では待ちがなく、1分に 78 回呼んでも 429 は 0 回だった
 		MaxConcurrentNegotiations: getInt("MAX_CONCURRENT_NEGOTIATIONS", 60),
-		IntentMaxParallel:         getInt("INTENT_MAX_PARALLEL", 3),
-		ItemMaxParallel:           getInt("ITEM_MAX_PARALLEL", 5),
+		IntentMaxParallel:         getInt("INTENT_MAX_PARALLEL", 9),
+		ItemMaxParallel:           getInt("ITEM_MAX_PARALLEL", 9),
 		NegotiationMaxRounds:      getInt("NEGOTIATION_MAX_ROUNDS", 4),
-		ApprovalExpiry:            getDuration("APPROVAL_EXPIRY", 72*time.Hour),
 		ShipDeadline:              getDuration("SHIP_DEADLINE", 7*24*time.Hour),
 		AutoCompleteAfter:         getDuration("AUTO_COMPLETE_AFTER", 9*24*time.Hour),
 		TickTimeBudget:            getDuration("TICK_TIME_BUDGET", 50*time.Second),

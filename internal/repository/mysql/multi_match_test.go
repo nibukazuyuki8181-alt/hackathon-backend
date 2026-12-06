@@ -8,7 +8,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 )
@@ -107,12 +106,11 @@ func (w *world) agree(negID uint64, price uint32) {
 	w.t.Helper()
 	r := NewNegotiationRepository(w.db)
 	if err := r.Record(w.ctx, negID, domain.SideBuyer, 0, domain.Move{Action: domain.ActOffer, Price: price, Message: "この金額でお願いします"}, "v1",
-		domain.Outcome{Status: domain.NegRunning, Round: 0, NextTurn: domain.SideSeller}, nil); err != nil {
+		domain.Outcome{Status: domain.NegRunning, Round: 0, NextTurn: domain.SideSeller}); err != nil {
 		w.t.Fatal(err)
 	}
-	exp := time.Now().Add(72 * time.Hour)
 	if err := r.Record(w.ctx, negID, domain.SideSeller, 1, domain.Move{Action: domain.ActAccept, Price: price, Message: "お受けします"}, "v1",
-		domain.Outcome{Status: domain.NegAgreed, Round: 1, Agreed: &price}, &exp); err != nil {
+		domain.Outcome{Status: domain.NegAgreed, Round: 1, Agreed: &price}); err != nil {
 		w.t.Fatal(err)
 	}
 }
@@ -173,21 +171,23 @@ func countOf(list []string, want string) (n int) {
 	return
 }
 
-// 1つの探しものには、商品を3件まで同時に並べる。4件目は枠が空くまで始めない。
-// 1件を見送る・期限切れになると枠が空き、探しものと出品のそれぞれに「次の相手を探す」job が積まれて、次の候補との交渉が始まる。
+// 1つの探しものには、商品を上限（ここでは3件）まで同時に並べる。4件目は枠が空くまで始めない。
+// 1件を見送ると枠が空き、探しものと出品のそれぞれに「次の相手を探す」job が積まれて、次の候補との交渉が始まる。
+// 金額がまとまった候補には期限がない（12/7 から）ので、買うか見送るまで枠を使い続ける。
 func TestMultiMatch_IntentLinesUpThreeItems(t *testing.T) {
 	w := newWorld(t)
 	buyer := w.user("buyer")
 	in := w.intent(buyer, 9000)
+	limits := domain.MatchLimits{PerIntent: 3, PerItem: 5}
 	var items []domain.Item
-	for i := 0; i < 4; i++ {
+	for i := 0; i < 5; i++ {
 		items = append(items, w.item(w.user("seller"), 5000))
 	}
 	negs := make([]uint64, 3)
 	for i := 0; i < 3; i++ {
 		negs[i] = w.start(items[i], in)
 	}
-	if _, res := w.try(items[3], in, domain.MatchLimits{}); res != domain.StartIntentFull {
+	if _, res := w.try(items[3], in, limits); res != domain.StartIntentFull {
 		t.Fatalf("4th item = %v, want StartIntentFull (3 per intent)", res)
 	}
 	// 探しものも出品も、状態は募集中のまま（状態では排他しない）
@@ -205,7 +205,7 @@ func TestMultiMatch_IntentLinesUpThreeItems(t *testing.T) {
 		t.Errorf("a full intent must not be a candidate: %d", len(c))
 	}
 
-	// 2件の金額がまとまる。一覧・詳細には、まとまったもの → 相談中 の順に並び、金額・期限・写真はまとまったものにだけ入る
+	// 2件の金額がまとまる。一覧・詳細には、まとまったもの → 相談中 の順に並び、金額・写真はまとまったものにだけ入る（期限はない）
 	w.agree(negs[0], 6000)
 	w.agree(negs[1], 5500)
 	got, _ = NewIntentRepository(w.db).Find(w.ctx, in.ID)
@@ -213,7 +213,7 @@ func TestMultiMatch_IntentLinesUpThreeItems(t *testing.T) {
 		t.Fatalf("candidates = %+v", got.Candidates)
 	}
 	for _, c := range got.Candidates[:2] {
-		if c.Status != domain.NegAgreed || c.AgreedPrice == nil || c.ExpiresAt == nil || c.ItemImage == "" || c.ItemName == "" {
+		if c.Status != domain.NegAgreed || c.AgreedPrice == nil || c.ExpiresAt != nil || c.ItemImage == "" || c.ItemName == "" {
 			t.Errorf("agreed candidate = %+v", c)
 		}
 	}
@@ -233,25 +233,21 @@ func TestMultiMatch_IntentLinesUpThreeItems(t *testing.T) {
 	if w.matchStatus(negs[0]) != "closed" {
 		t.Errorf("a declined pair must be closed")
 	}
-	fourth, res := w.try(items[3], in, domain.MatchLimits{})
+	fourth, res := w.try(items[3], in, limits)
 	if res != domain.StartOK {
 		t.Fatalf("after declining one, the 4th item should start: %v", res)
 	}
 	// 見送った組み合わせは、もう始まらない
-	if _, res := w.try(items[0], in, domain.MatchLimits{}); res == domain.StartOK {
+	if _, res := w.try(items[0], in, limits); res == domain.StartOK {
 		t.Error("a declined pair must not start again")
 	}
 
-	// 期限切れでも同じように枠が空く
-	beforeIntent = w.jobs(domain.JobMatchIntent, in.ID)
-	if ok, _, err := NewReviewRepository(w.db).Expire(w.ctx, negs[1], time.Now().Add(100*time.Hour)); err != nil || !ok {
-		t.Fatalf("expire = %v %v", ok, err)
+	// まとまった候補は期限で消えず、枠を使い続ける（5件目は始まらない）
+	if _, res := w.try(items[4], in, limits); res != domain.StartIntentFull {
+		t.Errorf("agreed candidates keep their slots: %v", res)
 	}
-	if w.jobs(domain.JobMatchIntent, in.ID) != beforeIntent+1 {
-		t.Errorf("expiry must enqueue a re-search for the intent")
-	}
-	if got, _ := NewIntentRepository(w.db).Find(w.ctx, in.ID); len(got.Candidates) != 2 || got.Status != domain.IntentActive {
-		t.Errorf("after expiry: %s %+v", got.Status, got.Candidates)
+	if got, _ := NewIntentRepository(w.db).Find(w.ctx, in.ID); len(got.Candidates) != 3 || got.MatchedCount() != 1 || got.Status != domain.IntentActive {
+		t.Errorf("after declining one: %s %+v", got.Status, got.Candidates)
 	}
 	_ = fourth
 }

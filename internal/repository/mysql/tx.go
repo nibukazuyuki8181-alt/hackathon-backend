@@ -32,14 +32,6 @@ func enqueueJob(ctx context.Context, tx *sql.Tx, jobType string, refID uint64) e
 	return nil
 }
 
-// enqueueJobAfter は、after 後に実行する job を積む。
-func enqueueJobAfter(ctx context.Context, tx *sql.Tx, jobType string, refID uint64, afterMicros int64) error {
-	if _, err := tx.ExecContext(ctx, `INSERT INTO jobs (type, ref_id, run_after) VALUES (?, ?, UTC_TIMESTAMP(3) + INTERVAL ? MICROSECOND)`, jobType, refID, afterMicros); err != nil {
-		return fmt.Errorf("enqueue %s: %w", jobType, err)
-	}
-	return nil
-}
-
 // notify は、お知らせを作り、メールを送る job を積む（状態の変更と同じトランザクションの中で呼ぶ）。
 // テスト用アカウントにはメールを送らない。
 func notify(ctx context.Context, tx *sql.Tx, userID uint64, typ string, refID uint64) error {
@@ -121,7 +113,7 @@ func rematchIntent(ctx context.Context, tx *sql.Tx, intentID uint64) error {
 }
 
 // release は、終わった交渉の組み合わせを閉じ（もうマッチングしない）、空いた枠で、出品と探しものがそれぞれ次の相手を探す job を積む。
-// 不成立・見送り・期限切れで使う。出品・探しものの状態は変えない（交渉は複数の相手と同時に進めるので、状態では排他しない）。
+// 不成立・見送りで使う。出品・探しものの状態は変えない（交渉は複数の相手と同時に進めるので、状態では排他しない）。
 // 削除された・止めている側には job を積まない。
 func release(ctx context.Context, tx *sql.Tx, negID uint64) error {
 	var itemID, intentID uint64

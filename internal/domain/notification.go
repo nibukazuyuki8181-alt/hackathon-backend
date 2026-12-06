@@ -17,7 +17,7 @@ const (
 	NotifyPurchased     NotificationType = "purchased"        // 購入者へ: 購入した（RefID は取引）
 	NotifyFailed        NotificationType = "failed"           // 両方へ: まとまらなかった（また探しに出かける）
 	NotifyDeclined      NotificationType = "declined"         // 両方へ: 購入者が見送った
-	NotifyExpired       NotificationType = "expired"          // 両方へ: 購入手続きの期限（3日）が切れた
+	NotifyExpired       NotificationType = "expired"          // 購入手続きの期限が切れた（12/7 で期限をなくしたので、もう出さない。前のお知らせの表示のために残す）
 	NotifySoldOut       NotificationType = "sold_out"         // 購入者へ: 金額がまとまっていた商品が、先にほかの人に売れた（RefID は交渉）
 	NotifyShipped       NotificationType = "shipped"          // 購入者へ: 発送された
 	NotifyDelivered     NotificationType = "delivered"        // 出品者へ: 購入者が受け取った

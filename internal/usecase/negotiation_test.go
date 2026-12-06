@@ -20,7 +20,7 @@ type memNegs struct {
 }
 
 func (m *memNegs) Find(context.Context, uint64) (domain.Negotiation, error) { return m.n, nil }
-func (m *memNegs) Record(_ context.Context, _ uint64, side domain.Side, seen int, mv domain.Move, _ string, out domain.Outcome, _ *time.Time) error {
+func (m *memNegs) Record(_ context.Context, _ uint64, side domain.Side, seen int, mv domain.Move, _ string, out domain.Outcome) error {
 	if seen != len(m.n.Messages) {
 		return domain.ErrConflict
 	}
@@ -60,8 +60,6 @@ type memReviews struct {
 	declined int
 	shipped  []uint64
 	order    domain.Order
-	expires  *time.Time // 確認待ちの期限（nil なら、もう確認待ちではない）
-	expired  []uint64
 	// 購入のときに決めた発送の期限と、発送のときに決めた自動完了の日時
 	shipDeadline, autoCompleteAt time.Time
 }
@@ -75,23 +73,6 @@ func (m *memReviews) Approve(_ context.Context, _ uint64, expected uint32, requi
 	return 12, nil
 }
 func (m *memReviews) Decline(context.Context, uint64) error { m.declined++; return nil }
-func (m *memReviews) Expire(_ context.Context, id uint64, now time.Time) (bool, *time.Time, error) {
-	if m.expires == nil {
-		return false, nil, nil // もう確認待ちではない
-	}
-	if m.expires.After(now) {
-		return false, m.expires, nil
-	}
-	m.expired = append(m.expired, id)
-	m.expires = nil
-	return true, nil, nil
-}
-func (m *memReviews) OverdueAgreed(_ context.Context, now time.Time, _ int) ([]uint64, error) {
-	if m.expires != nil && !m.expires.After(now) {
-		return []uint64{9}, nil
-	}
-	return nil, nil
-}
 func (m *memReviews) Approvals(context.Context, uint64) (bool, bool, []string, error) {
 	return false, true, nil, nil
 }
@@ -143,7 +124,7 @@ func setupNeg(agents *scriptAgents) (*NegotiationUsecase, *memNegs) {
 	items := &memItems{rows: map[uint64]domain.ItemDetail{1: {Item: domain.Item{ID: 1, CategoryID: 1, MinPrice: &min, NegotiationStyle: domain.StyleBalanced}}}}
 	intents := &memIntents{rows: map[uint64]domain.Intent{2: {ID: 2, MaxPrice: 7000, NegotiationStyle: domain.StyleBalanced}}}
 	negs := &memNegs{n: domain.Negotiation{ID: 9, ItemID: 1, IntentID: 2, BuyerID: 100, SellerID: 200, Status: domain.NegRunning, MaxRounds: 4, NextTurn: domain.SideBuyer}}
-	return NewNegotiationUsecase(negs, items, intents, memCategories{}, agents, 72*time.Hour, time.Now), negs
+	return NewNegotiationUsecase(negs, items, intents, memCategories{}, agents, time.Now), negs
 }
 
 const okMsg = "状態が良さそうなので、この金額でお願いします。"
@@ -366,47 +347,6 @@ func TestTurn_DemoBuyerPurchasesAutomatically(t *testing.T) {
 	// その買い手が購入すると、相手役の出品者はすぐ発送する
 	if _, err := uc.Approve(context.Background(), domain.User{ID: 100}, 9, 6000); err != nil || len(reviews.shipped) != 1 {
 		t.Errorf("demo seller ships = %v %+v", err, reviews)
-	}
-}
-
-// 期限切れの job が少し早く動いても、期限切れにならないままにしない: まだ期限でなければ、期限まで待って積み直す。
-func TestExpire_TooEarlyIsRequeued(t *testing.T) {
-	uc, _, reviews := setupReview(&scriptAgents{}, false, false)
-	now := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
-	uc.now = func() time.Time { return now }
-	at := now.Add(3 * time.Second) // job が3秒早く動いた
-	reviews.expires = &at
-	err := uc.Expire(context.Background(), 9)
-	if !errors.Is(err, ErrNotYet) || len(reviews.expired) != 0 {
-		t.Fatalf("early expire = %v %+v", err, reviews.expired)
-	}
-	if w := NotYetWait(err); w < 3*time.Second || w > 5*time.Second {
-		t.Errorf("wait = %v", w)
-	}
-	// 期限になったら終わらせる
-	now = at
-	if err := uc.Expire(context.Background(), 9); err != nil || len(reviews.expired) != 1 {
-		t.Fatalf("expire at the deadline = %v %+v", err, reviews.expired)
-	}
-	// もう確認待ちでなければ（購入・見送り）何もしない。積み直しもしない
-	if err := uc.Expire(context.Background(), 9); err != nil || len(reviews.expired) != 1 {
-		t.Errorf("expire after the end = %v", err)
-	}
-}
-
-// job が失われても、tick の見回りが期限を過ぎた交渉を拾う。
-func TestExpireOverdue(t *testing.T) {
-	uc, _, reviews := setupReview(&scriptAgents{}, false, false)
-	now := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
-	uc.now = func() time.Time { return now }
-	at := now.Add(time.Minute)
-	reviews.expires = &at
-	if n, err := uc.ExpireOverdue(context.Background()); err != nil || n != 0 {
-		t.Fatalf("before the deadline = %d %v", n, err)
-	}
-	now = now.Add(2 * time.Minute)
-	if n, err := uc.ExpireOverdue(context.Background()); err != nil || n != 1 || len(reviews.expired) != 1 {
-		t.Fatalf("after the deadline = %d %v", n, err)
 	}
 }
 

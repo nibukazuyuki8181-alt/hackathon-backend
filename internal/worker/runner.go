@@ -148,7 +148,7 @@ func (r *Runner) run(ctx context.Context, job domain.Job) {
 		log.WarnContext(base, "ai busy, will retry soon", "error", err)
 		settle("postpone", func(c context.Context) error { return r.jobs.Postpone(c, job.ID, r.jitter(AIBusyWait)) })
 	case errors.Is(err, usecase.ErrNotYet):
-		// まだ実行する時刻ではなかった（期限切れの job が少し早く動いた など）。回数に数えずに積み直す
+		// まだ実行する時刻ではなかった（実行する時刻の前に job が動いた など）。回数に数えずに積み直す
 		settle("postpone", func(c context.Context) error { return r.jobs.Postpone(c, job.ID, usecase.NotYetWait(err)) })
 	case job.Attempts+1 < r.maxAttempts:
 		log.WarnContext(base, "job failed, will retry", "error", err)

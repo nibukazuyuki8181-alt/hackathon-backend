@@ -1,9 +1,6 @@
 package domain
 
-import (
-	"testing"
-	"time"
-)
+import "testing"
 
 // 購入（購入者の承認）を確定してよいかの決まり。確かめる順は 状態 → 金額 → 住所 → 支払い方法 → 商品。
 func TestPurchaseCheck(t *testing.T) {
@@ -34,16 +31,5 @@ func TestPurchaseCheck(t *testing.T) {
 		if got := in.Err(); got != c.want {
 			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
 		}
-	}
-}
-
-func TestExpiryWait(t *testing.T) {
-	now := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
-	later, past := now.Add(2*time.Second), now.Add(-time.Second)
-	if ExpiryWait(nil, now) != 0 || ExpiryWait(&past, now) != 0 || ExpiryWait(&now, now) != 0 {
-		t.Error("no deadline or already due: no wait")
-	}
-	if ExpiryWait(&later, now) != 2*time.Second {
-		t.Errorf("wait = %v", ExpiryWait(&later, now))
 	}
 }
