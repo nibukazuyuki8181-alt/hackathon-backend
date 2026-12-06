@@ -167,7 +167,7 @@ UNIQUE (item_id, purchase_intent_id)
 | ref_id | BIGINT UNSIGNED | × | PK（items.id か purchase_intents.id。外部キーは張らない） |
 | text_hash | CHAR(64) | × | もとの文章とモデル名から作った印。同じなら作り直さない |
 | dims | SMALLINT UNSIGNED | × | 次元 |
-| vector | MEDIUMBLOB | × | float32 のリトルエンディアンの並び |
+| vec | MEDIUMBLOB | × | float32 のリトルエンディアンの並び |
 | updated_at | DATETIME(3) | × | |
 
 ### negotiations
