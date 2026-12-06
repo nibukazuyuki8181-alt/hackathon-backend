@@ -72,29 +72,58 @@ func NewIntentPublicView(in Intent) IntentPublicView {
 		DesiredCondition: in.Conditions.DesiredCondition, Summary: MaskMoney(in.Conditions.Summary)}
 }
 
-// JudgeMatchInput は一致の判定の入力。
+// JudgeMatchInput は採点の入力。
 type JudgeMatchInput struct {
 	Intent IntentPublicView
 	Item   ItemPublicView
+	// IntentText は、購入者が書いた文章（文中の金額は伏せる）。「父へのプレゼント」のような、条件に直しきれない要望を読むために、
+	// 採点係（どちらの側でもない）にだけ渡す。交渉係には渡さない。
+	IntentText string
+	// IntentCategory は、探しものの分類の名前（目安。分類が違っても、要望に合えばよい）。
+	IntentCategory string
 }
 
-// MatchJudgement は一致の判定の結果。
+// NewJudgeMatchInput は、採点の入力を作る。
+func NewJudgeMatchInput(in Intent, intentCategory string, item ItemDetail, itemCategory string) JudgeMatchInput {
+	return JudgeMatchInput{Intent: NewIntentPublicView(in), Item: NewItemPublicView(item, itemCategory),
+		IntentText: MaskMoney(in.OriginalText), IntentCategory: intentCategory}
+}
+
+// DefaultMatchMinScore は、交渉に進む点数の下限の既定値（MATCH_MIN_SCORE）。
+// 12/6 に、相手役の出品239件に、ざっくりした要望を含む探しもの18個を当てて決めた（実装指示 L 章の表）。
+// ちょうど 70 点は「かろうじて合う」もの（雨の日にボストンバッグ など）が多く、75 点以上に、明らかに合わないものはなかった。
+const DefaultMatchMinScore = 75
+
+// MatchJudgement は採点の結果。
+// 12/6 から、AI は 0〜100 の点数（Score）を返し、Status は点数から Go が決める（NormalizeJudgement）。
 type MatchJudgement struct {
-	Status          MatchStatus // match / possible / no_match のどれか
+	Status          MatchStatus // match / possible / no_match のどれか（点数と、確かめられなかった条件から決める）
+	Score           int         // 探しものの要望に、どれだけ合うか（0〜100）
+	Scored          bool        // AI が採点した（Score が意味を持つ）。Go のふるいで決めた判定は false
+	Similarity      float64     // 1段目（Embedding）の類似度（記録用。使わなかったときは 0）
 	UnconfirmedKeys []string    // 必ずほしい条件のうち、出品で確かめられなかったもの
 	PreferredHits   int         // あればうれしい条件のうち、満たしているものの数
 	Reason          string      // 記録用（画面には出さない）
 }
 
-// NormalizeJudgement は AI の判定を検証する。知らない状態は no_match にする。
-func NormalizeJudgement(j MatchJudgement, in JudgeMatchInput) MatchJudgement {
-	switch j.Status {
-	case MatchYes, MatchPossible, MatchNo:
-	default:
-		j.Status = MatchNo
+// NormalizeJudgement は AI の採点を検証して、状態を決める。
+//   - 点数は 0〜100 に収める
+//   - 点数が minScore に届かなければ no_match（交渉しない。判定は残すので、条件・内容が変わるまで採点し直さない）
+//   - 届いていて、確かめられなかった「必ずほしい」条件があれば possible、なければ match
+func NormalizeJudgement(j MatchJudgement, in JudgeMatchInput, minScore int) MatchJudgement {
+	if j.Score < 0 {
+		j.Score = 0
 	}
-	if j.Status == MatchYes && len(j.UnconfirmedKeys) > 0 {
+	if j.Score > 100 {
+		j.Score = 100
+	}
+	switch {
+	case j.Score < minScore:
+		j.Status = MatchNo
+	case len(j.UnconfirmedKeys) > 0:
 		j.Status = MatchPossible
+	default:
+		j.Status = MatchYes
 	}
 	if j.PreferredHits < 0 {
 		j.PreferredHits = 0
@@ -115,18 +144,22 @@ type Candidate struct {
 	ItemID        uint64
 	IntentID      uint64
 	Status        MatchStatus
+	Score         int // 採点の点数（0〜100）
 	OverlapWidth  uint32
 	PreferredHits int
 	RegisteredAt  time.Time // 相手（候補の側）が登録した日時
 }
 
 // RankCandidates は、交渉相手を選ぶ順に並べる（要件一覧 6章）:
-// 一致の確かさ（一致 > 一致の可能性あり）→ あればうれしい条件の一致数 → 金額の重なりの幅 → 登録の早さ。
-// （12/3 変更: 希望により合う相手を、金額の重なりより先にする）
+// 採点の点数 → 一致の確かさ（一致 > 一致の可能性あり）→ あればうれしい条件の一致数 → 金額の重なりの幅 → 登録の早さ。
+// （12/3 変更: 希望により合う相手を、金額の重なりより先にする。12/6 変更: 点数をいちばん先にする）
 func RankCandidates(cs []Candidate) []Candidate {
 	out := append([]Candidate{}, cs...)
 	sort.SliceStable(out, func(i, j int) bool {
 		a, b := out[i], out[j]
+		if a.Score != b.Score {
+			return a.Score > b.Score
+		}
 		if (a.Status == MatchYes) != (b.Status == MatchYes) {
 			return a.Status == MatchYes
 		}
@@ -176,18 +209,38 @@ const (
 	StartUnavailable                        // どちらかが募集中でない・この組み合わせはもう交渉した
 )
 
+// EligibleItem / EligibleIntent は、ふるい（募集中・自分のもの・相手役どうし・ブロック・枠・閉じた組み合わせ）を通った相手。
+// 分類では絞っていない。金額の重なりと商品の状態は、これを使って Go で確かめる（EligibleItem.Sieve）。
+type EligibleItem struct {
+	ID           uint64
+	CategoryID   uint32
+	MinPrice     uint32
+	Condition    Condition
+	RegisteredAt time.Time
+	Judged       bool // 「一致」「一致の可能性あり」の判定が残っている（採点し直さずに候補にする）
+	RuledOut     bool // この組み合わせは、もう候補にならない（不一致・金額が重ならない・閉じた・交渉した）。類似度の順位には数える
+}
+
+type EligibleIntent struct {
+	ID               uint64
+	CategoryID       uint32
+	MaxPrice         uint32
+	DesiredCondition Condition
+	RegisteredAt     time.Time
+	Judged           bool
+	RuledOut         bool
+}
+
 // MatchRepository はマッチングの読み書き。
 type MatchRepository interface {
-	// CandidateIntents は、出品に合いそうな探しもの（categoryIDs のどれか＝出品の分類かその上・募集中・本人以外・
-	// 進行中の交渉が perIntent 件より少ない）を最大 limit 件。
-	// 外すのは、不一致・金額が重ならない・閉じた組み合わせと、交渉の記録がある組み合わせだけ
-	// （条件を変えた・止めたために取り消してあった交渉は、記録に数えない）。
-	// 一致・一致の可能性ありの判定が残っている組み合わせは、候補に残す（StoredJudgement で使い直す）。
-	// どちらかが相手を避ける設定をしている組み合わせ（user_blocks）は、候補にしない。
-	CandidateIntents(ctx context.Context, item Item, categoryIDs []uint32, limit, perIntent int) ([]Intent, error)
-	// CandidateItems は、探しものに合いそうな出品（categoryIDs のどれか＝探しものの分類かその下・募集中・売却の打診を受付中・金額が空欄でない・
-	// 本人以外・進行中の交渉が perItem 件より少ない）を最大 limit 件。外す組み合わせは CandidateIntents と同じ。
-	CandidateItems(ctx context.Context, intent Intent, categoryIDs []uint32, limit, perItem int) ([]ItemDetail, error)
+	// EligibleItems は、探しものの相手になりうる出品のすべて（募集中・売却の打診を受付中・金額が空欄でない・本人以外・
+	// 進行中の交渉が perItem 件より少ない）。分類では絞らない（12/6 から。分類をまたぐ要望を拾うため）。登録の早い順。
+	// 外す組み合わせ: テスト用アカウントどうし・どちらかが相手を避ける設定をしている組み合わせ。
+	// 判定が「不一致」「金額が重ならない」・閉じた・交渉の記録がある組み合わせは、外さずに RuledOut を立てて返す（類似度の順位に数えるため）。
+	EligibleItems(ctx context.Context, intent Intent, perItem int) ([]EligibleItem, error)
+	// EligibleIntents は、出品の相手になりうる探しもののすべて（募集中・本人以外・進行中の交渉が perIntent 件より少ない）。
+	// 分類では絞らない。外す組み合わせと RuledOut は EligibleItems と同じ。登録の早い順。
+	EligibleIntents(ctx context.Context, item Item, perIntent int) ([]EligibleIntent, error)
 	// StoredJudgement は、その組み合わせに残っている「一致」「一致の可能性あり」の判定（なければ ok=false）。
 	// あれば Gemini を呼び直さずに候補として使う。条件を変えた・止めたために取り消してあった組み合わせは、判定し直すので ok=false。
 	StoredJudgement(ctx context.Context, itemID, intentID uint64) (j MatchJudgement, ok bool, err error)

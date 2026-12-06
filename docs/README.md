@@ -21,6 +21,7 @@
 - 〜.example のアドレスにはメールを送らない
 - 会員登録（POST /me）では、ニックネーム・氏名・フリガナ・生年月日・利用規約への同意（agree_terms）・メール通知の希望（email_notify）を受け取る。氏名と生年月日は本人の画面にだけ返す。メールアドレスの確認（Firebase の email_verified）が済んでいない人は、GET/POST /me 以外を 403 email_not_verified にする（REQUIRE_EMAIL_VERIFIED）
 - 特集（GET /features）は internal/usecase/features.json を季節ごとに入れ替える。探している人の数は、募集中の探しものを分類ごとに数える（足あと GET /street は 12/4 にやめた）
-- 出品すると、まず下調べ（research_item）をする。商品が特定できれば（型番・書名など）、Gemini が Google 検索で公開情報を調べて要約し（items.knowledge）、一致の判定と交渉係に渡す。漠然とした探しもの（「中学生が読めるハッピーエンドの小説」）にも合わせられる。同じカテゴリ・同じ名前は30日間使い回す。相手役の出品の下調べ（research_seed）は、ほかの job がないときだけ進める。FEATURE_RESEARCH / RESEARCH_SEARCH で止められる
+- 出品すると、まず下調べ（research_item）をする。商品が特定できれば（型番・書名など）、Gemini が Google 検索で公開情報を調べて要約し（items.knowledge）、マッチングの採点と交渉係に渡す。漠然とした探しもの（「中学生が読めるハッピーエンドの小説」）にも合わせられる。同じカテゴリ・同じ名前は30日間使い回す。相手役の出品の下調べ（research_seed）は、ほかの job がないときだけ進める。FEATURE_RESEARCH / RESEARCH_SEARCH で止められる
+- マッチング（12/6〜）は2段: ① 出品・探しものを文章にして Embedding（gemini-embedding-001、768次元）にし、embeddings に保存。コサイン類似度の上位20件を、分類をまたいで拾う（ベクトルがない相手は今までどおり分類の木から補う）② 状態・金額の重なりを Go でふるう ③ Gemini（軽いモデル）が 0〜100 点で採点し、75点以上の相手とだけ、点数の高い順に枠まで交渉する。届かない組み合わせは「不一致」として残し、条件・内容が変わるまで採点し直さない。点数と理由は matches に残すだけで画面には出さない。ベクトルは match_item / match_intent の job（作成・変更・下調べの完了で積まれる）で作り直し、まだないものは tick ごとに最大100件ずつ作る
 - 外部サービス（Gemini、メール、画像、ログイン、時刻、jobs の呼び出し元）はインターフェース越しにし、設定値・プロンプト・機能フラグはコードの外に出して、デモ直前まで調整できるようにする
 - Gemini は `location=global` で呼ぶ。標準は `gemini-3.5-flash`、軽い判定は `gemini-3.1-flash-lite`（技術検証で確認済み。gemini-2.5系はこのプロジェクトでは使えない）
