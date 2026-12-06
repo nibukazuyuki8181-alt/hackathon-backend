@@ -25,7 +25,7 @@ func (r *EmbeddingRepository) Find(ctx context.Context, kind domain.EmbedKind, i
 		for _, id := range ids[start:end] {
 			parts = append(parts, strconv.FormatUint(id, 10))
 		}
-		rows, err := r.db.QueryContext(ctx, `SELECT ref_id, text_hash, vector FROM embeddings WHERE kind = ? AND ref_id IN (`+strings.Join(parts, ", ")+`)`, string(kind))
+		rows, err := r.db.QueryContext(ctx, `SELECT ref_id, text_hash, vec FROM embeddings WHERE kind = ? AND ref_id IN (`+strings.Join(parts, ", ")+`)`, string(kind))
 		if err != nil {
 			return nil, fmt.Errorf("find embeddings: %w", err)
 		}
@@ -50,8 +50,8 @@ func (r *EmbeddingRepository) Find(ctx context.Context, kind domain.EmbedKind, i
 
 // Save は、ベクトルを保存する（あれば書きかえる）。
 func (r *EmbeddingRepository) Save(ctx context.Context, kind domain.EmbedKind, e domain.Embedding) error {
-	_, err := r.db.ExecContext(ctx, `INSERT INTO embeddings (kind, ref_id, text_hash, dims, vector) VALUES (?, ?, ?, ?, ?)
-		ON DUPLICATE KEY UPDATE text_hash = VALUES(text_hash), dims = VALUES(dims), vector = VALUES(vector)`,
+	_, err := r.db.ExecContext(ctx, `INSERT INTO embeddings (kind, ref_id, text_hash, dims, vec) VALUES (?, ?, ?, ?, ?)
+		ON DUPLICATE KEY UPDATE text_hash = VALUES(text_hash), dims = VALUES(dims), vec = VALUES(vec)`,
 		string(kind), e.RefID, e.Hash, len(e.Vector), domain.EncodeVector(e.Vector))
 	if err != nil {
 		return fmt.Errorf("save embedding: %w", err)
