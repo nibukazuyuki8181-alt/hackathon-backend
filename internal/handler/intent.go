@@ -58,7 +58,7 @@ type ownIntent struct {
 }
 
 // intentCandidate は、探しものに並んでいる候補1つ。status は matched（金額がまとまった。購入できる）か negotiating（金額を相談中）。
-// 商品名・金額・写真・期限は、金額がまとまった候補にだけ入る（相談中の候補は null。商品は、金額がまとまるまで見せない）。
+// 商品名・写真は、すべての候補に入る。金額・期限は、金額がまとまった候補にだけ入る（相談中の候補は null。12/7 に、相談中も写真で見せると決めた）。
 // 購入の確認の画面は GET /negotiations/{negotiation_id}（写真は全枚数）。
 type intentCandidate struct {
 	NegotiationID uint64     `json:"negotiation_id"`
@@ -74,12 +74,12 @@ func (h *intentHandler) toOwnIntent(r *http.Request, it domain.Intent) ownIntent
 		NegotiationStyle: string(it.NegotiationStyle), Status: string(domain.IntentDisplayStatus(it)), NegotiationID: it.NegotiationID, ConversationID: it.ConversationID,
 		MatchedCount: it.MatchedCount(), NegotiatingCount: it.NegotiatingCount(), Candidates: make([]intentCandidate, 0, len(it.Candidates))}
 	for _, c := range it.Candidates {
-		if c.Status != domain.NegAgreed {
-			out.Candidates = append(out.Candidates, intentCandidate{NegotiationID: c.NegotiationID, Status: "negotiating"})
-			continue
-		}
 		name := c.ItemName
 		cand := intentCandidate{NegotiationID: c.NegotiationID, Status: "matched", ItemName: &name, AgreedPrice: c.AgreedPrice, ExpiresAt: c.ExpiresAt}
+		if c.Status != domain.NegAgreed {
+			// 相談中は、金額（と期限）を伏せて、商品名と写真だけを返す（探すタブで写真の四角に並べる。12/7 決定）
+			cand = intentCandidate{NegotiationID: c.NegotiationID, Status: "negotiating", ItemName: &name}
+		}
 		if u := signedURL(r, h.storage, c.ItemImage); u != "" {
 			cand.ImageURL = &u
 		}

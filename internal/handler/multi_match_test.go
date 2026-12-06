@@ -52,11 +52,11 @@ func TestIntent_CandidatesShape(t *testing.T) {
 				t.Errorf("%s: matched.%s = %v, want %v", name, k, matched[k], v)
 			}
 		}
-		// 相談中の候補: 商品名・金額・写真・期限は null（項目は必ずある）
-		if talking["negotiation_id"] != 7.0 || talking["status"] != "negotiating" {
+		// 相談中の候補: 商品名と写真は返す（12/7）。金額・期限は null（項目は必ずある）
+		if talking["negotiation_id"] != 7.0 || talking["status"] != "negotiating" || talking["item_name"] != "相談中の商品" || talking["image_url"] != "https://img.example/items/9/b.jpg" {
 			t.Errorf("%s: talking candidate = %v", name, talking)
 		}
-		for _, k := range []string{"item_name", "agreed_price", "image_url", "expires_at"} {
+		for _, k := range []string{"agreed_price", "expires_at"} {
 			if v, ok := talking[k]; !ok || v != nil {
 				t.Errorf("%s: talking.%s = %#v (present %v), want null", name, k, v, ok)
 			}
@@ -68,9 +68,6 @@ func TestIntent_CandidatesShape(t *testing.T) {
 		t.Fatalf("%d %s", rec.Code, rec.Body)
 	}
 	check("detail", one)
-	if strings.Contains(rec.Body.String(), "相談中の商品") || strings.Contains(rec.Body.String(), "items/9/b.jpg") {
-		t.Errorf("an item still under negotiation must not be shown: %s", rec.Body)
-	}
 	rec = do(h, http.MethodGet, "/me/intents", "token-v1", "")
 	var list []map[string]any
 	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil || rec.Code != http.StatusOK || len(list) != 1 {
