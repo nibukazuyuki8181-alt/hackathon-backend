@@ -186,6 +186,7 @@ type myRatingResponse struct {
 	Comment   string    `json:"comment"`
 	Role      string    `json:"role"`
 	ItemName  string    `json:"item_name"`
+	RaterName string    `json:"rater_name"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
@@ -198,7 +199,7 @@ func (h *meHandler) ratings(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]myRatingResponse, 0, len(list))
 	for _, rt := range list {
-		out = append(out, myRatingResponse{Stars: rt.Stars, Comment: rt.Comment, Role: string(rt.Role), ItemName: rt.ItemName, CreatedAt: rt.CreatedAt})
+		out = append(out, myRatingResponse{Stars: rt.Stars, Comment: rt.Comment, Role: string(rt.Role), ItemName: rt.ItemName, RaterName: rt.RaterName, CreatedAt: rt.CreatedAt})
 	}
 	writeJSON(w, http.StatusOK, out)
 }

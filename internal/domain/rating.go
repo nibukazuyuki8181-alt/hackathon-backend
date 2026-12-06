@@ -54,12 +54,13 @@ func RatingPublic(bothRated bool, deliveredAt *time.Time, now time.Time) bool {
 // PublicBefore は、「受け取りがこの時刻より前の取引は、評価の受け付けが終わっている」という境目（SQL で公開済みを選ぶのに使う）。
 func PublicBefore(now time.Time) time.Time { return now.Add(-RateWindow) }
 
-// ReceivedRating は、もらった評価（公開されたもの）。評価した人の名前は持たない。
+// ReceivedRating は、もらった評価（公開されたもの）。RaterName は評価した人の表示名（取引の画面でも相手に見えている名前）。
 type ReceivedRating struct {
 	Stars     uint8
 	Comment   string
 	Role      Side   // 評価された人の、その取引での立場（seller / buyer）
 	ItemName  string // その取引の商品名（本人向けの一覧にだけ出す）
+	RaterName string // 評価した人の表示名
 	CreatedAt time.Time
 }
 

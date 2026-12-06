@@ -540,13 +540,14 @@ paths:
                   rating_count: { type: integer }
                   recent_ratings:
                     type: array
-                    description: 公開された評価の新しい順5件（評価した人の名前は入らない）
+                    description: 公開された評価の新しい順5件（rater_name は評価した人の表示名）
                     items:
                       type: object
                       properties:
                         stars: { type: integer, minimum: 1, maximum: 5 }
                         comment: { type: string }
                         role: { type: string, enum: [buyer, seller], description: 評価された人のその取引での立場 }
+                        rater_name: { type: string, description: 評価した人の表示名 }
                         created_at: { type: string, format: date-time }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -700,7 +701,7 @@ paths:
       tags: [M1 認証]
       summary: 自分がもらった公開済みの評価の一覧（新しい順、最大50件）
       responses:
-        "200": { description: "[{stars, comment, role: seller | buyer（自分のその取引での立場）, item_name, created_at}]" }
+        "200": { description: "[{stars, comment, role: seller | buyer（自分のその取引での立場）, item_name, rater_name（評価した人の表示名）, created_at}]" }
 
   /orders/{id}/cancel-request:
     parameters: [{ $ref: "#/components/parameters/Id" }]
