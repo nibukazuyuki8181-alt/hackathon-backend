@@ -2,6 +2,7 @@ package gemini
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
@@ -94,5 +95,23 @@ func TestParseReplyLines(t *testing.T) {
 	got := domain.NormalizeReplySuggestions(parseReplyLines("1. LINEのIDを教えてください\n2. こちらのメッセージでお願いします。\n3. a\n4. b\n5. c"))
 	if !reflect.DeepEqual(got, []string{"こちらのメッセージでお願いします。", "a", "b"}) {
 		t.Errorf("normalized = %q", got)
+	}
+}
+
+// 採点の答え: 4行を読む。印のゆれ（全角のコロン・飾り）を受け入れ、点数が読めなければ失敗、確かめられなかった条件の行がなければ安全な側（未確認あり）に倒す。
+func TestParseJudgeText(t *testing.T) {
+	j, ok := parseJudgeText("```\nSCORE: 85\nUNCONFIRMED: 色, model\nPREFERRED: 2\nREASON: 青い文字盤の腕時計で要望に合う。\n```")
+	if !ok || j.Score != 85 || len(j.UnconfirmedKeys) != 2 || j.UnconfirmedKeys[0] != "色" || j.PreferredHits != 2 || !strings.HasPrefix(j.Reason, "青い") || !j.Scored {
+		t.Errorf("got %+v %v", j, ok)
+	}
+	j, ok = parseJudgeText("**SCORE：** ９０\nUNCONFIRMED: なし\nPREFERRED：0\nREASON：合う")
+	if !ok || j.Score != 90 || len(j.UnconfirmedKeys) != 0 || j.UnconfirmedKeys == nil {
+		t.Errorf("got %+v %v", j, ok)
+	}
+	if _, ok := parseJudgeText("この商品は合います"); ok {
+		t.Error("an answer without a score should fail")
+	}
+	if j, ok := parseJudgeText("SCORE: 75\nREASON: x"); !ok || len(j.UnconfirmedKeys) != 1 {
+		t.Errorf("a missing UNCONFIRMED line should count as unconfirmed: %+v", j)
 	}
 }

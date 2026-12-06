@@ -307,14 +307,14 @@ func TestJobsAndStartNegotiation(t *testing.T) {
 	}
 
 	m := NewMatchRepository(db)
-	cands, err := m.CandidateIntents(ctx, domain.Item{ID: it.ID, OwnerID: seller.ID, CategoryID: 106}, []uint32{106, 105, 100}, 10, 3)
+	cands, err := openIntents(m.EligibleIntents(ctx, domain.Item{ID: it.ID, OwnerID: seller.ID, CategoryID: 106}, 3))
 	if err != nil || len(cands) != 1 || cands[0].ID != in.ID {
 		t.Fatalf("candidates = %+v, %v", cands, err)
 	}
-	if own, _ := m.CandidateIntents(ctx, domain.Item{ID: it.ID, OwnerID: buyer.ID, CategoryID: 106}, []uint32{106, 105, 100}, 10, 3); len(own) != 0 {
+	if own, _ := openIntents(m.EligibleIntents(ctx, domain.Item{ID: it.ID, OwnerID: buyer.ID, CategoryID: 106}, 3)); len(own) != 0 {
 		t.Error("own intent should not be a candidate")
 	}
-	items, err := m.CandidateItems(ctx, in, []uint32{105, 106, 107, 108, 109}, 10, 5)
+	items, err := openItems(m.EligibleItems(ctx, in, 5))
 	if err != nil || len(items) != 1 {
 		t.Fatalf("candidate items = %d, %v", len(items), err)
 	}
@@ -326,11 +326,11 @@ func TestJobsAndStartNegotiation(t *testing.T) {
 		t.Error("duplicate match should return the same id")
 	}
 	// 一致と判定しただけ（交渉に進んでいない）の組み合わせは、候補に残る。判定は Gemini を呼び直さずに使い直せる
-	if c, _ := m.CandidateIntents(ctx, domain.Item{ID: it.ID, OwnerID: seller.ID, CategoryID: 106}, []uint32{106, 105, 100}, 10, 3); len(c) != 1 {
-		t.Errorf("a matched pair without a negotiation should stay a candidate: %d", len(c))
+	if c, _ := openIntents(m.EligibleIntents(ctx, domain.Item{ID: it.ID, OwnerID: seller.ID, CategoryID: 106}, 3)); len(c) != 1 || !c[0].Judged {
+		t.Errorf("a matched pair without a negotiation should stay a candidate (with its judgement): %+v", c)
 	}
-	if c, _ := m.CandidateItems(ctx, in, []uint32{105, 106, 107, 108, 109}, 10, 5); len(c) != 1 {
-		t.Errorf("a matched pair without a negotiation should stay a candidate (items): %d", len(c))
+	if c, _ := openItems(m.EligibleItems(ctx, in, 5)); len(c) != 1 || !c[0].Judged || c[0].MinPrice == 0 || c[0].Condition == "" {
+		t.Errorf("a matched pair without a negotiation should stay a candidate (items): %+v", c)
 	}
 	if j, ok, err := m.StoredJudgement(ctx, it.ID, in.ID); err != nil || !ok || j.Status != domain.MatchYes || j.PreferredHits != 2 {
 		t.Errorf("stored judgement = %+v %v %v", j, ok, err)
@@ -340,10 +340,10 @@ func TestJobsAndStartNegotiation(t *testing.T) {
 		if _, err := db.Exec(`UPDATE matches SET status = ? WHERE id = ?`, st, matchID); err != nil {
 			t.Fatal(err)
 		}
-		if c, _ := m.CandidateIntents(ctx, domain.Item{ID: it.ID, OwnerID: seller.ID, CategoryID: 106}, []uint32{106, 105, 100}, 10, 3); len(c) != 0 {
+		if c, _ := openIntents(m.EligibleIntents(ctx, domain.Item{ID: it.ID, OwnerID: seller.ID, CategoryID: 106}, 3)); len(c) != 0 {
 			t.Errorf("%s pair should not be a candidate again", st)
 		}
-		if c, _ := m.CandidateItems(ctx, in, []uint32{105, 106, 107, 108, 109}, 10, 5); len(c) != 0 {
+		if c, _ := openItems(m.EligibleItems(ctx, in, 5)); len(c) != 0 {
 			t.Errorf("%s pair should not be a candidate again (items)", st)
 		}
 		if _, ok, _ := m.StoredJudgement(ctx, it.ID, in.ID); ok {
@@ -372,7 +372,7 @@ func TestJobsAndStartNegotiation(t *testing.T) {
 		t.Errorf("should not start twice: %v", res)
 	}
 	// 交渉の記録がある組み合わせは、判定が「一致」のままでも候補にしない
-	if c, _ := m.CandidateIntents(ctx, domain.Item{ID: it.ID, OwnerID: seller.ID, CategoryID: 106}, []uint32{106, 105, 100}, 10, 3); len(c) != 0 {
+	if c, _ := openIntents(m.EligibleIntents(ctx, domain.Item{ID: it.ID, OwnerID: seller.ID, CategoryID: 106}, 3)); len(c) != 0 {
 		t.Error("a negotiated pair should not be a candidate again")
 	}
 	if n, _ := m.CountRunningNegotiations(ctx); n != 1 {
@@ -1384,20 +1384,20 @@ func TestReportsAndBlocks(t *testing.T) {
 		MinPrice: u32(5000), NegotiationStyle: domain.StyleBalanced, Status: domain.ItemActive, AcceptOffers: true}, nil, []uint64{img.ID})
 	want, _ := NewIntentRepository(db).Create(ctx, domain.Intent{UserID: buyerID, OriginalText: "別の探しもの", MaxPrice: 7000, NegotiationStyle: domain.StyleBalanced,
 		Status: domain.IntentActive, Conditions: domain.IntentConditions{CategoryID: 105, DesiredCondition: domain.ConditionFair}})
-	if c, err := m.CandidateIntents(ctx, domain.Item{ID: other.ID, OwnerID: sellerID, CategoryID: 106}, []uint32{106, 105, 100}, 10, 3); err != nil || len(c) != 0 {
+	if c, err := openIntents(m.EligibleIntents(ctx, domain.Item{ID: other.ID, OwnerID: sellerID, CategoryID: 106}, 3)); err != nil || len(c) != 0 {
 		t.Errorf("item -> blocked buyer's intents = %d %v", len(c), err)
 	}
-	if c, err := m.CandidateItems(ctx, want, []uint32{105, 106, 107, 108, 109}, 10, 5); err != nil || len(c) != 0 {
+	if c, err := openItems(m.EligibleItems(ctx, want, 5)); err != nil || len(c) != 0 {
 		t.Errorf("intent -> blocked seller's items = %d %v", len(c), err)
 	}
 	// ほかの人とは、いままでどおり組み合わせる
 	third, _ := NewUserRepository(db).Create(ctx, domain.User{FirebaseUID: "rb-third", Email: "t@x", DisplayName: "t", Role: domain.RoleUser})
 	theirs, _ := NewIntentRepository(db).Create(ctx, domain.Intent{UserID: third.ID, OriginalText: "充電器", MaxPrice: 7000, NegotiationStyle: domain.StyleBalanced,
 		Status: domain.IntentActive, Conditions: domain.IntentConditions{CategoryID: 105, DesiredCondition: domain.ConditionFair}})
-	if c, _ := m.CandidateIntents(ctx, domain.Item{ID: other.ID, OwnerID: sellerID, CategoryID: 106}, []uint32{106, 105, 100}, 10, 3); len(c) != 1 || c[0].ID != theirs.ID {
+	if c, _ := openIntents(m.EligibleIntents(ctx, domain.Item{ID: other.ID, OwnerID: sellerID, CategoryID: 106}, 3)); len(c) != 1 || c[0].ID != theirs.ID {
 		t.Errorf("other users are still candidates: %+v", c)
 	}
-	if c, _ := m.CandidateItems(ctx, theirs, []uint32{105, 106, 107, 108, 109}, 10, 5); len(c) != 2 { // 戻ってきた出品と、別の出品
+	if c, _ := openItems(m.EligibleItems(ctx, theirs, 5)); len(c) != 2 { // 戻ってきた出品と、別の出品
 		t.Errorf("third user's candidates = %d", len(c))
 	}
 }

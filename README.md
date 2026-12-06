@@ -19,7 +19,7 @@ UTTCハッカソン（Webコース）で開発している、**交渉型のフ�
 | --- | --- |
 | バックエンド | Go（クリーンアーキテクチャ: handler / usecase / domain / repository / worker） |
 | フロントエンド | React + TypeScript（[hackathon-frontend](https://github.com/nibukazuyuki8181-alt/hackathon-frontend)） |
-| AI | Gemini（Vertex AI）: 写真と説明文の読み取り、探しものの条件への変換、一致の判定、交渉 |
+| AI | Gemini（Vertex AI）: 写真と説明文の読み取り、探しものの条件への変換、マッチングの採点（Embedding で拾った候補を 0〜100 点で）、交渉 |
 | 実行環境 | Cloud Run（バックエンド）、Vercel（フロントエンド） |
 | データベース | Cloud SQL（MySQL 8.0）。ローカルは Docker Compose |
 | 認証 | Firebase Authentication |

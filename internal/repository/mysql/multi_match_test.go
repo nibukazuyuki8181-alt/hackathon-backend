@@ -201,7 +201,7 @@ func TestMultiMatch_IntentLinesUpThreeItems(t *testing.T) {
 	}
 	// 枠が埋まった探しものは、ほかの出品の候補にも出てこない（判定の Gemini を呼ばないため）
 	m := NewMatchRepository(w.db)
-	if c, _ := m.CandidateIntents(w.ctx, items[3], []uint32{106, 105, 100}, 10, 3); len(c) != 0 {
+	if c, _ := openIntents(m.EligibleIntents(w.ctx, items[3], 3)); len(c) != 0 {
 		t.Errorf("a full intent must not be a candidate: %d", len(c))
 	}
 
@@ -290,7 +290,7 @@ func TestMultiMatch_ItemNegotiatesWithSeveralBuyers(t *testing.T) {
 	}
 	// 枠が埋まった出品は、ほかの探しものの候補に出てこない
 	m := NewMatchRepository(w.db)
-	if c, _ := m.CandidateItems(w.ctx, w.intent(w.user("b4"), 9000), []uint32{105, 106, 107, 108, 109}, 10, 3); len(c) != 0 {
+	if c, _ := openItems(m.EligibleItems(w.ctx, w.intent(w.user("b4"), 9000), 3)); len(c) != 0 {
 		t.Errorf("a full item must not be a candidate: %d", len(c))
 	}
 	// 出品者へのお知らせ: 「買い手が見つかりました」が1回だけ。金額がまとまったこと（agreed）は知らせない
@@ -574,7 +574,7 @@ func TestMultiMatch_SellerEditsWhileNegotiating(t *testing.T) {
 	if n, _ := NewNegotiationRepository(w.db).Find(w.ctx, nA); n.EndReason != domain.EndChanged {
 		t.Errorf("end reason after the seller's edit = %q, want changed", n.EndReason)
 	}
-	cands, err := m.CandidateIntents(w.ctx, it, []uint32{106, 105, 100}, 10, 3)
+	cands, err := openIntents(m.EligibleIntents(w.ctx, it, 3))
 	if err != nil || len(cands) != 1 || cands[0].ID != inA.ID {
 		t.Fatalf("candidates after the edit = %+v %v (the suspended pair should come back)", cands, err)
 	}
@@ -629,7 +629,7 @@ func TestMultiMatch_SellerEditsWhileNegotiating(t *testing.T) {
 	if _, res, err := m.StartNegotiation(w.ctx, domain.Candidate{MatchID: matchC, ItemID: it.ID, IntentID: inC.ID}, 4, domain.MatchLimits{}); err != nil || res != domain.StartUnavailable {
 		t.Errorf("a pair judged no_match must not restart: %v %v", res, err)
 	}
-	if c, _ := m.CandidateIntents(w.ctx, it, []uint32{106, 105, 100}, 10, 3); len(c) != 1 || c[0].ID != inA.ID {
+	if c, _ := openIntents(m.EligibleIntents(w.ctx, it, 3)); len(c) != 1 || c[0].ID != inA.ID {
 		t.Errorf("candidates = %+v, want only the still-suspended pair A (B is negotiating, C is no_match)", c)
 	}
 

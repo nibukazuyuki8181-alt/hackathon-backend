@@ -6,6 +6,8 @@ info:
     hackathon-backend の API。FE の型はこのファイルから openapi-typescript で生成する。
     非公開の情報（min_price、max_price、original_text、negotiation_style、人の指示）は本人向けのスキーマにだけ含める。
     金額はすべて円の整数。
+    マッチング（12/6〜）: 出品・探しものを登録・変更すると、裏で「Embedding で似た相手を広く拾う（上位20件）→ Gemini が 0〜100 点で採点 → 基準点（75）以上の相手とだけ交渉を始める」。
+    点数・理由・類似度は matches に記録するだけで、どの API の応答にも出さない（応答の形は変えていない）。
 servers:
   - url: https://{service}.run.app
     variables:

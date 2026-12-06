@@ -29,6 +29,9 @@ type Options struct {
 	Timeout       time.Duration
 	// ResearchSearch なら、出品の下調べで Google 検索を使う（グラウンディング。Gemini 3 は月5,000回まで無料、超えると従量課金）
 	ResearchSearch bool
+	// EmbedModel・EmbedDims は、マッチングの候補を拾うための Embedding のモデルと次元（embed.go）。空・0 なら Embedding を使わない
+	EmbedModel string
+	EmbedDims  int
 }
 
 // Client は Gemini の呼び出し。
@@ -276,54 +279,11 @@ func (c *Client) generateText(ctx context.Context, model, system, user string, s
 //     （呼び出し側は「混雑」として扱い、交渉を不成立にせず、あとでやり直す）
 //   - 待っても直らないもの（そのほかの 4xx・認証情報の誤り＝設定の誤り）は domain.ErrAIConfig（仕事の失敗にする）
 func (c *Client) call(ctx context.Context, model string, payload map[string]any) (string, error) {
-	body, err := json.Marshal(payload)
-	if err != nil {
-		return "", err
-	}
-	tok, err := c.tokens.Token()
-	if err != nil {
-		return "", fmt.Errorf("%w: gemini token: %v", domain.ErrAIConfig, err)
-	}
 	url := fmt.Sprintf("%s/v1/projects/%s/locations/%s/publishers/google/models/%s:generateContent",
 		c.endpoint, c.opts.Project, c.opts.Location, model)
-	var raw []byte
-	for attempt := 0; ; attempt++ {
-		req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
-		if err != nil {
-			return "", err
-		}
-		req.Header.Set("Content-Type", "application/json")
-		req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
-		req.Header.Set("X-Goog-User-Project", c.opts.Project)
-		var failure error
-		res, err := c.http.Do(req)
-		if err != nil {
-			// タイムアウト・通信エラー。待てば直る見込みがある
-			failure = fmt.Errorf("gemini request: %v", err)
-			var te interface{ Timeout() bool }
-			if errors.As(err, &te) && te.Timeout() {
-				// 時間切れは、ここではやり直さない（すでに長く待たせている。やり直しは呼び出し側＝job に任せる）
-				return "", fmt.Errorf("%w: %v", domain.ErrAIBusy, failure)
-			}
-		} else {
-			raw, _ = io.ReadAll(io.LimitReader(res.Body, 4<<20))
-			res.Body.Close()
-			if res.StatusCode == http.StatusOK {
-				break
-			}
-			if !transient(res.StatusCode) {
-				return "", fmt.Errorf("%w: gemini status %d: %.300s", domain.ErrAIConfig, res.StatusCode, raw)
-			}
-			failure = fmt.Errorf("gemini status %d: %.300s", res.StatusCode, raw)
-		}
-		if ctx.Err() != nil || attempt >= len(retryWaits) {
-			return "", fmt.Errorf("%w: %v", domain.ErrAIBusy, failure)
-		}
-		select {
-		case <-ctx.Done():
-			return "", fmt.Errorf("%w: %v", domain.ErrAIBusy, ctx.Err())
-		case <-time.After(retryWaits[attempt]):
-		}
+	raw, err := c.post(ctx, url, payload)
+	if err != nil {
+		return "", err
 	}
 	var resp struct {
 		Candidates []struct {
@@ -348,6 +308,56 @@ func (c *Client) call(ctx context.Context, model string, payload map[string]any)
 		}
 	}
 	return text, nil
+}
+
+// post は、Vertex AI に JSON を1回送って、答えの本文を返す（失敗の分け方とやり直しは call の説明のとおり）。
+func (c *Client) post(ctx context.Context, url string, payload map[string]any) ([]byte, error) {
+	body, err := json.Marshal(payload)
+	if err != nil {
+		return nil, err
+	}
+	tok, err := c.tokens.Token()
+	if err != nil {
+		return nil, fmt.Errorf("%w: gemini token: %v", domain.ErrAIConfig, err)
+	}
+	for attempt := 0; ; attempt++ {
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Authorization", "Bearer "+tok.AccessToken)
+		req.Header.Set("X-Goog-User-Project", c.opts.Project)
+		var failure error
+		res, err := c.http.Do(req)
+		if err != nil {
+			// タイムアウト・通信エラー。待てば直る見込みがある
+			failure = fmt.Errorf("gemini request: %v", err)
+			var te interface{ Timeout() bool }
+			if errors.As(err, &te) && te.Timeout() {
+				// 時間切れは、ここではやり直さない（すでに長く待たせている。やり直しは呼び出し側＝job に任せる）
+				return nil, fmt.Errorf("%w: %v", domain.ErrAIBusy, failure)
+			}
+		} else {
+			raw, _ := io.ReadAll(io.LimitReader(res.Body, 4<<20))
+			res.Body.Close()
+			if res.StatusCode == http.StatusOK {
+				return raw, nil
+			}
+			if !transient(res.StatusCode) {
+				return nil, fmt.Errorf("%w: gemini status %d: %.300s", domain.ErrAIConfig, res.StatusCode, raw)
+			}
+			failure = fmt.Errorf("gemini status %d: %.300s", res.StatusCode, raw)
+		}
+		if ctx.Err() != nil || attempt >= len(retryWaits) {
+			return nil, fmt.Errorf("%w: %v", domain.ErrAIBusy, failure)
+		}
+		select {
+		case <-ctx.Done():
+			return nil, fmt.Errorf("%w: %v", domain.ErrAIBusy, ctx.Err())
+		case <-time.After(retryWaits[attempt]):
+		}
+	}
 }
 
 // retryWaits は、混雑・一時的な障害のときに待つ時間（この回数だけやり直す）。

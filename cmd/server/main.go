@@ -114,6 +114,8 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		Temperature:    cfg.GeminiTemperature,
 		Timeout:        cfg.GeminiTimeout,
 		ResearchSearch: cfg.ResearchSearch,
+		EmbedModel:     cfg.GeminiEmbedModel,
+		EmbedDims:      cfg.GeminiEmbedDims,
 	})
 	if err != nil {
 		db.Close()
@@ -124,6 +126,11 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 	matcher := usecase.NewMatchUsecase(mysql.NewMatchRepository(db), mysql.NewItemRepository(db), mysql.NewIntentRepository(db),
 		mysql.NewCategoryRepository(db), jobRepo, ai, cfg.MatchCandidateLimit, cfg.MaxConcurrentNegotiations, cfg.NegotiationMaxRounds).
 		WithLimits(domain.MatchLimits{PerIntent: cfg.IntentMaxParallel, PerItem: cfg.ItemMaxParallel})
+	if cfg.GeminiEmbedModel != "" {
+		matcher.WithRecommend(ai, mysql.NewEmbeddingRepository(db), cfg.MatchTopK, cfg.MatchMinScore, cfg.MatchJudgeParallel)
+	} else {
+		matcher.WithRecommend(nil, nil, cfg.MatchTopK, cfg.MatchMinScore, cfg.MatchJudgeParallel)
+	}
 	runner := worker.NewRunner(jobRepo, cfg.JobMaxAttempts).WithJobTimeout(cfg.JobTimeout)
 	runner.Handle(domain.JobMatchItem, matcher.MatchItem)
 	var researcher domain.ItemResearcher
@@ -198,8 +205,16 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 			Runner: runner, Budget: cfg.TickTimeBudget, UserBudget: cfg.UserRunBudget,
 			Audience: cfg.TickAudience, ServiceAccount: cfg.TickServiceAcct, AllowUnverified: cfg.AllowUnverifiedInternal(),
 			Sweep: func(ctx context.Context) error {
-				_, err := negotiator.ExpireOverdue(ctx)
-				return err
+				if _, err := negotiator.ExpireOverdue(ctx); err != nil {
+					return err
+				}
+				// ベクトルがまだない出品・探しもの（本番に出す前からあるもの・作るのに失敗したもの）を、少しずつ作る
+				if n, err := matcher.EmbedMissing(ctx, embedPerTick); err != nil {
+					slog.WarnContext(ctx, "embed missing failed", "error", err)
+				} else if n > 0 {
+					slog.InfoContext(ctx, "embedded", "count", n)
+				}
+				return nil
 			},
 			Seed:   func(ctx context.Context) (any, error) { return seeder.Reset(ctx) },
 			Sample: func(ctx context.Context, email string) (any, error) { return sampler.Fill(ctx, email) },
@@ -211,6 +226,9 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 	}
 	return deps, func() { db.Close() }, nil
 }
+
+// embedPerTick は、tick 1回の見回りで作るベクトルの数の上限（出品・探しもの、それぞれ）。
+const embedPerTick = 100
 
 // seedUsers は、デモ用データの入れ直しで使う利用者まわり（会員と住所）をまとめる。
 type seedUsers struct {

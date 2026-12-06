@@ -13,8 +13,12 @@ import (
 
 var (
 	// 行の先頭の印（全角のコロン・前後の空白・飾りの記号・大文字小文字のゆれを受け入れる）
-	knownLine = regexp.MustCompile(`(?i)^[\s*#>\-・]*KNOWN\s*[:：]\s*(.*)$`)
-	linksLine = regexp.MustCompile(`(?i)^[\s*#>\-・]*LINKS\s*[:：]\s*(.*)$`)
+	scoreLine       = regexp.MustCompile(`(?i)^[\s*#>\-・]*SCORE\s*[:：]\s*\**\s*([0-9０-９]{1,3})`)
+	unconfirmedLine = regexp.MustCompile(`(?i)^[\s*#>\-・]*UNCONFIRMED\s*[:：]\s*(.*)$`)
+	preferredLine   = regexp.MustCompile(`(?i)^[\s*#>\-・]*PREFERRED\s*[:：]\s*\**\s*([0-9０-９]{1,2})`)
+	reasonLine      = regexp.MustCompile(`(?i)^[\s*#>\-・]*REASON\s*[:：]\s*(.*)$`)
+	knownLine       = regexp.MustCompile(`(?i)^[\s*#>\-・]*KNOWN\s*[:：]\s*(.*)$`)
+	linksLine       = regexp.MustCompile(`(?i)^[\s*#>\-・]*LINKS\s*[:：]\s*(.*)$`)
 	// 答えの本文の前置き（「答え:」「ANSWER:」）
 	answerLabel = regexp.MustCompile(`(?i)^[\s*#>\-・]*(ANSWER|答え|回答)\s*[:：]\s*`)
 	// コードの囲み（``` や ```text）だけの行
@@ -127,4 +131,52 @@ func unquote(s string) string {
 		return strings.TrimSpace(inner)
 	}
 	return s
+}
+
+// parseJudgeText は、採点の答え（SCORE / UNCONFIRMED / PREFERRED / REASON の4行）を読む。
+// SCORE の行が読めなければ ok=false（採点できなかった）。UNCONFIRMED が読めない・ないときは「確かめられなかった条件なし」とせず、
+// 安全な側に倒すために "unknown" を1つ入れる（「一致の可能性あり」になる）。点数の範囲などの検査は domain.NormalizeJudgement に任せる。
+func parseJudgeText(text string) (domain.MatchJudgement, bool) {
+	j := domain.MatchJudgement{Scored: true}
+	gotScore, gotUnconfirmed := false, false
+	for _, l := range lines(text) {
+		switch {
+		case !gotScore && scoreLine.MatchString(l):
+			j.Score, gotScore = atoiWide(scoreLine.FindStringSubmatch(l)[1]), true
+		case !gotUnconfirmed && unconfirmedLine.MatchString(l):
+			gotUnconfirmed = true
+			j.UnconfirmedKeys = []string{}
+			v := strings.TrimSpace(unconfirmedLine.FindStringSubmatch(l)[1])
+			if v == "" || strings.Contains(v, "なし") || strings.EqualFold(strings.Trim(v, "。.「」\"'`*[]"), "none") {
+				continue
+			}
+			for _, k := range strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == '、' || r == '，' || r == '[' || r == ']' }) {
+				if k = strings.Trim(strings.TrimSpace(k), "\"'`*「」"); k != "" {
+					j.UnconfirmedKeys = append(j.UnconfirmedKeys, k)
+				}
+			}
+		case preferredLine.MatchString(l):
+			j.PreferredHits = atoiWide(preferredLine.FindStringSubmatch(l)[1])
+		case reasonLine.MatchString(l):
+			j.Reason = strings.TrimSpace(reasonLine.FindStringSubmatch(l)[1])
+		}
+	}
+	if !gotUnconfirmed {
+		j.UnconfirmedKeys = []string{"unknown"}
+	}
+	return j, gotScore
+}
+
+// atoiWide は、全角の数字も読む（読めなければ 0）。
+func atoiWide(s string) int {
+	n := 0
+	for _, r := range s {
+		switch {
+		case r >= '0' && r <= '9':
+			n = n*10 + int(r-'0')
+		case r >= '０' && r <= '９':
+			n = n*10 + int(r-'０')
+		}
+	}
+	return n
 }

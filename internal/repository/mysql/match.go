@@ -60,71 +60,66 @@ func demoUser(id string) string {
 	return "EXISTS (SELECT 1 FROM users u WHERE u.id = " + id + " AND u.is_demo = TRUE)"
 }
 
-// CandidateIntents は、出品に合いそうな探しもの（枠が空いているもの）を、登録の早い順に最大 limit 件。
-func (r *MatchRepository) CandidateIntents(ctx context.Context, item domain.Item, categoryIDs []uint32, limit, perIntent int) ([]domain.Intent, error) {
-	if len(categoryIDs) == 0 {
-		return nil, nil
-	}
+// judgedPair は「その組み合わせ（matches の行 m）に、使える「一致」「一致の可能性あり」の判定が残っている」という条件（StoredJudgement と同じ）。
+const judgedPair = `(m.status IN ('match','possible') AND NOT EXISTS (SELECT 1 FROM negotiations n WHERE n.match_id = m.id AND n.status = 'cancelled'))`
+
+// EligibleItems は、探しものの相手になりうる出品（枠が空いているもの）のすべてを、出品の早い順に。分類では絞らない。
+// もう候補にならない組み合わせも、RuledOut を立てて返す（類似度の順位に数えるため）。
+func (r *MatchRepository) EligibleItems(ctx context.Context, intent domain.Intent, perItem int) ([]domain.EligibleItem, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT `+intentColumns+` FROM purchase_intents pi
-		WHERE pi.status = 'active' AND pi.category_id IN (`+idList(categoryIDs)+`) AND pi.user_id <> ?
-		  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.item_id = ? AND m.purchase_intent_id = pi.id AND `+ruledOut+`)
-		  AND NOT (`+demoUser("pi.user_id")+` AND `+demoUser("?")+`)
-		  AND NOT `+avoiding("pi.user_id", strconv.FormatUint(item.OwnerID, 10))+`
-		  AND `+openOfIntent("pi.id")+` < ?
-		ORDER BY pi.created_at, pi.id
-		LIMIT ?`, item.OwnerID, item.ID, item.OwnerID, perIntent, limit)
+		SELECT i.id, i.category_id, i.min_price, i.`+"`condition`"+`, i.created_at,
+		  EXISTS (SELECT 1 FROM matches m WHERE m.purchase_intent_id = ? AND m.item_id = i.id AND `+judgedPair+`),
+		  EXISTS (SELECT 1 FROM matches m WHERE m.purchase_intent_id = ? AND m.item_id = i.id AND `+ruledOut+`)
+		FROM items i
+		WHERE i.status = 'active' AND i.accept_offers = TRUE AND i.min_price IS NOT NULL AND i.owner_id <> ?
+		  AND NOT (`+demoUser("i.owner_id")+` AND `+demoUser("?")+`)
+		  AND NOT `+avoiding("i.owner_id", strconv.FormatUint(intent.UserID, 10))+`
+		  AND `+openOfItem("i.id")+` < ?
+		ORDER BY i.created_at, i.id`, intent.ID, intent.ID, intent.UserID, intent.UserID, perItem)
 	if err != nil {
-		return nil, fmt.Errorf("candidate intents: %w", err)
+		return nil, fmt.Errorf("eligible items: %w", err)
 	}
 	defer rows.Close()
-	var out []domain.Intent
+	var out []domain.EligibleItem
 	for rows.Next() {
-		it, err := scanIntent(rows)
-		if err != nil {
+		var e domain.EligibleItem
+		var cond string
+		if err := rows.Scan(&e.ID, &e.CategoryID, &e.MinPrice, &cond, &e.RegisteredAt, &e.Judged, &e.RuledOut); err != nil {
 			return nil, err
 		}
-		out = append(out, it)
+		e.Condition = domain.Condition(cond)
+		out = append(out, e)
 	}
 	return out, rows.Err()
 }
 
-// CandidateItems は、探しものに合いそうな出品（枠が空いているもの）を、出品の早い順に最大 limit 件。
-func (r *MatchRepository) CandidateItems(ctx context.Context, intent domain.Intent, categoryIDs []uint32, limit, perItem int) ([]domain.ItemDetail, error) {
-	if len(categoryIDs) == 0 {
-		return nil, nil
-	}
+// EligibleIntents は、出品の相手になりうる探しもの（枠が空いているもの）のすべてを、登録の早い順に。分類では絞らない。
+func (r *MatchRepository) EligibleIntents(ctx context.Context, item domain.Item, perIntent int) ([]domain.EligibleIntent, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT i.id FROM items i
-		WHERE i.status = 'active' AND i.accept_offers = TRUE AND i.min_price IS NOT NULL AND i.category_id IN (`+idList(categoryIDs)+`) AND i.owner_id <> ?
-		  AND NOT EXISTS (SELECT 1 FROM matches m WHERE m.purchase_intent_id = ? AND m.item_id = i.id AND `+ruledOut+`)
-		  AND NOT (`+demoUser("i.owner_id")+` AND `+demoUser("?")+`)
-		  AND NOT `+avoiding("i.owner_id", strconv.FormatUint(intent.UserID, 10))+`
-		  AND `+openOfItem("i.id")+` < ?
-		ORDER BY i.created_at, i.id
-		LIMIT ?`, intent.UserID, intent.ID, intent.UserID, perItem, limit)
+		SELECT pi.id, pi.category_id, pi.max_price, pi.desired_condition, pi.created_at,
+		  EXISTS (SELECT 1 FROM matches m WHERE m.item_id = ? AND m.purchase_intent_id = pi.id AND `+judgedPair+`),
+		  EXISTS (SELECT 1 FROM matches m WHERE m.item_id = ? AND m.purchase_intent_id = pi.id AND `+ruledOut+`)
+		FROM purchase_intents pi
+		WHERE pi.status = 'active' AND pi.user_id <> ?
+		  AND NOT (`+demoUser("pi.user_id")+` AND `+demoUser("?")+`)
+		  AND NOT `+avoiding("pi.user_id", strconv.FormatUint(item.OwnerID, 10))+`
+		  AND `+openOfIntent("pi.id")+` < ?
+		ORDER BY pi.created_at, pi.id`, item.ID, item.ID, item.OwnerID, item.OwnerID, perIntent)
 	if err != nil {
-		return nil, fmt.Errorf("candidate items: %w", err)
+		return nil, fmt.Errorf("eligible intents: %w", err)
 	}
-	var ids []uint64
+	defer rows.Close()
+	var out []domain.EligibleIntent
 	for rows.Next() {
-		var id uint64
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
+		var e domain.EligibleIntent
+		var cond string
+		if err := rows.Scan(&e.ID, &e.CategoryID, &e.MaxPrice, &cond, &e.RegisteredAt, &e.Judged, &e.RuledOut); err != nil {
 			return nil, err
 		}
-		ids = append(ids, id)
+		e.DesiredCondition = domain.Condition(cond)
+		out = append(out, e)
 	}
-	rows.Close()
-	out := make([]domain.ItemDetail, 0, len(ids))
-	for _, id := range ids {
-		d, err := r.items.FindDetail(ctx, id)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, d)
-	}
-	return out, nil
+	return out, rows.Err()
 }
 
 // SaveMatch は判定を保存する。同じ組み合わせがすでにあれば、その id を返す（判定は書きかえない）。
@@ -134,16 +129,21 @@ func (r *MatchRepository) SaveMatch(ctx context.Context, itemID, intentID uint64
 	if err != nil {
 		return 0, err
 	}
+	// 点数・類似度は、採点した組み合わせだけ（Go のふるいで決めた判定・前の方式の判定は NULL）
+	var score, sim any
+	if j.Scored {
+		score, sim = j.Score, j.Similarity
+	}
 	if _, err := r.db.ExecContext(ctx, `
-		INSERT INTO matches (item_id, purchase_intent_id, status, unconfirmed_keys, preferred_hits, reason) VALUES (?, ?, ?, ?, ?, ?)
-		ON DUPLICATE KEY UPDATE id = id`, itemID, intentID, string(j.Status), keys, j.PreferredHits, nullString(j.Reason)); err != nil {
+		INSERT INTO matches (item_id, purchase_intent_id, status, score, similarity, unconfirmed_keys, preferred_hits, reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+		ON DUPLICATE KEY UPDATE id = id`, itemID, intentID, string(j.Status), score, sim, keys, j.PreferredHits, nullString(j.Reason)); err != nil {
 		return 0, fmt.Errorf("save match: %w", err)
 	}
 	if _, err := r.db.ExecContext(ctx, `
-		UPDATE matches m SET m.status = ?, m.unconfirmed_keys = ?, m.preferred_hits = ?, m.reason = ?
+		UPDATE matches m SET m.status = ?, m.score = ?, m.similarity = ?, m.unconfirmed_keys = ?, m.preferred_hits = ?, m.reason = ?
 		WHERE m.item_id = ? AND m.purchase_intent_id = ? AND m.status <> 'closed'
 		  AND EXISTS (SELECT 1 FROM negotiations n WHERE n.match_id = m.id AND n.status = 'cancelled')`,
-		string(j.Status), keys, j.PreferredHits, nullString(j.Reason), itemID, intentID); err != nil {
+		string(j.Status), score, sim, keys, j.PreferredHits, nullString(j.Reason), itemID, intentID); err != nil {
 		return 0, fmt.Errorf("save match again: %w", err)
 	}
 	var id uint64
@@ -158,9 +158,10 @@ func (r *MatchRepository) StoredJudgement(ctx context.Context, itemID, intentID 
 	var status string
 	var keys []byte
 	var reason sql.NullString
-	err := r.db.QueryRowContext(ctx, `SELECT m.status, m.unconfirmed_keys, m.preferred_hits, m.reason FROM matches m
-		WHERE m.item_id = ? AND m.purchase_intent_id = ? AND m.status IN ('match','possible')
-		  AND NOT EXISTS (SELECT 1 FROM negotiations n WHERE n.match_id = m.id AND n.status = 'cancelled')`, itemID, intentID).Scan(&status, &keys, &j.PreferredHits, &reason)
+	var score sql.NullInt64
+	var sim sql.NullFloat64
+	err := r.db.QueryRowContext(ctx, `SELECT m.status, m.score, m.similarity, m.unconfirmed_keys, m.preferred_hits, m.reason FROM matches m
+		WHERE m.item_id = ? AND m.purchase_intent_id = ? AND `+judgedPair, itemID, intentID).Scan(&status, &score, &sim, &keys, &j.PreferredHits, &reason)
 	if errors.Is(err, sql.ErrNoRows) {
 		return j, false, nil
 	}
@@ -168,6 +169,11 @@ func (r *MatchRepository) StoredJudgement(ctx context.Context, itemID, intentID 
 		return j, false, fmt.Errorf("stored judgement: %w", err)
 	}
 	j.Status, j.Reason = domain.MatchStatus(status), reason.String
+	// 前の方式で判定した組み合わせ（点数がない）は、基準点ちょうどとして並べる
+	j.Score, j.Scored, j.Similarity = domain.DefaultMatchMinScore, score.Valid, sim.Float64
+	if score.Valid {
+		j.Score = int(score.Int64)
+	}
 	_ = json.Unmarshal(keys, &j.UnconfirmedKeys)
 	if j.UnconfirmedKeys == nil {
 		j.UnconfirmedKeys = []string{}
