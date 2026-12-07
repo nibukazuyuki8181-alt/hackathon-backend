@@ -117,9 +117,11 @@ func (r *IntentRepository) Find(ctx context.Context, id uint64) (domain.Intent, 
 // candidates は、探しものごとの、進行中の交渉（候補）を、1回の問い合わせで返す。
 // 並びは、金額がまとまったもの → 相談中、それぞれ新しい順。
 func (r *IntentRepository) candidates(ctx context.Context, where string, arg any) (map[uint64][]domain.IntentCandidate, error) {
-	rows, err := r.db.QueryContext(ctx, `SELECT m.purchase_intent_id, n.id, n.status, i.name,
+	// liked は、購入者（探しものの本人）自身のいいねだけを見る
+	rows, err := r.db.QueryContext(ctx, `SELECT m.purchase_intent_id, n.id, n.status, i.id, i.name,
 		COALESCE((SELECT object_name FROM item_images im WHERE im.item_id = i.id ORDER BY sort_order LIMIT 1), ''),
-		n.agreed_price, n.expires_at
+		n.agreed_price, n.expires_at,
+		EXISTS(SELECT 1 FROM item_likes l WHERE l.user_id = n.buyer_id AND l.item_id = i.id)
 		FROM negotiations n
 		JOIN matches m ON m.id = n.match_id
 		JOIN items i ON i.id = n.item_id
@@ -136,7 +138,7 @@ func (r *IntentRepository) candidates(ctx context.Context, where string, arg any
 		var status string
 		var agreed sql.NullInt64
 		var expires sql.NullTime
-		if err := rows.Scan(&intentID, &c.NegotiationID, &status, &c.ItemName, &c.ItemImage, &agreed, &expires); err != nil {
+		if err := rows.Scan(&intentID, &c.NegotiationID, &status, &c.ItemID, &c.ItemName, &c.ItemImage, &agreed, &expires, &c.Liked); err != nil {
 			return nil, err
 		}
 		c.Status = domain.NegotiationStatus(status)

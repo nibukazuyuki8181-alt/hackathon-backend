@@ -81,10 +81,12 @@ type Intent struct {
 type IntentCandidate struct {
 	NegotiationID uint64
 	Status        NegotiationStatus // running＝金額を相談中 / agreed＝金額がまとまった（購入できる）
+	ItemID        uint64
 	ItemName      string
 	ItemImage     string     // 商品の先頭の写真のオブジェクト名（なければ空）
 	AgreedPrice   *uint32    // まとまった金額（相談中は nil）
 	ExpiresAt     *time.Time // 購入手続きの期限（相談中は nil）
+	Liked         bool       // 購入者（探しものの本人）が、この商品にいいねを付けているか
 }
 
 // MatchedCount は、金額がまとまっている候補の数。

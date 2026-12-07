@@ -25,8 +25,8 @@ func TestIntent_CandidatesShape(t *testing.T) {
 	intents := &refIntents{intent: domain.Intent{ID: 31, UserID: u.ID, OriginalText: "ダウンジャケットがほしい", MaxPrice: 20000,
 		NegotiationStyle: domain.StyleBalanced, Status: domain.IntentActive,
 		Candidates: []domain.IntentCandidate{
-			{NegotiationID: 5, Status: domain.NegAgreed, ItemName: "モンベルのダウン", ItemImage: "items/9/a.jpg", AgreedPrice: &price, ExpiresAt: &deadline},
-			{NegotiationID: 7, Status: domain.NegRunning, ItemName: "相談中の商品", ItemImage: "items/9/b.jpg"},
+			{NegotiationID: 5, Status: domain.NegAgreed, ItemID: 9, ItemName: "モンベルのダウン", ItemImage: "items/9/a.jpg", AgreedPrice: &price, ExpiresAt: &deadline, Liked: true},
+			{NegotiationID: 7, Status: domain.NegRunning, ItemID: 11, ItemName: "相談中の商品", ItemImage: "items/9/b.jpg"},
 		}}}
 	h := NewRouter(Deps{Auth: fakeVerifier{}, Users: usecase.NewUserUsecase(users, nil), Storage: fakeStorage{}, RequireEmailVerified: true,
 		Intents: usecase.NewIntentUsecase(intents, photoCategories{}, nil, 0, time.Now)})
@@ -42,7 +42,8 @@ func TestIntent_CandidatesShape(t *testing.T) {
 			t.Fatalf("%s: candidates = %v", name, got["candidates"])
 		}
 		matched, talking := cands[0].(map[string]any), cands[1].(map[string]any)
-		want := map[string]any{"negotiation_id": 5.0, "status": "matched", "item_name": "モンベルのダウン", "agreed_price": 18000.0,
+		// item_id と liked は、いいね（12/7）に使う
+		want := map[string]any{"negotiation_id": 5.0, "status": "matched", "item_id": 9.0, "liked": true, "item_name": "モンベルのダウン", "agreed_price": 18000.0,
 			"image_url": "https://img.example/items/9/a.jpg", "expires_at": "2026-12-08T03:00:00Z"}
 		if len(matched) != len(want) {
 			t.Errorf("%s: matched candidate keys = %v", name, matched)
@@ -53,7 +54,7 @@ func TestIntent_CandidatesShape(t *testing.T) {
 			}
 		}
 		// 相談中の候補: 商品名と写真は返す（12/7）。金額・期限は null（項目は必ずある）
-		if talking["negotiation_id"] != 7.0 || talking["status"] != "negotiating" || talking["item_name"] != "相談中の商品" || talking["image_url"] != "https://img.example/items/9/b.jpg" {
+		if talking["negotiation_id"] != 7.0 || talking["status"] != "negotiating" || talking["item_id"] != 11.0 || talking["liked"] != false || talking["item_name"] != "相談中の商品" || talking["image_url"] != "https://img.example/items/9/b.jpg" {
 			t.Errorf("%s: talking candidate = %v", name, talking)
 		}
 		for _, k := range []string{"agreed_price", "expires_at"} {

@@ -11,6 +11,7 @@ import (
 type negotiationHandler struct {
 	trades  *usecase.TradeUsecase // 取引の一覧に、配送の状況を出すため（nil なら出さない）
 	negs    *usecase.NegotiationUsecase
+	likes   *usecase.LikeUsecase // 購入者に、商品にいいねを付けているかを返すため（nil なら返さない）
 	storage domain.ImageStorage
 }
 
@@ -93,6 +94,8 @@ type negReview struct {
 	ShippingPayer  string              `json:"shipping_payer"`
 	// Knowledge は、下調べでまとめた製品・作品の公開情報（「・」で始まる箇条書き）。特定できなかった商品は空（12/7: 買い手にも見せる）
 	Knowledge string `json:"knowledge"`
+	// Liked は、自分がこの商品にいいねを付けているか。購入者が見るときだけ入る（出品者には入れない。いいねは押した本人にだけ見せる）
+	Liked *bool `json:"liked,omitempty"`
 }
 
 type negItem struct {
@@ -178,6 +181,14 @@ func (h *negotiationHandler) get(w http.ResponseWriter, r *http.Request) {
 		out.Review = &negReview{MyApproved: info.MyApproved, PartnerApproved: info.PartnerApproved, Unconfirmed: info.Unconfirmed,
 			Partner: h.toProfile(r, info.Partner), Condition: string(v.Item.Condition), Description: domain.MaskMoney(v.Item.Description), Attributes: toAttributes(v.Item.Attributes), Images: imgs,
 			ShippingMethod: string(v.Item.ShippingMethod), ShippingPayer: string(v.Item.ShippingPayer), Knowledge: domain.MaskMoney(v.Item.Knowledge)}
+		if v.Role == domain.SideBuyer && h.likes != nil {
+			liked, err := h.likes.Liked(r.Context(), user, v.Item.ID)
+			if err != nil {
+				writeError(w, r, err)
+				return
+			}
+			out.Review.Liked = &liked
+		}
 		out.RedoAvailable = h.negs.RedoAvailable(r.Context(), v)
 	}
 	writeJSON(w, http.StatusOK, out)
