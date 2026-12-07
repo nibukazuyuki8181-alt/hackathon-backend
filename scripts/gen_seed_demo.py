@@ -865,6 +865,443 @@ MORE = {
    ('スタイ 5枚セット', 'like_new', 500, 'quick', {'color':'パステル'}),
  ],
 }
+# 12/7 に足した出品（探しもの1件に9件まで交渉できるようにしたので、どの分類も1.5倍ほどに厚くする。見分けにくい品（片耳だけ・ケースだけ・旧型など）も混ぜる）。
+MORE2 = {
+ E+'スマホ・タブレット > スマートフォン': [
+   ('iPhone 13 mini 128GB ピンク', 'good', 36000, 'balanced', {'brand':'Apple','model':'iPhone 13 mini','storage_gb':'128','color':'ピンク'}),
+   ('iPhone 15 Pro 256GB ナチュラルチタニウム', 'like_new', 120000, 'firm', {'brand':'Apple','model':'iPhone 15 Pro','storage_gb':'256','color':'ナチュラルチタニウム'}),
+   ('iPhone SE（第3世代）64GB レッド', 'good', 20000, 'balanced', {'brand':'Apple','model':'iPhone SE 第3世代','storage_gb':'64','color':'赤'}),
+   ('Xperia 10 V 128GB ラベンダー', 'good', 22000, 'balanced', {'brand':'Sony','model':'Xperia 10 V','storage_gb':'128','color':'ラベンダー'}),
+   ('Galaxy A54 5G 128GB 画面割れあり', 'poor', 8000, 'quick', {'brand':'Samsung','model':'Galaxy A54 5G','storage_gb':'128','color':'黒'}),
+   ('Google Pixel 6a 128GB チョーク', 'fair', 15000, 'quick', {'brand':'Google','model':'Pixel 6a','storage_gb':'128','color':'白'}),
+ ],
+ E+'スマホ・タブレット > タブレット': [
+   ('iPad（第10世代）64GB イエロー', 'like_new', 45000, 'balanced', {'brand':'Apple','model':'iPad 第10世代','storage_gb':'64','color':'黄'}),
+   ('iPad Air（第5世代）256GB パープル', 'good', 60000, 'balanced', {'brand':'Apple','model':'iPad Air 第5世代','storage_gb':'256','color':'紫'}),
+   ('Galaxy Tab S6 Lite 64GB', 'good', 18000, 'quick', {'brand':'Samsung','model':'Galaxy Tab S6 Lite','storage_gb':'64'}),
+   ('Fire 7 キッズモデル 16GB', 'good', 4000, 'quick', {'brand':'Amazon','model':'Fire 7 キッズモデル','storage_gb':'16'}),
+ ],
+ E+'スマホ・タブレット > スマートウォッチ': [
+   ('Apple Watch Series 9 41mm ピンク', 'like_new', 38000, 'balanced', {'brand':'Apple','model':'Apple Watch Series 9','color':'ピンク'}),
+   ('Apple Watch 用 スポーツバンド 45mm 黒（バンドのみ）', 'good', 800, 'quick', {'brand':'Apple','model':'スポーツバンド 45mm','color':'黒'}),
+   ('Galaxy Watch5 44mm', 'good', 15000, 'balanced', {'brand':'Samsung','model':'Galaxy Watch5'}),
+   ('Garmin vivoactive 5', 'good', 22000, 'balanced', {'brand':'Garmin','model':'vivoactive 5'}),
+ ],
+ E+'スマホ周辺機器・充電器 > 充電器': [
+   ('Anker 3-in-1 Cube with MagSafe', 'good', 9000, 'balanced', {'brand':'Anker','model':'3-in-1 Cube with MagSafe','max_output_w':'15','ports':'ワイヤレス×3'}),
+   ('Apple 35W デュアルUSB-Cポート電源アダプタ', 'like_new', 3500, 'balanced', {'brand':'Apple','model':'35W デュアル','max_output_w':'35','ports':'USB-C×2'}),
+   ('USB-A 急速充電器 18W', 'fair', 300, 'quick', {'brand':'エレコム','max_output_w':'18','ports':'USB-A×1'}),
+   ('Anker Prime 充電器 100W', 'good', 6000, 'balanced', {'brand':'Anker','model':'Prime 100W','max_output_w':'100','ports':'USB-C×2・USB-A×1'}),
+ ],
+ E+'スマホ周辺機器・充電器 > モバイルバッテリー': [
+   ('Anker Nano Power Bank（USB-C一体型）', 'like_new', 2500, 'quick', {'brand':'Anker','model':'Nano Power Bank','capacity_mah':'5000','max_output_w':'22.5','ports':'USB-C（本体一体）'}),
+   ('モバイルバッテリー 20000mAh 大容量', 'good', 2000, 'quick', {'brand':'cheero','capacity_mah':'20000','max_output_w':'18','ports':'USB-C×1・USB-A×2'}),
+   ('ポータブル電源 300Wh', 'good', 15000, 'balanced', {'brand':'Jackery','model':'ポータブル電源 300','max_output_w':'300','ports':'AC×2・USB-C×2・USB-A×1'}),
+ ],
+ E+'スマホ周辺機器・充電器 > ケーブル・アダプタ': [
+   ('USB-C to Lightning ケーブル 2m 白', 'good', 600, 'quick', {'brand':'Apple','ports':'USB-C to Lightning','color':'白'}),
+   ('Lightning - 3.5mm ヘッドフォンジャックアダプタ', 'good', 500, 'quick', {'brand':'Apple','ports':'Lightning to 3.5mm'}),
+   ('USB-C 延長ケーブル 編み込み 3本セット', 'new', 700, 'quick', {'brand':'UGREEN','ports':'USB-C to USB-C'}),
+ ],
+ E+'スマホ周辺機器・充電器 > スマホケース・保護フィルム': [
+   ('iPhone 15 用 手帳型ケース 赤', 'like_new', 800, 'quick', {'model':'iPhone 15 用','color':'赤'}),
+   ('iPhone 12 用 ショルダーストラップつきケース', 'good', 900, 'quick', {'model':'iPhone 12 用','color':'ベージュ'}),
+   ('iPad（第9世代）用 キーボードつきカバー', 'good', 1800, 'quick', {'model':'iPad 第9世代 用','color':'黒'}),
+ ],
+ E+'オーディオ > イヤホン': [
+   ('AirPods Pro（第2世代）右耳のみ', 'good', 5000, 'quick', {'brand':'Apple','model':'AirPods Pro 第2世代（右耳のみ）','connection':'Bluetooth','noise_cancelling':'あり'}),
+   ('AirPods（第2世代）', 'fair', 4000, 'quick', {'brand':'Apple','model':'AirPods 第2世代','connection':'Bluetooth','noise_cancelling':'なし'}),
+   ('Sony WF-1000XM5 ブラック', 'like_new', 22000, 'balanced', {'brand':'Sony','model':'WF-1000XM5','connection':'Bluetooth','noise_cancelling':'あり','color':'黒'}),
+   ('Bose QuietComfort Earbuds II', 'good', 14000, 'balanced', {'brand':'Bose','model':'QuietComfort Earbuds II','connection':'Bluetooth','noise_cancelling':'あり'}),
+   ('Nothing Ear (2)', 'good', 9000, 'balanced', {'brand':'Nothing','model':'Ear (2)','connection':'Bluetooth','noise_cancelling':'あり'}),
+   ('ゲーミングイヤホン 有線 マイクつき', 'good', 1200, 'quick', {'brand':'Razer','model':'Hammerhead','connection':'有線（3.5mm）','noise_cancelling':'なし'}),
+ ],
+ E+'オーディオ > ヘッドホン': [
+   ('Sony WH-1000XM3 シルバー', 'fair', 8000, 'quick', {'brand':'Sony','model':'WH-1000XM3','connection':'Bluetooth・有線','noise_cancelling':'あり','color':'シルバー'}),
+   ('Beats Solo3 Wireless レッド', 'good', 8000, 'balanced', {'brand':'Beats','model':'Solo3 Wireless','connection':'Bluetooth・有線','noise_cancelling':'なし','color':'赤'}),
+   ('ゲーミングヘッドセット マイクつき', 'good', 3000, 'quick', {'brand':'Logicool','model':'G435','connection':'無線（USBレシーバー）・Bluetooth','noise_cancelling':'なし'}),
+   ('Bose QuietComfort Ultra Headphones ホワイトスモーク', 'like_new', 35000, 'firm', {'brand':'Bose','model':'QuietComfort Ultra Headphones','connection':'Bluetooth・有線','noise_cancelling':'あり','color':'白'}),
+ ],
+ E+'オーディオ > スピーカー': [
+   ('JBL GO 3 ブルー', 'good', 2000, 'quick', {'brand':'JBL','model':'GO 3','connection':'Bluetooth','color':'青'}),
+   ('Sony SRS-XB13 防水スピーカー', 'good', 3000, 'quick', {'brand':'Sony','model':'SRS-XB13','connection':'Bluetooth'}),
+   ('PCスピーカー 2.0ch', 'good', 1200, 'quick', {'brand':'Creative','model':'Pebble','connection':'USB・3.5mm'}),
+   ('Bose Smart Soundbar 600', 'good', 35000, 'balanced', {'brand':'Bose','model':'Smart Soundbar 600','connection':'HDMI・Wi-Fi・Bluetooth'}),
+ ],
+ E+'カメラ > デジタル一眼': [
+   ('Canon EOS 80D ボディ', 'good', 40000, 'balanced', {'brand':'Canon','model':'EOS 80D','lens_included':'なし','sensor_size':'APS-C'}),
+   ('Nikon D750 ボディ', 'fair', 55000, 'balanced', {'brand':'Nikon','model':'D750','lens_included':'なし','sensor_size':'フルサイズ'}),
+   ('PENTAX K-70 レンズキット', 'good', 45000, 'balanced', {'brand':'PENTAX','model':'K-70','lens_included':'あり（18-55mm）','sensor_size':'APS-C'}),
+ ],
+ E+'カメラ > ミラーレス一眼': [
+   ('Canon EOS R10 レンズキット', 'like_new', 95000, 'firm', {'brand':'Canon','model':'EOS R10','lens_included':'あり（18-45mm）','sensor_size':'APS-C'}),
+   ('Nikon Z fc レンズキット シルバー', 'good', 85000, 'balanced', {'brand':'Nikon','model':'Z fc','lens_included':'あり（16-50mm）','sensor_size':'APS-C'}),
+   ('Sony α6000 ボディ', 'fair', 28000, 'quick', {'brand':'Sony','model':'α6000','lens_included':'なし','sensor_size':'APS-C'}),
+ ],
+ E+'カメラ > コンパクトデジタルカメラ': [
+   ('FUJIFILM X100V シルバー', 'good', 160000, 'firm', {'brand':'FUJIFILM','model':'X100V','sensor_size':'APS-C'}),
+   ('Nikon COOLPIX W150 防水 ブルー', 'good', 12000, 'quick', {'brand':'Nikon','model':'COOLPIX W150','sensor_size':'1/3.1型'}),
+   ('Panasonic LUMIX TZ95', 'good', 22000, 'balanced', {'brand':'Panasonic','model':'DC-TZ95','sensor_size':'1/2.3型'}),
+ ],
+ E+'カメラ > レンズ': [
+   ('Sony FE 50mm F1.8', 'good', 15000, 'balanced', {'brand':'Sony','model':'SEL50F18F'}),
+   ('Canon EF-S 55-250mm 望遠ズーム', 'good', 12000, 'balanced', {'brand':'Canon','model':'EF-S55-250mm F4-5.6 IS STM'}),
+   ('Nikon AF-S DX 35mm f/1.8G', 'fair', 8000, 'quick', {'brand':'Nikon','model':'AF-S DX NIKKOR 35mm f/1.8G'}),
+ ],
+ E+'カメラ > アクションカメラ': [
+   ('DJI Osmo Action 4', 'like_new', 35000, 'balanced', {'brand':'DJI','model':'Osmo Action 4'}),
+   ('GoPro 用 アクセサリーセット（マウント・自撮り棒）', 'good', 1500, 'quick', {'brand':'汎用','model':'GoPro 用アクセサリー'}),
+ ],
+ E+'PC・周辺機器 > ノートPC': [
+   ('MacBook Air M2 15インチ スターライト 512GB', 'like_new', 140000, 'firm', {'brand':'Apple','model':'MacBook Air M2 15インチ','storage_gb':'512','color':'スターライト'}),
+   ('ThinkPad X1 Carbon Gen 9 512GB', 'good', 65000, 'balanced', {'brand':'Lenovo','model':'ThinkPad X1 Carbon Gen 9','storage_gb':'512'}),
+   ('ゲーミングノートPC RTX 3060 15.6インチ', 'good', 85000, 'balanced', {'brand':'ASUS','model':'TUF Gaming F15','storage_gb':'512'}),
+   ('dynabook ノートPC 2017年 HDD 1TB', 'poor', 5000, 'quick', {'brand':'dynabook','model':'T55','storage_gb':'1000'}),
+ ],
+ E+'PC・周辺機器 > デスクトップPC': [
+   ('Mac mini M2 512GB', 'like_new', 75000, 'balanced', {'brand':'Apple','model':'Mac mini M2','storage_gb':'512'}),
+   ('ゲーミングPC Ryzen 5 RTX 3060', 'good', 80000, 'balanced', {'brand':'自作','model':'Ryzen 5 5600・RTX 3060','storage_gb':'1000'}),
+ ],
+ E+'PC・周辺機器 > モニター': [
+   ('ゲーミングモニター 27インチ 165Hz', 'good', 20000, 'balanced', {'brand':'ASUS','model':'VG27AQ','dimensions':'27インチ'}),
+   ('EIZO FlexScan 24インチ', 'good', 18000, 'balanced', {'brand':'EIZO','model':'EV2460','dimensions':'24インチ'}),
+   ('ウルトラワイドモニター 34インチ 曲面', 'good', 30000, 'balanced', {'brand':'LG','model':'34WP65C-B','dimensions':'34インチ'}),
+ ],
+ E+'PC・周辺機器 > キーボード': [
+   ('Apple Magic Keyboard（Touch ID・テンキーつき）', 'like_new', 12000, 'balanced', {'brand':'Apple','model':'Magic Keyboard Touch ID テンキー','connection':'Bluetooth・USB-C'}),
+   ('Logicool G PRO X ゲーミングキーボード', 'good', 7000, 'balanced', {'brand':'Logicool','model':'G PRO X','connection':'有線（USB）'}),
+   ('REALFORCE R3 テンキーレス', 'good', 15000, 'balanced', {'brand':'東プレ','model':'REALFORCE R3','connection':'Bluetooth・USB'}),
+ ],
+ E+'PC・周辺機器 > マウス': [
+   ('Logicool G PRO X SUPERLIGHT ホワイト', 'good', 8000, 'balanced', {'brand':'Logicool','model':'G PRO X SUPERLIGHT','connection':'無線（USBレシーバー）','color':'白'}),
+   ('Apple Magic Trackpad ブラック', 'good', 9000, 'balanced', {'brand':'Apple','model':'Magic Trackpad','connection':'Bluetooth','color':'黒'}),
+   ('静音 ワイヤレスマウス ピンク', 'like_new', 600, 'quick', {'brand':'エレコム','connection':'無線（USBレシーバー）','color':'ピンク'}),
+ ],
+ E+'PC・周辺機器 > その他の周辺機器': [
+   ('外付けHDD 4TB', 'good', 5000, 'quick', {'brand':'BUFFALO','connection':'USB','device_type':'外付けHDD'}),
+   ('USBマイク Blue Yeti', 'good', 7000, 'balanced', {'brand':'Logicool','model':'Blue Yeti','connection':'USB','device_type':'マイク'}),
+   ('インクジェットプリンター 複合機', 'fair', 3000, 'quick', {'brand':'Canon','model':'PIXUS TS3330','connection':'Wi-Fi・USB','device_type':'プリンター'}),
+ ],
+ E+'生活家電 > キッチン家電': [
+   ('デロンギ 全自動コーヒーマシン マグニフィカS', 'good', 25000, 'balanced', {'brand':"De'Longhi",'model':'マグニフィカS'}),
+   ('ティファール 電気ケトル 1.2L 黒', 'good', 1200, 'quick', {'brand':'T-fal','model':'ジャスティン','color':'黒'}),
+   ('バルミューダ 電気ケトル The Pot ホワイト', 'like_new', 6000, 'balanced', {'brand':'BALMUDA','model':'The Pot','color':'白'}),
+   ('アイリスオーヤマ 電気圧力鍋 2.2L', 'good', 5000, 'quick', {'brand':'アイリスオーヤマ','model':'KPC-MA2'}),
+   ('象印 炊飯器 5.5合 IH', 'fair', 3000, 'quick', {'brand':'象印','model':'NW-VE10'}),
+ ],
+ E+'生活家電 > 掃除機': [
+   ('Dyson V12 Detect Slim', 'like_new', 45000, 'firm', {'brand':'Dyson','model':'V12 Detect Slim'}),
+   ('紙パック式 キャニスター掃除機', 'good', 4000, 'quick', {'brand':'Panasonic','model':'MC-PK20G'}),
+   ('ハンディクリーナー コードレス', 'good', 1500, 'quick', {'brand':'アイリスオーヤマ','model':'IC-H50'}),
+ ],
+ E+'生活家電 > 美容家電': [
+   ('ReFa ビューテック ドライヤー', 'good', 18000, 'balanced', {'brand':'ReFa','model':'BEAUTECH DRYER'}),
+   ('ブラウン 光脱毛器 シルク・エキスパート', 'good', 12000, 'balanced', {'brand':'BRAUN','model':'シルク・エキスパート'}),
+   ('ヘアアイロン 32mm カール', 'fair', 800, 'quick', {'brand':'コイズミ','model':'KHR-1310'}),
+ ],
+ E+'生活家電 > 照明': [
+   ('IKEA テーブルランプ 乳白ガラス', 'good', 1500, 'quick', {'brand':'IKEA','color':'白'}),
+   ('LEDシーリングライト 6畳', 'good', 2500, 'quick', {'brand':'アイリスオーヤマ','color':'白'}),
+   ('クリップライト 黒', 'good', 700, 'quick', {'brand':'山田照明','color':'黒'}),
+ ],
+ E+'生活家電 > その他の生活家電': [
+   ('ダイキン 空気清浄機 MC55', 'good', 9000, 'balanced', {'brand':'ダイキン','model':'MC55'}),
+   ('パナソニック 衣類スチーマー', 'good', 4000, 'quick', {'brand':'Panasonic','model':'NI-FS40A'}),
+   ('オイルヒーター', 'good', 5000, 'quick', {'brand':'デロンギ','model':'ユニカルド'}),
+   ('超音波 加湿器 卓上 USB', 'like_new', 800, 'quick', {'brand':'ニトリ','model':'卓上加湿器'}),
+ ],
+ G+'ゲーム > ゲーム機本体': [
+   ('Nintendo Switch（バッテリー強化版）', 'fair', 18000, 'quick', {'brand':'Nintendo','model':'Switch バッテリー強化版','storage_gb':'32'}),
+   ('PlayStation 5 デジタル・エディション', 'good', 40000, 'balanced', {'brand':'Sony','model':'PlayStation 5 デジタル・エディション','storage_gb':'825'}),
+   ('ニンテンドー3DS LL', 'fair', 6000, 'quick', {'brand':'Nintendo','model':'3DS LL','storage_gb':''}),
+ ],
+ G+'ゲーム > ゲームソフト': [
+   ('ポケットモンスター スカーレット', 'good', 3500, 'quick', {'platform':'Nintendo Switch'}),
+   ('大乱闘スマッシュブラザーズ SPECIAL', 'good', 4000, 'quick', {'platform':'Nintendo Switch'}),
+   ('ファイナルファンタジーVII リバース', 'good', 3500, 'quick', {'platform':'PlayStation 5'}),
+   ('マインクラフト', 'good', 2500, 'quick', {'platform':'Nintendo Switch'}),
+ ],
+ G+'ゲーム > コントローラー・周辺機器': [
+   ('Nintendo Switch 用 キャリングケース', 'good', 800, 'quick', {'brand':'HORI','platform':'Nintendo Switch'}),
+   ('PS5 用 DualSense 充電スタンド', 'good', 1800, 'quick', {'brand':'Sony','platform':'PlayStation 5'}),
+   ('Joy-Con（L）ネオンブルー 片方のみ', 'fair', 1200, 'quick', {'brand':'Nintendo','platform':'Nintendo Switch','connection':'Bluetooth'}),
+ ],
+ G+'おもちゃ > フィギュア': [
+   ('figma 可動フィギュア', 'like_new', 4000, 'balanced', {'brand':'マックスファクトリー'}),
+   ('食玩 ミニチュア フード フィギュア 8種セット', 'good', 800, 'quick', {'brand':'リーメント'}),
+   ('ソフビ 怪獣 フィギュア', 'good', 1200, 'quick', {'brand':'バンダイ'}),
+ ],
+ G+'おもちゃ > プラモデル': [
+   ('タミヤ 1/24 スポーツカー 未組立', 'new', 2500, 'quick', {'brand':'タミヤ','age':'10歳以上'}),
+   ('ロボット プラモデル 組立済み', 'good', 2000, 'balanced', {'age':'15歳以上'}),
+   ('戦艦 プラモデル 1/700 未組立', 'new', 1500, 'quick', {'brand':'アオシマ','age':'14歳以上'}),
+ ],
+ G+'おもちゃ > ぬいぐるみ': [
+   ('ペンギンのぬいぐるみ 25cm', 'good', 700, 'quick', {'brand':'不明'}),
+   ('うさぎのぬいぐるみ 白', 'like_new', 900, 'quick', {'brand':'ジェリーキャット'}),
+ ],
+ G+'おもちゃ > ボードゲーム・カードゲーム': [
+   ('オセロ', 'good', 800, 'quick', {'brand':'メガハウス','age':'6歳以上'}),
+   ('チェス 木製', 'good', 1500, 'quick', {'age':'6歳以上'}),
+   ('トランプ 2セット', 'good', 200, 'quick', {'brand':'任天堂','age':'6歳以上'}),
+ ],
+ G+'おもちゃ > その他のおもちゃ': [
+   ('けん玉 競技用', 'good', 800, 'quick', {'brand':'山形工房','age':'6歳以上'}),
+   ('ジグソーパズル 1000ピース 風景', 'good', 800, 'quick', {'brand':'エポック社','age':'12歳以上'}),
+   ('トミカ 10台セット', 'good', 1500, 'quick', {'brand':'タカラトミー','age':'3歳以上'}),
+ ],
+ B+'本 > 小説': [
+   ('こころ', 'fair', 200, 'quick', {}),
+   ('ハリー・ポッターと賢者の石', 'good', 400, 'quick', {}),
+   ('星の王子さま', 'good', 300, 'quick', {}),
+   ('ミステリー小説 文庫 5冊セット', 'good', 800, 'quick', {}),
+   ('成瀬は天下を取りにいく', 'like_new', 900, 'quick', {}),
+ ],
+ B+'本 > 漫画': [
+   ('呪術廻戦 1〜20巻', 'good', 4000, 'quick', {}),
+   ('ちはやふる 全50巻', 'fair', 6000, 'balanced', {}),
+   ('ドラえもん 1〜10巻', 'fair', 1000, 'quick', {}),
+   ('チェンソーマン 1〜11巻', 'good', 2500, 'quick', {}),
+ ],
+ B+'本 > 実用書・ビジネス書': [
+   ('FACTFULNESS', 'good', 900, 'quick', {}),
+   ('サピエンス全史 上下セット', 'good', 1500, 'quick', {}),
+   ('はじめての家計簿・お金の本', 'good', 400, 'quick', {}),
+   ('作りおきおかず レシピ本', 'good', 400, 'quick', {}),
+ ],
+ B+'本 > 参考書・教科書': [
+   ('統計学入門（基礎統計学I）', 'good', 1500, 'quick', {}),
+   ('Java 入門 教科書', 'fair', 800, 'quick', {}),
+   ('簿記3級 テキスト＆問題集', 'good', 600, 'quick', {}),
+ ],
+ B+'本 > 絵本・児童書': [
+   ('こどもの図鑑 恐竜', 'good', 800, 'quick', {}),
+   ('100かいだてのいえ', 'good', 500, 'quick', {}),
+   ('かいけつゾロリ 5冊セット', 'fair', 800, 'quick', {}),
+ ],
+ B+'本 > 雑誌': [
+   ('料理雑誌 3冊セット', 'good', 400, 'quick', {}),
+   ('ファッション雑誌 秋冬号', 'good', 300, 'quick', {}),
+   ('キャンプ雑誌 2冊', 'good', 400, 'quick', {}),
+ ],
+ B+'音楽 > CD': [
+   ('J-POP ヒット曲 オムニバス CD 2枚組', 'good', 500, 'quick', {}),
+   ('映画サウンドトラック CD', 'good', 600, 'quick', {}),
+   ('K-POP アルバム CD 未開封', 'new', 1500, 'quick', {}),
+ ],
+ B+'音楽 > レコード': [
+   ('シティポップ EPレコード 7インチ', 'good', 1200, 'quick', {}),
+   ('クラシック LPレコード 5枚セット', 'fair', 1500, 'quick', {}),
+ ],
+ B+'音楽 > 楽器': [
+   ('YAMAHA サイレントギター', 'good', 30000, 'balanced', {'brand':'YAMAHA','model':'SLG200S'}),
+   ('ROLAND 電子ドラム', 'good', 25000, 'balanced', {'brand':'Roland','model':'TD-1K'}),
+   ('アルトサックス', 'fair', 35000, 'balanced', {'brand':'YAMAHA','model':'YAS-280'}),
+ ],
+ B+'映像 > DVD': [
+   ('海外ドラマ DVD-BOX シーズン1', 'good', 1500, 'quick', {}),
+   ('子ども向け アニメ DVD 3枚', 'good', 600, 'quick', {}),
+   ('筋トレ・エクササイズ DVD', 'good', 500, 'quick', {}),
+ ],
+ B+'映像 > ブルーレイ': [
+   ('ライブ ブルーレイ', 'good', 1500, 'quick', {}),
+   ('洋画 ブルーレイ 3枚セット', 'good', 1000, 'quick', {}),
+ ],
+ F+'メンズ服 > トップス': wear('', [('ユニクロ エアリズム Tシャツ 3枚セット 白','UNIQLO','L','白','ポリエステル','good',600),('チャンピオン リバースウィーブ スウェット','Champion','M','紺','綿','good',3000),('リネンシャツ 長袖','無印良品','L','ベージュ','麻','good',1200),('ヒートテック タートルネック','UNIQLO','M','黒','ポリエステル','fair',300)], 0),
+ F+'メンズ服 > アウター': wear('', [('ノースフェイス ヌプシジャケット','THE NORTH FACE','L','黒','ナイロン','good',20000),('MA-1 フライトジャケット','ALPHA INDUSTRIES','M','カーキ','ナイロン','good',5000),('デニムジャケット','Levi\'s','M','青','デニム','fair',3000)], 0),
+ F+'メンズ服 > パンツ': wear('', [('カーゴパンツ','GU','L','カーキ','綿','good',800),('スウェットパンツ','Champion','M','グレー','綿','good',1200),('スラックス 黒','UNIQLO','W82','黒','ポリエステル','good',800)], 0),
+ F+'メンズ服 > スーツ': wear('', [('ウール スーツ グレー 3ピース','SUIT SELECT','A5','グレー','ウール','good',8000),('礼服 ブラックスーツ','青山','AB6','黒','ウール','good',6000)], 0),
+ F+'メンズ服 > その他のメンズ服': wear('', [('甚平','無印良品','L','紺','綿','good',800),('作務衣 上下','','L','紺','綿','good',1500)], 0),
+ F+'レディース服 > トップス': wear('', [('ユニクロ ヒートテック 長袖 2枚','UNIQLO','M','白','ポリエステル','good',300),('オーバーサイズ パーカー','GU','L','ピンク','綿','good',800),('シアーシャツ','ZARA','S','緑','ポリエステル','like_new',1200)], 0),
+ F+'レディース服 > アウター': wear('', [('ムートンコート','Mila Owen','F','ブラウン','合成皮革','good',5000),('ノースフェイス ダウンコート ロング','THE NORTH FACE','M','黒','ナイロン','good',15000),('デニムジャケット','GU','M','青','デニム','good',800)], 0),
+ F+'レディース服 > ワンピース': wear('', [('ドレス パーティー 紺','TOCCA','M','紺','ポリエステル','good',4000),('ジャンパースカート デニム','earth music&ecology','F','青','デニム','fair',600)], 0),
+ F+'レディース服 > スカート': wear('', [('タイトスカート 黒','UNIQLO','M','黒','ポリエステル','good',600),('チュールスカート ロング','SNIDEL','F','ベージュ','ポリエステル','good',2000),('チェック柄 ミニスカート','GU','S','赤','ポリエステル','good',500)], 0),
+ F+'レディース服 > パンツ': wear('', [('スキニーデニム','UNIQLO','W25','黒','デニム','good',600),('センタープレス パンツ ベージュ','UNITED ARROWS','38','ベージュ','ポリエステル','good',2500),('リネン イージーパンツ','無印良品','L','白','麻','good',800)], 0),
+ F+'レディース服 > その他のレディース服': wear('', [('浴衣 帯つき','','F','紺','綿','good',2500),('ルームウェア もこもこ 上下','ジェラートピケ','F','白','ポリエステル','like_new',2500)], 0),
+ F+'靴 > スニーカー': wear('', [('ナイキ ダンク ロー パンダ','NIKE','27.5cm','白','レザー','good',8000),('アシックス ゲルカヤノ','ASICS','28cm','青','合成繊維','fair',2000),('ニューバランス 530','New Balance','26cm','白','合成繊維','like_new',6000),('アディダス サンバ','adidas','26.5cm','黒','レザー','good',7000),('プーマ スウェード','PUMA','23.5cm','赤','スエード','good',2500)], 0),
+ F+'靴 > 革靴': wear('', [('ローファー 黒 レディース','HARUTA','23.5cm','黒','牛革','good',2500),('ビジネスシューズ 合成皮革 26.5cm','テクシーリュクス','26.5cm','黒','合成皮革','fair',1000)], 0),
+ F+'靴 > ブーツ': wear('', [('ドクターマーチン 8ホール','Dr.Martens','UK8','黒','レザー','good',10000),('レディース ロングブーツ','','23.5cm','黒','合成皮革','good',2500)], 0),
+ F+'靴 > サンダル': wear('', [('ビーチサンダル','ハワイアナス','26cm','紺','ラバー','good',500),('スポーツサンダル','KEEN','27cm','黒','ナイロン','good',3500),('ストラップサンダル ヒール','','23cm','ベージュ','合成皮革','good',1000)], 0),
+ F+'靴 > その他の靴': wear('', [('パンプス 黒 5cmヒール','ORiental TRaffic','23.5cm','黒','合成皮革','good',1500),('安全靴 スニーカータイプ','ミドリ安全','26cm','黒','合成繊維','good',2000)], 0),
+ F+'バッグ > リュック': [
+   ('パタゴニア アトム パック 18L', 'good', 4000, 'balanced', {'brand':'patagonia','capacity_l':'18','color':'灰','material':'ナイロン'}),
+   ('ミニリュック 10L ベージュ', 'like_new', 1500, 'quick', {'capacity_l':'10','color':'ベージュ','material':'ポリエステル'}),
+   ('登山リュック 40L', 'good', 6000, 'balanced', {'brand':'mont-bell','capacity_l':'40','color':'赤','material':'ナイロン'}),
+   ('PCリュック 15.6インチ対応', 'fair', 1200, 'quick', {'brand':'エレコム','capacity_l':'22','color':'黒','material':'ポリエステル'}),
+ ],
+ F+'バッグ > ショルダーバッグ': [
+   ('ノースフェイス ショルダーポーチ', 'good', 1500, 'quick', {'brand':'THE NORTH FACE','color':'黒','material':'ナイロン'}),
+   ('ポシェット 赤', 'good', 800, 'quick', {'color':'赤','material':'合成皮革'}),
+   ('メッセンジャーバッグ', 'good', 3000, 'quick', {'brand':'Manhattan Portage','color':'紺','material':'ナイロン'}),
+ ],
+ F+'バッグ > トートバッグ': [
+   ('A4 レザートート 黒', 'good', 4000, 'balanced', {'color':'黒','material':'牛革'}),
+   ('エコバッグ 折りたたみ 3個', 'good', 300, 'quick', {'color':'グレー','material':'ポリエステル'}),
+   ('マリメッコ トートバッグ', 'good', 2500, 'quick', {'brand':'marimekko','color':'柄','material':'綿'}),
+ ],
+ F+'バッグ > ハンドバッグ': [
+   ('ロンシャン ル・プリアージュ S', 'good', 4000, 'balanced', {'brand':'LONGCHAMP','color':'紺','material':'ナイロン'}),
+   ('パーティーバッグ ゴールド', 'like_new', 1000, 'quick', {'color':'ゴールド','material':'合成皮革'}),
+ ],
+ F+'バッグ > その他のバッグ': [
+   ('スーツケース 60L 3〜5泊', 'good', 7000, 'balanced', {'color':'白','material':'ポリカーボネート','capacity_l':'60'}),
+   ('ガーメントバッグ', 'good', 1000, 'quick', {'color':'黒','material':'ナイロン'}),
+ ],
+ F+'財布・小物 > 財布': [
+   ('ラウンドファスナー 長財布 ピンク', 'good', 1500, 'quick', {'color':'ピンク','material':'牛革'}),
+   ('マネークリップ', 'good', 1000, 'quick', {'color':'黒','material':'牛革'}),
+   ('コインケース 小さめ 赤', 'like_new', 600, 'quick', {'color':'赤','material':'牛革'}),
+ ],
+ F+'財布・小物 > 帽子': [
+   ('麦わら帽子', 'good', 600, 'quick', {'color':'ベージュ','size':'フリー'}),
+   ('ベレー帽', 'good', 600, 'quick', {'color':'黒','size':'フリー'}),
+ ],
+ F+'財布・小物 > ベルト': [
+   ('リバーシブル ベルト', 'good', 800, 'quick', {'color':'黒・茶','material':'合成皮革'}),
+   ('細ベルト レディース', 'good', 400, 'quick', {'color':'白','material':'牛革'}),
+ ],
+ F+'財布・小物 > その他の小物': [
+   ('サングラス', 'good', 1500, 'quick', {'brand':'Ray-Ban','color':'黒'}),
+   ('手袋 ニット スマホ対応', 'good', 300, 'quick', {'color':'グレー','material':'アクリル'}),
+   ('ハンカチ 3枚セット', 'new', 400, 'quick', {'color':'柄','material':'綿'}),
+ ],
+ F+'時計・アクセサリー > 腕時計': [
+   ('G-SHOCK GA-2100 カシオーク 黒', 'good', 6000, 'balanced', {'brand':'CASIO','model':'GA-2100','material':'樹脂'}),
+   ('SEIKO ルキア レディース 白文字盤', 'good', 12000, 'balanced', {'brand':'SEIKO','model':'ルキア','material':'ステンレス'}),
+   ('CASIO データバンク 電卓つき', 'good', 2000, 'quick', {'brand':'CASIO','model':'DBC-32','material':'樹脂'}),
+   ('CITIZEN アテッサ 電波ソーラー 黒文字盤', 'fair', 15000, 'balanced', {'brand':'CITIZEN','model':'アテッサ','material':'チタン'}),
+ ],
+ F+'時計・アクセサリー > アクセサリー': [
+   ('ゴールド リング 細身', 'good', 1500, 'quick', {'material':'K10'}),
+   ('イヤリング パール', 'like_new', 600, 'quick', {'material':'樹脂パール'}),
+   ('メンズ シルバーリング', 'good', 2000, 'quick', {'material':'シルバー925'}),
+ ],
+ C+' > スキンケア': [
+   ('乳液 未開封', 'new', 900, 'quick', {'brand':'キュレル'}),
+   ('クレンジングバーム 未開封', 'new', 1200, 'quick', {'brand':'DUO'}),
+   ('メンズ オールインワンジェル 未開封', 'new', 800, 'quick', {'brand':'バルクオム'}),
+ ],
+ C+' > メイク': [
+   ('アイブロウペンシル 未使用', 'new', 600, 'quick', {'brand':'ケイト','color':'ブラウン'}),
+   ('クッションファンデーション', 'like_new', 1500, 'quick', {'brand':'MISSHA','color':'ナチュラル'}),
+   ('メイクブラシ 5本セット', 'good', 800, 'quick', {'color':'黒'}),
+ ],
+ C+' > 香水': [
+   ('ディオール ソヴァージュ オードゥトワレ 60ml', 'good', 6000, 'balanced', {'brand':'Dior'}),
+   ('練り香水', 'like_new', 600, 'quick', {'brand':'SHIRO'}),
+   ('ブルガリ プールオム 30ml', 'good', 2500, 'quick', {'brand':'BVLGARI'}),
+ ],
+ C+' > ヘアケア': [
+   ('ヘアワックス 未開封', 'new', 600, 'quick', {'brand':'ナカノ'}),
+   ('ヘアミスト 未開封', 'new', 800, 'quick', {'brand':'エッセンシャル'}),
+   ('タングルティーザー', 'like_new', 800, 'quick', {'brand':'TANGLE TEEZER'}),
+ ],
+ I+'家具 > 机・テーブル': [
+   ('ダイニングテーブル 4人用', 'good', 6000, 'balanced', {'dimensions':'幅135×奥行80cm','color':'ブラウン','material':'木'}),
+   ('折りたたみテーブル 白', 'good', 800, 'quick', {'dimensions':'幅60×奥行40cm','color':'白','material':'メラミン'}),
+   ('サイドテーブル 丸', 'good', 1200, 'quick', {'dimensions':'直径40cm','color':'黒','material':'スチール'}),
+ ],
+ I+'家具 > 椅子': [
+   ('スツール 木製', 'good', 800, 'quick', {'color':'ナチュラル','material':'木'}),
+   ('座椅子 リクライニング', 'good', 1500, 'quick', {'brand':'ニトリ','color':'グレー','material':'ファブリック'}),
+   ('ハーマンミラー アーロンチェア Bサイズ', 'good', 60000, 'firm', {'brand':'Herman Miller','color':'黒','material':'メッシュ'}),
+ ],
+ I+'家具 > 収納': [
+   ('本棚 幅60cm 5段', 'good', 2000, 'quick', {'dimensions':'幅60×高さ180cm','color':'ブラウン'}),
+   ('チェスト 4段', 'good', 4000, 'quick', {'dimensions':'幅80×高さ100cm','color':'白'}),
+   ('スリム 隙間収納ワゴン', 'good', 800, 'quick', {'dimensions':'幅15×高さ80cm','color':'白'}),
+ ],
+ I+'家具 > ベッド・寝具': [
+   ('すのこベッド シングル', 'good', 4000, 'quick', {'dimensions':'シングル','color':'ナチュラル','material':'木'}),
+   ('ニトリ Nウォーム 敷きパッド シングル', 'good', 600, 'quick', {'brand':'ニトリ','dimensions':'シングル','color':'グレー','material':'ポリエステル'}),
+   ('羽毛布団 ダブル', 'fair', 3000, 'quick', {'dimensions':'ダブル','color':'白','material':'ダウン'}),
+ ],
+ I+'家具 > その他の家具': [
+   ('テレビ台 幅120cm', 'good', 3000, 'quick', {'dimensions':'幅120cm','color':'ブラウン'}),
+   ('玄関ベンチ 収納つき', 'good', 1500, 'quick', {'color':'白'}),
+ ],
+ I+'キッチン・食器 > 食器': [
+   ('北欧柄 プレート 4枚', 'good', 1200, 'quick', {'brand':'ARABIA','material':'陶器'}),
+   ('ガラスのコップ 6個', 'good', 400, 'quick', {'material':'ガラス'}),
+   ('漆塗り 汁椀 2客', 'like_new', 1500, 'quick', {'material':'木'}),
+ ],
+ I+'キッチン・食器 > 調理器具': [
+   ('ひのき まな板', 'good', 800, 'quick', {'material':'木'}),
+   ('鉄のフライパン 26cm', 'good', 2000, 'quick', {'brand':'リバーライト','material':'鉄'}),
+   ('ホーロー やかん', 'good', 1500, 'quick', {'brand':'野田琺瑯','material':'ホーロー'}),
+ ],
+ I+'キッチン・食器 > その他のキッチン用品': [
+   ('タンブラー 真空断熱 500ml', 'good', 800, 'quick', {'brand':'サーモス','material':'ステンレス'}),
+   ('コーヒーミル 手挽き', 'good', 1500, 'quick', {'brand':'ハリオ','material':'セラミック'}),
+   ('キッチンスケール デジタル', 'good', 500, 'quick', {'brand':'タニタ','material':'プラスチック'}),
+ ],
+ I+'日用品・雑貨 > 文房具': [
+   ('ユニ クルトガ シャープペン', 'like_new', 300, 'quick', {'brand':'uni','color':'白'}),
+   ('ペンケース 革', 'good', 800, 'quick', {'color':'茶'}),
+   ('ラベルライター テプラ', 'good', 2000, 'quick', {'brand':'キングジム','color':'白'}),
+   ('ぺんてる 筆ペン 2本', 'new', 300, 'quick', {'brand':'ぺんてる','color':'黒'}),
+ ],
+ I+'日用品・雑貨 > インテリア雑貨': [
+   ('クッションカバー 2枚', 'good', 500, 'quick', {'color':'ベージュ'}),
+   ('ラグ 140×200cm', 'good', 2000, 'quick', {'brand':'ニトリ','color':'グレー'}),
+   ('置き時計 デジタル', 'good', 800, 'quick', {'brand':'セイコー','color':'白'}),
+ ],
+ I+'日用品・雑貨 > その他の日用品': [
+   ('晴雨兼用 日傘', 'good', 1000, 'quick', {'brand':'サンバリア','color':'黒'}),
+   ('バスタオル 2枚', 'like_new', 600, 'quick', {'brand':'今治タオル','color':'グレー'}),
+   ('ビニール傘 大きめ 70cm', 'good', 200, 'quick', {'color':'透明'}),
+ ],
+ S+'スポーツ > トレーニング用品': [
+   ('ケトルベル 8kg', 'good', 1500, 'quick', {'brand':'IROTEC','size':'8kg'}),
+   ('プッシュアップバー', 'good', 400, 'quick', {'brand':'不明','size':'フリー'}),
+   ('フォームローラー', 'good', 800, 'quick', {'brand':'TRIGGERPOINT','size':'33cm'}),
+ ],
+ S+'スポーツ > 球技': [
+   ('バレーボール 5号', 'good', 1200, 'quick', {'brand':'MIKASA','size':'5号'}),
+   ('フットサルボール 4号', 'good', 1000, 'quick', {'brand':'molten','size':'4号'}),
+   ('硬式テニスボール 4球', 'new', 600, 'quick', {'brand':'DUNLOP'}),
+ ],
+ S+'スポーツ > ゴルフ': [
+   ('パター', 'good', 3000, 'quick', {'brand':'ODYSSEY'}),
+   ('キャディバッグ 9型', 'good', 5000, 'balanced', {'brand':'TaylorMade'}),
+   ('ゴルフシューズ 26cm', 'good', 3000, 'quick', {'brand':'FootJoy','size':'26cm'}),
+ ],
+ S+'スポーツ > ウェア': [
+   ('サッカーユニフォーム レプリカ', 'good', 2500, 'quick', {'brand':'adidas','size':'M','color':'赤'}),
+   ('ラッシュガード 長袖', 'good', 1000, 'quick', {'brand':'ROXY','size':'L','color':'黒'}),
+   ('スキーウェア 上下', 'good', 5000, 'balanced', {'brand':'PHENIX','size':'M','color':'青'}),
+ ],
+ S+'スポーツ > その他のスポーツ用品': [
+   ('スケートボード コンプリート', 'good', 3000, 'quick', {'brand':'不明','size':'8インチ'}),
+   ('縄跳び', 'good', 200, 'quick', {'brand':'アシックス'}),
+   ('スキー板 ビンディングつき 160cm', 'fair', 5000, 'quick', {'brand':'SALOMON','size':'160cm'}),
+ ],
+ S+'アウトドア > キャンプ用品': [
+   ('ワンポールテント 4人用', 'good', 9000, 'balanced', {'brand':'DOD'}),
+   ('シングルバーナー', 'good', 3000, 'quick', {'brand':'SOTO'}),
+   ('メスティン', 'like_new', 1000, 'quick', {'brand':'トランギア'}),
+   ('ハンモック 自立式', 'good', 4000, 'quick', {'brand':'不明'}),
+ ],
+ S+'アウトドア > 釣り具': [
+   ('ベイトリール', 'good', 6000, 'balanced', {'brand':'DAIWA'}),
+   ('ルアーセット 20個', 'good', 1500, 'quick', {'brand':'不明'}),
+   ('磯竿 5.3m', 'fair', 2500, 'quick', {'brand':'SHIMANO'}),
+ ],
+ S+'アウトドア > 自転車': [
+   ('ロードバイク 105', 'good', 50000, 'balanced', {'brand':'GIANT','size':'S','color':'青'}),
+   ('電動アシスト自転車 26インチ', 'fair', 30000, 'balanced', {'brand':'パナソニック','size':'26インチ','color':'白'}),
+ ],
+ S+'アウトドア > その他のアウトドア用品': [
+   ('サングラス スポーツ用', 'good', 2000, 'quick', {'brand':'SWANS'}),
+   ('トレッキングポール 2本', 'good', 2500, 'quick', {'brand':'Black Diamond'}),
+   ('水筒 1L ボトル', 'good', 800, 'quick', {'brand':'ナルゲン'}),
+ ],
+ 'その他': [
+   ('ポストカード 10枚セット', 'new', 300, 'quick', {'color':'カラフル'}),
+   ('ガチャガチャ カプセル トイ まとめ', 'good', 400, 'quick', {'color':'カラフル'}),
+   ('御朱印帳 未使用', 'new', 800, 'quick', {'color':'紺'}),
+ ],
+}
 # 中分類・大分類でまとめた探しもの（来場者の品が、ぴったりの分類でなくても見つかるように）
 MID = [
  (E+'スマホ周辺機器・充電器', 'スマホの周辺機器ならなんでも', 'スマホ周辺機器', 10000),
@@ -879,9 +1316,9 @@ MID = [
  (B+'本', '本ならなんでも', '本', 5000),
 ]
 items=[]; intents=[]; NTH={}
-assert set(MORE) <= {path for path, _, _ in D}, set(MORE) - {path for path, _, _ in D}
+assert set(MORE) | set(MORE2) <= {path for path, _, _ in D}, (set(MORE) | set(MORE2)) - {path for path, _, _ in D}
 for path, its, (text, summary, maxp) in D:
-    for n,cond,minp,style,attrs in its + MORE.get(path, []):
+    for n,cond,minp,style,attrs in its + MORE.get(path, []) + MORE2.get(path, []):
         it={'category':path,'name':n,'condition':cond,'description':'デモ用の相手役の出品です。','style':style,'attributes':{k:v for k,v in attrs.items() if v}}
         if minp: it['min_price']=minp
         it['attributes'].setdefault('damage','目立った傷なし' if cond in ('new','like_new','good') else '使用感あり')
