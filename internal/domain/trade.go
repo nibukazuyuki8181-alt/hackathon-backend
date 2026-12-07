@@ -70,6 +70,22 @@ func DemoAddress() Address {
 	return Address{RecipientName: "デモ 買い手（相手役）", PostalCode: "100-0001", Prefecture: "東京都", City: "千代田区", Street: "千代田1-1（デモ用の見本の住所です）", Phone: "03-0000-0000"}
 }
 
+// DefaultBuyerAddress は、まだ住所を登録していない人に最初から入れておく、デモ用の見本の住所（12/7 決定）。
+// 決済はデモなので、登録の手間をなくし、そのまま購入まで進めるようにする。宛名は表示名（なければ「デモ 利用者」）。
+func DefaultBuyerAddress(displayName string) Address {
+	name := strings.TrimSpace(displayName)
+	if name == "" {
+		name = "デモ 利用者"
+	}
+	return Address{RecipientName: name, PostalCode: "100-0001", Prefecture: "東京都", City: "千代田区", Street: "千代田1-1（デモ用の見本の住所です）", Phone: "03-0000-0000"}
+}
+
+// DefaultPaymentBrand・DefaultPaymentLast4 は、まだ支払い方法を登録していない人に最初から入れておく、デモ用のカード（番号は持たない）。
+const (
+	DefaultPaymentBrand = "VISA"
+	DefaultPaymentLast4 = "4242"
+)
+
 // PaymentMethod は、いつも使う支払い方法。カード番号は持たない。
 type PaymentMethod string
 
