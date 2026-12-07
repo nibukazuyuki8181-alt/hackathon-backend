@@ -101,7 +101,16 @@ type tradeResponse struct {
 	Partner        profileResponse       `json:"partner"`
 	PartnerIsDemo  bool                  `json:"partner_is_demo"`
 	Timeline       map[string]*time.Time `json:"timeline"`
-	Cancel         *cancelResponse       `json:"cancel"`
+	// ItemDetail は、取引した商品の写真（全枚数）・説明・状態・項目（12/7: 何を買ったか分かるように）。読めなければ null
+	ItemDetail *tradeItemDetail `json:"item_detail"`
+	Cancel     *cancelResponse  `json:"cancel"`
+}
+
+type tradeItemDetail struct {
+	Images      []imageResponse     `json:"images"`
+	Description string              `json:"description"`
+	Condition   string              `json:"condition"`
+	Attributes  []attributeResponse `json:"attributes"`
 }
 
 type cancelResponse struct {
@@ -134,6 +143,14 @@ func (h *tradeHandler) trade(w http.ResponseWriter, r *http.Request) {
 		PayoutStatus: string(o.PayoutStatus), ShipDeadline: o.ShipDeadline, AutoCompleteAt: o.AutoCompleteAt,
 		Timeline: map[string]*time.Time{"ordered": &o.CreatedAt, "shipped": v.ShippedAt, "in_transit": v.InTransitAt, "out_for_delivery": v.OutForDeliveryAt, "delivered": v.DeliveredAt}}
 	out.CanRate = v.CanRate
+	if d := v.Item; d != nil {
+		imgs := make([]imageResponse, 0, len(d.Images))
+		for _, img := range d.Images {
+			imgs = append(imgs, imageResponse{Kind: string(img.Kind), URL: signedURL(r, h.storage, img.ObjectName)})
+		}
+		// 説明の中の金額は伏せる（候補の詳細と同じ。出品者の非公開の金額になりうるため）
+		out.ItemDetail = &tradeItemDetail{Images: imgs, Description: domain.MaskMoney(d.Description), Condition: string(d.Condition), Attributes: toAttributes(d.Attributes)}
+	}
 	if v.MyRating != nil {
 		out.MyRating = &ratingResponse{Stars: v.MyRating.Stars, Comment: v.MyRating.Comment}
 	}
