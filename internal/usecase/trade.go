@@ -16,8 +16,15 @@ type TradeUsecase struct {
 	reviews domain.ReviewRepository
 	users   domain.UserRepository
 	profile func(ctx context.Context, userID uint64) (domain.PublicProfile, error)
-	step    time.Duration // 配送の状況が「発送中」「配達中」へ進む間隔
+	items   domain.ItemRepository // 取引の画面に、買った（売った）商品の写真・説明・項目を出す。nil なら出さない（WithItems）
+	step    time.Duration         // 配送の状況が「発送中」「配達中」へ進む間隔
 	now     func() time.Time
+}
+
+// WithItems は、取引の画面に商品の詳細（写真の全枚数・説明・項目）を出すための読み口を渡す（12/7）。
+func (u *TradeUsecase) WithItems(items domain.ItemRepository) *TradeUsecase {
+	u.items = items
+	return u
 }
 
 // NewTradeUsecase を作る。
@@ -88,6 +95,8 @@ type TradeView struct {
 	// 配送の状況の時刻（その段階に進んだとき）。まだなら nil
 	ShippedAt, InTransitAt, OutForDeliveryAt, DeliveredAt *time.Time
 	PartnerIsDemo                                         bool
+	// Item は、取引した商品の詳細（何を買ったか・売ったかが分かるように）。読めなければ nil
+	Item *domain.ItemDetail
 	// MyRating は自分が相手に付けた評価（まだなら nil）。CanRate は、終わっていて、受け付け中で、まだ自分が評価していないか
 	MyRating *domain.Rating
 	CanRate  bool
@@ -168,6 +177,14 @@ func (u *TradeUsecase) Trade(ctx context.Context, user domain.User, id uint64) (
 		}
 	}
 	v.DeliveredAt = o.DeliveredAt
+	if u.items != nil {
+		// 商品が消されていても、取引の画面は出す（詳細だけ出さない）
+		if d, err := u.items.FindDetail(ctx, o.ItemID); err == nil {
+			v.Item = &d
+		} else if !errors.Is(err, domain.ErrNotFound) {
+			return TradeView{}, err
+		}
+	}
 	return v, nil
 }
 
