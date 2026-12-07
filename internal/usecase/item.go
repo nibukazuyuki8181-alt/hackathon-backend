@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -61,6 +62,9 @@ var (
 	errItemChanged  = domain.NewError(domain.KindConflict, "conflict", "商品の状態が変わりました。画面を開き直してください")
 )
 
+// errDamageRequired は、傷や汚れが分からないまま出品しようとしたとき（傷や汚れは出品に必ず要る）。
+var errDamageRequired = domain.NewError(domain.KindBadRequest, "damage_required", "傷や汚れの有無を教えてください")
+
 func badRequest(code, msg string) error { return domain.NewError(domain.KindBadRequest, code, msg) }
 
 func validateName(name string) (string, error) {
@@ -116,7 +120,7 @@ func (u *ItemUsecase) category(ctx context.Context, id uint32) (domain.Category,
 	return domain.Category{}, badRequest("invalid_category", "カテゴリをいちばん細かい分類まで選んでください")
 }
 
-// Create は出品する。写真1枚と金額だけでも出品できる（項目は未確認のまま）。金額は必須。
+// Create は出品する。写真1枚と金額と傷や汚れだけでも出品できる（ほかの項目は未確認のまま）。金額と傷や汚れは必須。
 func (u *ItemUsecase) Create(ctx context.Context, user domain.User, in CreateItemInput) (domain.ItemDetail, error) {
 	if len(in.ImageIDs) == 0 || len(in.ImageIDs) > MaxItemImages {
 		return domain.ItemDetail{}, badRequest("invalid_images", "写真は1〜20枚にしてください")
@@ -176,6 +180,9 @@ func (u *ItemUsecase) Create(ctx context.Context, user domain.User, in CreateIte
 		return domain.ItemDetail{}, err
 	}
 	attrs := domain.NormalizeAttributes(cat, in.Attributes)
+	if len(domain.MissingRequired(attrs)) > 0 {
+		return domain.ItemDetail{}, errDamageRequired
+	}
 	if domain.HasBattery(aiCode, hits) {
 		// 電池を内蔵する製品は止めない。PSE マークを「未確認の項目」として足す（商品からのお願いの対象になる）
 		attrs = domain.WithPSEMark(attrs, in.Attributes)
@@ -351,6 +358,10 @@ func (u *ItemUsecase) Update(ctx context.Context, user domain.User, id uint64, i
 			return domain.ItemDetail{}, err
 		}
 		attrs := domain.NormalizeAttributes(cat, *in.Attributes)
+		// 傷や汚れは、入っていたものを消せない（必須になる前の出品で、もともと空のものはそのまま直せる）
+		if !subset(domain.MissingRequired(attrs), domain.MissingRequired(d.Attributes)) {
+			return domain.ItemDetail{}, errDamageRequired
+		}
 		ch.Attributes = &attrs
 	}
 	ch.AcceptOffers = in.AcceptOffers
@@ -410,6 +421,16 @@ func (u *ItemUsecase) Update(ctx context.Context, user domain.User, id uint64, i
 		return domain.ItemDetail{}, err
 	}
 	return u.items.FindDetail(ctx, id)
+}
+
+// subset は、xs のすべてが ys に入っているか。
+func subset(xs, ys []string) bool {
+	for _, x := range xs {
+		if !slices.Contains(ys, x) {
+			return false
+		}
+	}
+	return true
 }
 
 func hasAttribute(attrs []domain.Attribute, key string) bool {
