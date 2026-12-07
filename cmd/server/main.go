@@ -172,7 +172,7 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		return handler.Deps{}, nil, err
 	}
 	trades := usecase.NewTradeUsecase(mysql.NewTradeRepository(db), mysql.NewReviewRepository(db), mysql.NewUserRepository(db),
-		negotiator.Profile, cfg.ShippingStep, time.Now)
+		negotiator.Profile, cfg.ShippingStep, time.Now).WithItems(mysql.NewItemRepository(db))
 	runner.Handle(domain.JobAutoCompleteOrder, trades.AutoComplete)
 	notifier := usecase.NewNotificationUsecase(mysql.NewNotificationRepository(db), mysql.NewUserRepository(db), mailer, cfg.AppBaseURL, cfg.EmailEnabled)
 	runner.Handle(domain.JobSendEmail, notifier.SendEmail)
