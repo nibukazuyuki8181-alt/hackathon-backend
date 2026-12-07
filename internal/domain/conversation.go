@@ -17,6 +17,7 @@ type Conversation struct {
 	OrderID           uint64 // 取引が成立していなければ 0
 	BuyerID           uint64
 	SellerID          uint64
+	ItemID            uint64 // 会話の商品（返信アシストに商品の情報を渡すのに使う）
 	ItemName          string
 	ItemImage         string // 先頭の写真のオブジェクト名
 	Last              *Message

@@ -20,7 +20,7 @@ func NewConversationRepository(db *sql.DB) *ConversationRepository {
 	return &ConversationRepository{db: db}
 }
 
-const convSelect = `SELECT c.id, c.negotiation_id, n.status, c.order_id, c.buyer_id, c.seller_id, i.name,
+const convSelect = `SELECT c.id, c.negotiation_id, n.status, c.order_id, c.buyer_id, c.seller_id, i.id, i.name,
 	COALESCE((SELECT object_name FROM item_images im WHERE im.item_id = i.id ORDER BY sort_order LIMIT 1), ''),
 	lm.id, lm.sender_id, lm.body, lm.created_at,
 	n.agreed_price, o.price, COALESCE(o.status, ''), o.cancel_requested_by, o.ship_deadline
@@ -45,7 +45,7 @@ func scanConversation(row interface{ Scan(...any) error }) (domain.Conversation,
 	var agreed, price sql.NullInt64
 	var cancelBy sql.NullString
 	var shipBy sql.NullTime
-	err := row.Scan(&c.ID, &c.NegotiationID, &status, &order, &c.BuyerID, &c.SellerID, &c.ItemName, &c.ItemImage, &mid, &sender, &body, &at,
+	err := row.Scan(&c.ID, &c.NegotiationID, &status, &order, &c.BuyerID, &c.SellerID, &c.ItemID, &c.ItemName, &c.ItemImage, &mid, &sender, &body, &at,
 		&agreed, &price, &orderStatus, &cancelBy, &shipBy)
 	c.NegotiationStatus, c.OrderID, c.OrderStatus = domain.NegotiationStatus(status), uint64(order.Int64), domain.OrderStatus(orderStatus)
 	// まとまった金額: 取引が成立していればその金額、確認待ちなら合意した金額

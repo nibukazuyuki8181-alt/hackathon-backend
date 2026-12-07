@@ -198,7 +198,7 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 			MinPrice: domain.MinPrice, MaxPrice: domain.MaxPrice},
 		RequireEmailVerified: cfg.RequireEmailVerified,
 		Conversations:        usecase.NewConversationUsecase(mysql.NewConversationRepository(db), mysql.NewUserRepository(db)).WithProfile(negotiator.Profile),
-		Replies:              usecase.NewReplyUsecase(mysql.NewConversationRepository(db), ai).WithDailyLimit(usage, cfg.AIDailyLimit, time.Now),
+		Replies:              usecase.NewReplyUsecase(mysql.NewConversationRepository(db), ai).WithItems(mysql.NewItemRepository(db)).WithDailyLimit(usage, cfg.AIDailyLimit, time.Now),
 		Intents:              intentsUC,
 		Tick: handler.TickConfig{
 			Runner: runner, Budget: cfg.TickTimeBudget, UserBudget: cfg.UserRunBudget,
