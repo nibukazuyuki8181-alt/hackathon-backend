@@ -187,6 +187,108 @@
    "image": "seed/items/v1/f33a946611326e2b.jpg"
   },
   {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン",
+   "name": "iPhone 13 mini 128GB ピンク",
+   "condition": "good",
+   "description": "1年ほど使用したiPhone 13 miniのピンクです。ケースをつけて使用していたため、目立つ傷や汚れはなく綺麗な状態です。本体のみの出品となります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "iPhone 13 mini",
+    "storage_gb": "128",
+    "color": "ピンク",
+    "damage": "目立った傷や汚れなし（使用に伴う微細な擦れ程度）",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 36000,
+   "image": "seed/items/v1/a8bfb6548b8ccfb3.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン",
+   "name": "iPhone 15 Pro 256GB ナチュラルチタニウム",
+   "condition": "like_new",
+   "description": "数回使用したのみで、未使用に近い非常に綺麗な状態のiPhone 15 Proです。容量は256GBで、カラーはナチュラルチタニウムです。傷や汚れはなく、動作も良好で、新しいスマートフォンをお探しの方におすすめです。",
+   "style": "firm",
+   "attributes": {
+    "brand": "Apple",
+    "model": "iPhone 15 Pro",
+    "storage_gb": "256",
+    "color": "ナチュラルチタニウム",
+    "damage": "なし",
+    "accessories": "箱、充電ケーブル"
+   },
+   "min_price": 120000,
+   "image": "seed/items/v1/8925331d64e0ff78.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン",
+   "name": "iPhone SE（第3世代）64GB レッド",
+   "condition": "good",
+   "description": "iPhone SE（第3世代）の64GB、カラーはレッドです。約1年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体のみの出品となります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "iPhone SE 第3世代",
+    "storage_gb": "64",
+    "color": "赤",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 20000,
+   "image": "seed/items/v1/ba07c935a76816c8.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン",
+   "name": "Xperia 10 V 128GB ラベンダー",
+   "condition": "good",
+   "description": "ソニーのXperia 10 V、容量128GBのラベンダーです。半年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体のみの出品となります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Sony",
+    "model": "Xperia 10 V",
+    "storage_gb": "128",
+    "color": "ラベンダー",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 22000,
+   "image": "seed/items/v1/30361532a0b7d1cb.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン",
+   "name": "Galaxy A54 5G 128GB 画面割れあり",
+   "condition": "poor",
+   "description": "Galaxy A54 5Gの黒色です。写真の通り、画面や背面に大きなひび割れや角の傷などのダメージがございます。部品取りや修理前提の方におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Samsung",
+    "model": "Galaxy A54 5G",
+    "storage_gb": "128",
+    "color": "黒",
+    "damage": "画面や背面に大きなひび割れ、角に傷や塗装剥げあり",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 8000,
+   "image": "seed/items/v1/2ce52d1c659fc1fa.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートフォン",
+   "name": "Google Pixel 6a 128GB チョーク",
+   "condition": "fair",
+   "description": "Googleのスマートフォン、Pixel 6aのチョーク（白）です。約1年ほど日常的に使用しており、本体の角や背面に細かな擦れ傷がございます。付属品はなく本体のみの出品となりますが、普段使い用として問題なくご使用いただけます。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Google",
+    "model": "Pixel 6a",
+    "storage_gb": "128",
+    "color": "白",
+    "damage": "角に擦れ傷、背面に細かな傷あり",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 15000,
+   "image": "seed/items/v1/6537a9fa3b26d505.jpg"
+  },
+  {
    "category": "家電・スマホ・カメラ > スマホ・タブレット > タブレット",
    "name": "iPad（第9世代）64GB",
    "condition": "good",
@@ -283,6 +385,72 @@
    "image": "seed/items/v1/548dd838a48aa611.jpg"
   },
   {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > タブレット",
+   "name": "iPad（第10世代）64GB イエロー",
+   "condition": "like_new",
+   "description": "iPad第10世代のイエロー、容量64GBです。数回使用したのみで、傷や汚れはなく大変綺麗な状態です。普段使いにおすすめな本体のみの出品です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "iPad 第10世代",
+    "storage_gb": "64",
+    "color": "黄",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 45000,
+   "image": "seed/items/v1/1335d28cd5a3484d.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > タブレット",
+   "name": "iPad Air（第5世代）256GB パープル",
+   "condition": "good",
+   "description": "iPad Air 第5世代のパープルです。半年ほど自宅での動画視聴に使用しました。目立った傷や汚れはなく綺麗な状態です。充電ケーブルと箱をお付けします。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "iPad Air 第5世代",
+    "storage_gb": "256",
+    "color": "紫",
+    "damage": "目立った傷なし",
+    "accessories": "充電ケーブル、箱"
+   },
+   "min_price": 60000,
+   "image": "seed/items/v1/38a319250cf3374e.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > タブレット",
+   "name": "Galaxy Tab S6 Lite 64GB",
+   "condition": "good",
+   "description": "Samsungのタブレット、Galaxy Tab S6 Lite（64GB）です。半年ほど動画視聴などで使用しましたが、目立った傷や汚れはなく綺麗な状態です。付属品はなく本体のみのお届けとなります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Samsung",
+    "model": "Galaxy Tab S6 Lite",
+    "storage_gb": "64",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 18000,
+   "image": "seed/items/v1/db72a0db6d386257.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > タブレット",
+   "name": "Fire 7 キッズモデル 16GB",
+   "condition": "good",
+   "description": "AmazonのFire 7 キッズモデル（16GB）です。ブルーの専用カバー付きで、半年ほど子供が使用しました。画面に細かなスレはありますが、目立つ傷や汚れはなく綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Amazon",
+    "model": "Fire 7 キッズモデル",
+    "storage_gb": "16",
+    "damage": "目立った傷なし",
+    "accessories": "キッズカバー"
+   },
+   "min_price": 4000,
+   "image": "seed/items/v1/0143c9154a211980.jpg"
+  },
+  {
    "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートウォッチ",
    "name": "Apple Watch SE 40mm",
    "condition": "good",
@@ -356,6 +524,68 @@
    },
    "min_price": 12000,
    "image": "seed/items/v1/3b135c9d49ba8a72.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートウォッチ",
+   "name": "Apple Watch Series 9 41mm ピンク",
+   "condition": "like_new",
+   "description": "数回使用したのみで、未使用に近い綺麗な状態のApple Watch Series 9（41mm・ピンク）です。本体に目立つ傷や汚れはございません。充電ケーブルを同梱いたしますので、日常の健康管理や運動のお供にぜひご活用ください。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "Apple Watch Series 9",
+    "color": "ピンク",
+    "damage": "なし",
+    "accessories": "充電ケーブル"
+   },
+   "min_price": 38000,
+   "image": "seed/items/v1/3ab036550e484190.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートウォッチ",
+   "name": "Apple Watch 用 スポーツバンド 45mm 黒（バンドのみ）",
+   "condition": "good",
+   "description": "Apple Watch用のスポーツバンド45mm、カラーは黒です。数ヶ月ほど日常的に使用しましたが、目立った傷や汚れはなく綺麗な状態です。スポーツや普段使いに最適なバンドのみの出品となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Apple",
+    "model": "スポーツバンド 45mm",
+    "color": "黒",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/143eec69db9c7f41.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートウォッチ",
+   "name": "Galaxy Watch5 44mm",
+   "condition": "good",
+   "description": "Galaxy Watch5 44mmのブラックです。半年ほど日常的に使用しましたが、目立った傷や汚れはなく綺麗な状態です。充電ケーブルを付属いたします。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Samsung",
+    "model": "Galaxy Watch5",
+    "damage": "目立った傷なし",
+    "accessories": "充電ケーブル"
+   },
+   "min_price": 15000,
+   "image": "seed/items/v1/e0a159dcb995ef20.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ・タブレット > スマートウォッチ",
+   "name": "Garmin vivoactive 5",
+   "condition": "good",
+   "description": "Garminのスマートウォッチ「vivoactive 5」のブラックです。半年ほど日常的に使用しましたが、目立った傷や汚れはなく綺麗な状態です。付属品として充電ケーブルをお付けします。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Garmin",
+    "model": "vivoactive 5",
+    "damage": "目立った傷なし",
+    "accessories": "充電ケーブル"
+   },
+   "min_price": 22000,
+   "image": "seed/items/v1/576134a0d95d71f9.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器",
@@ -511,6 +741,73 @@
    "image": "seed/items/v1/02e2b439fd469c5a.jpg"
   },
   {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器",
+   "name": "Anker 3-in-1 Cube with MagSafe",
+   "condition": "good",
+   "description": "Ankerの3-in-1ワイヤレス充電器です。半年ほど自宅で使用しました。角に小さな擦れ傷がありますが、目立つ汚れはなく動作も良好です。本体のみの出品となります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Anker",
+    "model": "3-in-1 Cube with MagSafe",
+    "max_output_w": "15",
+    "ports": "ワイヤレス×3",
+    "damage": "角に小さな擦れ傷あり",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 9000,
+   "image": "seed/items/v1/9cd635919f6aae1b.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器",
+   "name": "Apple 35W デュアルUSB-Cポート電源アダプタ",
+   "condition": "like_new",
+   "description": "Apple純正のデュアルポート電源アダプタです。数回使用したのみで、目立つ傷や汚れはなく未使用に近い綺麗な状態です。本体のみの発送となります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "35W デュアル",
+    "max_output_w": "35",
+    "ports": "USB-C×2",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 3500,
+   "image": "seed/items/v1/fda18fbcc928b6c0.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器",
+   "name": "USB-A 急速充電器 18W",
+   "condition": "fair",
+   "description": "エレコムの白いUSB-A急速充電器です。約1年間日常的に使用していたため、表面に細かな擦り傷や汚れがあります。付属品はなく本体のみの発送となりますが、普段使いや旅行用の予備としていかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "brand": "エレコム",
+    "max_output_w": "18",
+    "ports": "USB-A×1",
+    "damage": "表面全体に細かな擦り傷や薄い汚れがあります",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 300,
+   "image": "seed/items/v1/5771926736ab363b.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > 充電器",
+   "name": "Anker Prime 充電器 100W",
+   "condition": "good",
+   "description": "Ankerの100W出力に対応した充電器です。半年ほど自宅で使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体のみの出品となります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Anker",
+    "model": "Prime 100W",
+    "max_output_w": "100",
+    "ports": "USB-C×2・USB-A×1",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 6000,
+   "image": "seed/items/v1/8b7da6c0c9b77328.jpg"
+  },
+  {
    "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > モバイルバッテリー",
    "name": "Anker PowerCore 10000",
    "condition": "good",
@@ -654,6 +951,58 @@
    "image": "seed/items/v1/156eb8de17a6ee93.jpg"
   },
   {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > モバイルバッテリー",
+   "name": "Anker Nano Power Bank（USB-C一体型）",
+   "condition": "like_new",
+   "description": "AnkerのUSB-C一体型モバイルバッテリーです。色はブラックで、数回使用したのみの未使用に近い綺麗な状態です。本体のみの出品となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Anker",
+    "model": "Nano Power Bank",
+    "capacity_mah": "5000",
+    "max_output_w": "22.5",
+    "ports": "USB-C（本体一体）",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2500,
+   "image": "seed/items/v1/892b4db504976595.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > モバイルバッテリー",
+   "name": "モバイルバッテリー 20000mAh 大容量",
+   "condition": "good",
+   "description": "cheeroのシルバーのモバイルバッテリーです。半年ほど旅行の際に使用しましたが、目立った傷や汚れはありません。本体のみの出品となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "cheero",
+    "capacity_mah": "20000",
+    "max_output_w": "18",
+    "ports": "USB-C×1・USB-A×2",
+    "damage": "表面に薄い擦れが少しありますが、目立った傷や汚れはありません",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2000,
+   "image": "seed/items/v1/75e25e2d727c8782.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > モバイルバッテリー",
+   "name": "ポータブル電源 300Wh",
+   "condition": "good",
+   "description": "Jackeryのポータブル電源300です。キャンプで数回使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体のみの出品となります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Jackery",
+    "model": "ポータブル電源 300",
+    "max_output_w": "300",
+    "ports": "AC×2・USB-C×2・USB-A×1",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 15000,
+   "image": "seed/items/v1/8710048e5889c0ee.jpg"
+  },
+  {
    "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > ケーブル・アダプタ",
    "name": "USB-C to USB-C ケーブル 1m（100W）",
    "condition": "like_new",
@@ -728,6 +1077,52 @@
    },
    "min_price": 800,
    "image": "seed/items/v1/1cf7e5f706c2501c.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > ケーブル・アダプタ",
+   "name": "USB-C to Lightning ケーブル 2m 白",
+   "condition": "good",
+   "description": "Apple純正のLightningケーブル（2m、白）です。半年ほど自宅で使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体のみの出品となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Apple",
+    "ports": "USB-C to Lightning",
+    "color": "白",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/8233846b46c79934.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > ケーブル・アダプタ",
+   "name": "Lightning - 3.5mm ヘッドフォンジャックアダプタ",
+   "condition": "good",
+   "description": "Apple純正のLightning - 3.5mmヘッドフォンジャックアダプタです。数回使用したのみで、目立った傷や汚れはなく綺麗な状態です。本体のみの発送となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Apple",
+    "ports": "Lightning to 3.5mm",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 500,
+   "image": "seed/items/v1/731ae08fc19da9f7.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > ケーブル・アダプタ",
+   "name": "USB-C 延長ケーブル 編み込み 3本セット",
+   "condition": "new",
+   "description": "UGREENのUSB-C to USB-C延長ケーブル3本セットです。新品・未使用品で、耐久性に優れた黒の編み込み仕様となっております。予備や複数箇所でのご使用におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "UGREEN",
+    "ports": "USB-C to USB-C",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 700,
+   "image": "seed/items/v1/bb9b968147066a34.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > スマホケース・保護フィルム",
@@ -820,6 +1215,51 @@
    },
    "min_price": 300,
    "image": "seed/items/v1/e128d17449106276.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > スマホケース・保護フィルム",
+   "name": "iPhone 15 用 手帳型ケース 赤",
+   "condition": "like_new",
+   "description": "iPhone 15用の手帳型ケースです。鮮やかな赤色のレザー調デザインで、数回試着したのみの未使用に近い状態です。傷や汚れはなく綺麗な状態ですので、シンプルなケースをお探しの方におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "model": "iPhone 15 用",
+    "color": "赤",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/9d1330159156ecce.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > スマホケース・保護フィルム",
+   "name": "iPhone 12 用 ショルダーストラップつきケース",
+   "condition": "good",
+   "description": "iPhone 12用のベージュのショルダーストラップ付きケースです。3ヶ月ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。お出かけの際に肩から掛けられて便利です。",
+   "style": "quick",
+   "attributes": {
+    "model": "iPhone 12 用",
+    "color": "ベージュ",
+    "damage": "目立った傷なし",
+    "accessories": "ショルダーストラップ"
+   },
+   "min_price": 900,
+   "image": "seed/items/v1/686d464e1564e636.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > スマホ周辺機器・充電器 > スマホケース・保護フィルム",
+   "name": "iPad（第9世代）用 キーボードつきカバー",
+   "condition": "good",
+   "description": "iPad（第9世代）用のキーボード付きカバーです。半年ほど自宅で使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体のみの出品となります。",
+   "style": "quick",
+   "attributes": {
+    "model": "iPad 第9世代 用",
+    "color": "黒",
+    "damage": "目立った傷なし（使用に伴う微細な擦れ程度）",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1800,
+   "image": "seed/items/v1/b7509803f7c600b4.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
@@ -1009,6 +1449,109 @@
    "image": "seed/items/v1/c5ca266425d2521b.jpg"
   },
   {
+   "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
+   "name": "AirPods Pro（第2世代）右耳のみ",
+   "condition": "good",
+   "description": "AppleのAirPods Pro第2世代の右耳のみの出品です。半年ほど使用しましたが、目立った傷や汚れはなく動作も良好です。付属品はなく本体のみのお届けとなります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Apple",
+    "model": "AirPods Pro 第2世代（右耳のみ）",
+    "connection": "Bluetooth",
+    "noise_cancelling": "あり",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 5000,
+   "image": "seed/items/v1/e835b8cced6dad03.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
+   "name": "AirPods（第2世代）",
+   "condition": "fair",
+   "description": "AppleのAirPods（第2世代）です。1年ほど通勤で使用しており、ケースやイヤホンに細かな擦り傷や汚れがあります。付属品はなく、写真の本体と充電ケースのみのお届けとなります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Apple",
+    "model": "AirPods 第2世代",
+    "connection": "Bluetooth",
+    "noise_cancelling": "なし",
+    "damage": "充電ケースやイヤホン本体に細かな擦り傷や汚れ、ケース内側に黒ずみがあります。",
+    "accessories": "なし（本体と充電ケースのみ）"
+   },
+   "min_price": 4000,
+   "image": "seed/items/v1/a2192f32a2f55b5b.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
+   "name": "Sony WF-1000XM5 ブラック",
+   "condition": "like_new",
+   "description": "ソニーのワイヤレスイヤホンWF-1000XM5のブラックです。数回使用したのみで、傷や汚れはなく未使用に近い綺麗な状態です。付属品はなく、イヤホン本体と充電ケースのみのお届けとなります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Sony",
+    "model": "WF-1000XM5",
+    "connection": "Bluetooth",
+    "noise_cancelling": "あり",
+    "color": "黒",
+    "damage": "なし",
+    "accessories": "なし（本体と充電ケースのみ）"
+   },
+   "min_price": 22000,
+   "image": "seed/items/v1/e4dd9b965a362a38.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
+   "name": "Bose QuietComfort Earbuds II",
+   "condition": "good",
+   "description": "半年ほど通勤時に使用したブラックのイヤホンです。目立った傷や汚れはなく、動作も良好です。付属品はなく、イヤホン本体と充電ケースのみのお届けとなります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Bose",
+    "model": "QuietComfort Earbuds II",
+    "connection": "Bluetooth",
+    "noise_cancelling": "あり",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体と充電ケースのみ）"
+   },
+   "min_price": 14000,
+   "image": "seed/items/v1/42f2748244cf9357.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
+   "name": "Nothing Ear (2)",
+   "condition": "good",
+   "description": "Nothingのワイヤレスイヤホン「Ear (2)」のホワイトです。半年ほど日常的に使用しましたが、目立った傷や汚れはなく綺麗な状態です。商品は充電ケースとイヤホン本体のみとなります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Nothing",
+    "model": "Ear (2)",
+    "connection": "Bluetooth",
+    "noise_cancelling": "あり",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（充電ケースと本体のみ）"
+   },
+   "min_price": 9000,
+   "image": "seed/items/v1/b1ae804eae34563a.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > イヤホン",
+   "name": "ゲーミングイヤホン 有線 マイクつき",
+   "condition": "good",
+   "description": "Razerの有線ゲーミングイヤホン「Hammerhead」です。半年ほどゲームプレイ時に使用しましたが、目立った傷や汚れはありません。付属品はなく本体のみのお届けとなります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Razer",
+    "model": "Hammerhead",
+    "connection": "有線（3.5mm）",
+    "noise_cancelling": "なし",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1200,
+   "image": "seed/items/v1/3c95b357cbd8ca89.jpg"
+  },
+  {
    "category": "家電・スマホ・カメラ > オーディオ > ヘッドホン",
    "name": "Sony WH-1000XM4",
    "condition": "good",
@@ -1145,6 +1688,77 @@
    "image": "seed/items/v1/92e7a8b0bac9409d.jpg"
   },
   {
+   "category": "家電・スマホ・カメラ > オーディオ > ヘッドホン",
+   "name": "Sony WH-1000XM3 シルバー",
+   "condition": "fair",
+   "description": "ソニーのノイズキャンセリングヘッドホン、WH-1000XM3のシルバーです。1年ほど日常的に使用しており、全体的に細かな擦り傷や薄い汚れがございます。付属品はなく本体のみですが、通勤や作業時の防音用としていかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Sony",
+    "model": "WH-1000XM3",
+    "connection": "Bluetooth・有線",
+    "noise_cancelling": "あり",
+    "color": "シルバー",
+    "damage": "ハウジングやアーム部分に細かな擦り傷や薄い汚れがあります",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 8000,
+   "image": "seed/items/v1/d308b0aab4fd02b9.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > ヘッドホン",
+   "name": "Beats Solo3 Wireless レッド",
+   "condition": "good",
+   "description": "Beats Solo3 Wirelessのレッドです。半年ほど自宅で使用しましたが、目立った傷や汚れはなく綺麗な状態です。付属品として充電ケーブルをお付けします。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Beats",
+    "model": "Solo3 Wireless",
+    "connection": "Bluetooth・有線",
+    "noise_cancelling": "なし",
+    "color": "赤",
+    "damage": "目立った傷なし",
+    "accessories": "充電ケーブル"
+   },
+   "min_price": 8000,
+   "image": "seed/items/v1/c16731411f8f9205.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > ヘッドホン",
+   "name": "ゲーミングヘッドセット マイクつき",
+   "condition": "good",
+   "description": "LogicoolのワイヤレスゲーミングヘッドセットG435です。半年ほど自宅でのゲーム時に使用しましたが、目立った傷や汚れはありません。付属品はUSBレシーバーのみとなります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Logicool",
+    "model": "G435",
+    "connection": "無線（USBレシーバー）・Bluetooth",
+    "noise_cancelling": "なし",
+    "damage": "目立った傷なし",
+    "accessories": "USBレシーバー"
+   },
+   "min_price": 3000,
+   "image": "seed/items/v1/ab016d90f6dc0762.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > ヘッドホン",
+   "name": "Bose QuietComfort Ultra Headphones ホワイトスモーク",
+   "condition": "like_new",
+   "description": "Boseのワイヤレスヘッドホン、ホワイトスモークです。数回使用したのみで、未使用に近い非常に綺麗な状態です。付属品はなく本体のみの出品となります。",
+   "style": "firm",
+   "attributes": {
+    "brand": "Bose",
+    "model": "QuietComfort Ultra Headphones",
+    "connection": "Bluetooth・有線",
+    "noise_cancelling": "あり",
+    "color": "白",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 35000,
+   "image": "seed/items/v1/ac5a994a035991fc.jpg"
+  },
+  {
    "category": "家電・スマホ・カメラ > オーディオ > スピーカー",
    "name": "JBL Flip 6",
    "condition": "good",
@@ -1225,6 +1839,71 @@
    "image": "seed/items/v1/8eb076a68294ea62.jpg"
   },
   {
+   "category": "家電・スマホ・カメラ > オーディオ > スピーカー",
+   "name": "JBL GO 3 ブルー",
+   "condition": "good",
+   "description": "JBLのBluetoothスピーカー「GO 3」のブルーです。半年ほど室内で使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体のみの出品となりますが、持ち運びに便利なサイズでアウトドアにもおすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "JBL",
+    "model": "GO 3",
+    "connection": "Bluetooth",
+    "color": "青",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2000,
+   "image": "seed/items/v1/0cd95d9ed73c94b4.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > スピーカー",
+   "name": "Sony SRS-XB13 防水スピーカー",
+   "condition": "good",
+   "description": "ソニーのBluetooth防水スピーカー（ライトブルー）です。半年ほど自宅で使用しましたが、目立った傷や汚れはありません。お風呂やアウトドアでの使用におすすめです。本体のみの発送となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Sony",
+    "model": "SRS-XB13",
+    "connection": "Bluetooth",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 3000,
+   "image": "seed/items/v1/d04a21c5e2e7dcde.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > スピーカー",
+   "name": "PCスピーカー 2.0ch",
+   "condition": "good",
+   "description": "CreativeのPCスピーカー「Pebble」のブラックです。半年ほどPCに接続して使用しました。目立った傷や汚れはなく、本体のみの出品となります。パソコンでの音楽視聴や動画再生におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Creative",
+    "model": "Pebble",
+    "connection": "USB・3.5mm",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1200,
+   "image": "seed/items/v1/46061c5c16c07a59.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > オーディオ > スピーカー",
+   "name": "Bose Smart Soundbar 600",
+   "condition": "good",
+   "description": "Boseのスマートサウンドバー600、カラーはブラックです。半年ほど使用しましたが、目立った傷や汚れはありません。付属品は電源コードとリモコンのみです。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Bose",
+    "model": "Smart Soundbar 600",
+    "connection": "HDMI・Wi-Fi・Bluetooth",
+    "damage": "目立った傷なし",
+    "accessories": "電源コード、リモコン"
+   },
+   "min_price": 35000,
+   "image": "seed/items/v1/60011248910afd1b.jpg"
+  },
+  {
    "category": "家電・スマホ・カメラ > カメラ > デジタル一眼",
    "name": "Canon EOS Kiss X9 レンズキット",
    "condition": "fair",
@@ -1274,6 +1953,57 @@
    },
    "min_price": 35000,
    "image": "seed/items/v1/f126cc24dca97a0f.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > デジタル一眼",
+   "name": "Canon EOS 80D ボディ",
+   "condition": "good",
+   "description": "キヤノンのデジタル一眼レフカメラ「EOS 80D」のボディです。1年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。ボディキャップ、バッテリー、充電器が付属します。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Canon",
+    "model": "EOS 80D",
+    "lens_included": "なし",
+    "sensor_size": "APS-C",
+    "damage": "目立った傷なし",
+    "accessories": "ボディキャップ、バッテリー、充電器"
+   },
+   "min_price": 40000,
+   "image": "seed/items/v1/ac1ab094f43eaa53.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > デジタル一眼",
+   "name": "Nikon D750 ボディ",
+   "condition": "fair",
+   "description": "Nikonのフルサイズ一眼レフ「D750」のボディです。3年ほど愛用しており、ペンタ部やグリップ付近にスレや塗装剥げなどの使用感があります。フルサイズ画質での撮影を気軽に始めたい方におすすめです。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Nikon",
+    "model": "D750",
+    "lens_included": "なし",
+    "sensor_size": "フルサイズ",
+    "damage": "ペンタ部やグリップ付近にスレ、塗装剥げ、使用感があります。",
+    "accessories": "ボディキャップ"
+   },
+   "min_price": 55000,
+   "image": "seed/items/v1/b9d1e22e8c5e4ca9.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > デジタル一眼",
+   "name": "PENTAX K-70 レンズキット",
+   "condition": "good",
+   "description": "PENTAXのデジタル一眼レフカメラK-70レンズキットです。約1年間、旅行の際に使用しました。目立った傷や汚れはなく状態は良好です。初めての一眼レフカメラとしてもおすすめの一台です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "PENTAX",
+    "model": "K-70",
+    "lens_included": "あり（18-55mm）",
+    "sensor_size": "APS-C",
+    "damage": "目立った傷なし（使用に伴う微細なスレがわずかにある程度）",
+    "accessories": "バッテリー、充電器、レンズ（18-55mm）"
+   },
+   "min_price": 45000,
+   "image": "seed/items/v1/2143e9341fa3968e.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > カメラ > ミラーレス一眼",
@@ -1376,6 +2106,57 @@
    },
    "min_price": 28000,
    "image": "seed/items/v1/264abe9d4349069a.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > ミラーレス一眼",
+   "name": "Canon EOS R10 レンズキット",
+   "condition": "like_new",
+   "description": "数回使用したのみで、未使用に近い状態のキヤノンEOS R10レンズキットです。本体とレンズのみの出品で、目立つ傷や汚れはなく綺麗な状態です。軽量で扱いやすいため、カメラ初心者の方の普段使いにおすすめです。",
+   "style": "firm",
+   "attributes": {
+    "brand": "Canon",
+    "model": "EOS R10",
+    "lens_included": "あり（18-45mm）",
+    "sensor_size": "APS-C",
+    "damage": "なし",
+    "accessories": "なし（本体とレンズのみ）"
+   },
+   "min_price": 95000,
+   "image": "seed/items/v1/ea912e2f05d53003.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > ミラーレス一眼",
+   "name": "Nikon Z fc レンズキット シルバー",
+   "condition": "good",
+   "description": "半年ほど使用したもので、目立った傷や汚れはなく綺麗な状態です。レンズ、バッテリー、充電器が付属します。クラシカルなデザインで、日常のスナップ撮影におすすめです。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Nikon",
+    "model": "Z fc",
+    "lens_included": "あり（16-50mm）",
+    "sensor_size": "APS-C",
+    "damage": "目立つ傷や汚れなし（使用に伴う微細な擦れのみ）",
+    "accessories": "レンズ（16-50mm）、バッテリー、充電器"
+   },
+   "min_price": 85000,
+   "image": "seed/items/v1/c2f432dd566ea459.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > ミラーレス一眼",
+   "name": "Sony α6000 ボディ",
+   "condition": "fair",
+   "description": "ソニーのミラーレス一眼カメラ「α6000」のブラックボディです。2年ほど日常的に使用しており、角に擦れや小傷などの使用感があります。付属品はボディキャップとバッテリーのみで、初めてのミラーレス一眼をお探しの方におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Sony",
+    "model": "α6000",
+    "lens_included": "なし",
+    "sensor_size": "APS-C",
+    "damage": "角に擦れや小傷があります",
+    "accessories": "ボディキャップ、バッテリー"
+   },
+   "min_price": 28000,
+   "image": "seed/items/v1/eeca7682bac43066.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > カメラ > コンパクトデジタルカメラ",
@@ -1490,6 +2271,54 @@
    "image": "seed/items/v1/886ee9db0952a378.jpg"
   },
   {
+   "category": "家電・スマホ・カメラ > カメラ > コンパクトデジタルカメラ",
+   "name": "FUJIFILM X100V シルバー",
+   "condition": "good",
+   "description": "FUJIFILMのコンパクトデジタルカメラ「X100V」のシルバーです。半年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。付属品は充電ケーブルとバッテリーのみとなります。",
+   "style": "firm",
+   "attributes": {
+    "brand": "FUJIFILM",
+    "model": "X100V",
+    "sensor_size": "APS-C",
+    "damage": "目立った傷なし",
+    "accessories": "充電ケーブル、バッテリー"
+   },
+   "min_price": 160000,
+   "image": "seed/items/v1/730bdb8eb3079803.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > コンパクトデジタルカメラ",
+   "name": "Nikon COOLPIX W150 防水 ブルー",
+   "condition": "good",
+   "description": "旅行で数回使用した防水仕様のデジタルカメラです。本体に細かな擦れはありますが、目立つ傷や汚れはなく綺麗な状態です。付属品はなく本体のみの出品となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Nikon",
+    "model": "COOLPIX W150",
+    "sensor_size": "1/3.1型",
+    "damage": "使用に伴う微細な擦れはありますが、目立つ傷や汚れはありません。",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 12000,
+   "image": "seed/items/v1/8a8eb2ef09a51ae5.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > コンパクトデジタルカメラ",
+   "name": "Panasonic LUMIX TZ95",
+   "condition": "good",
+   "description": "PanasonicのデジタルカメラLUMIX TZ95のブラックです。旅行用に半年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体のほかに充電ケーブルが付属します。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Panasonic",
+    "model": "DC-TZ95",
+    "sensor_size": "1/2.3型",
+    "damage": "目立った傷なし",
+    "accessories": "充電ケーブル"
+   },
+   "min_price": 22000,
+   "image": "seed/items/v1/d753b8485bc4c4bc.jpg"
+  },
+  {
    "category": "家電・スマホ・カメラ > カメラ > レンズ",
    "name": "Canon EF 50mm F1.8 STM",
    "condition": "good",
@@ -1533,6 +2362,51 @@
    },
    "min_price": 50000,
    "image": "seed/items/v1/d8f36f507585d3bd.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > レンズ",
+   "name": "Sony FE 50mm F1.8",
+   "condition": "good",
+   "description": "ソニーの単焦点レンズ、FE 50mm F1.8（SEL50F18F）です。半年ほどポートレート撮影で使用しました。外観に目立った傷や汚れはなく、動作も良好です。本体のみの出品となります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Sony",
+    "model": "SEL50F18F",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 15000,
+   "image": "seed/items/v1/f1e203418535dc17.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > レンズ",
+   "name": "Canon EF-S 55-250mm 望遠ズーム",
+   "condition": "good",
+   "description": "キヤノンの望遠ズームレンズです。旅行やイベントで数回使用したのみで、大切に保管しておりました。レンズフードと前後キャップが付属します。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Canon",
+    "model": "EF-S55-250mm F4-5.6 IS STM",
+    "damage": "目立った傷や汚れなし（使用に伴う微細な擦れ程度）",
+    "accessories": "レンズフード、レンズキャップ（前後）"
+   },
+   "min_price": 12000,
+   "image": "seed/items/v1/15c5352d5087b2be.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > レンズ",
+   "name": "Nikon AF-S DX 35mm f/1.8G",
+   "condition": "fair",
+   "description": "Nikonの単焦点レンズです。2年ほど日常的に使用していたため、外観にスレや小傷などの使用感があります。付属品は前後レンズキャップのみとなります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Nikon",
+    "model": "AF-S DX NIKKOR 35mm f/1.8G",
+    "damage": "外観にスレや小傷、使用感があります",
+    "accessories": "レンズキャップ（前後）"
+   },
+   "min_price": 8000,
+   "image": "seed/items/v1/f805dd28d409772d.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > カメラ > アクションカメラ",
@@ -1593,6 +2467,36 @@
    },
    "min_price": 32000,
    "image": "seed/items/v1/199d9fe333e06ede.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > アクションカメラ",
+   "name": "DJI Osmo Action 4",
+   "condition": "like_new",
+   "description": "DJIのアクションカメラ、Osmo Action 4です。購入後に数回使用したのみで、未使用に近い綺麗な状態です。旅行やアウトドアでの撮影にいかがでしょうか。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "DJI",
+    "model": "Osmo Action 4",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 35000,
+   "image": "seed/items/v1/b05dbdb6d9aa069b.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > カメラ > アクションカメラ",
+   "name": "GoPro 用 アクセサリーセット（マウント・自撮り棒）",
+   "condition": "good",
+   "description": "GoPro用のアクセサリーセットです。数回使用したのみで、目立った傷や汚れはなく綺麗な状態です。自撮り棒やチェストマウントなどが揃っており、アウトドアや旅行での撮影に便利です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "汎用",
+    "model": "GoPro 用アクセサリー",
+    "damage": "目立った傷なし",
+    "accessories": "なし（写真に写っているものが全てです）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/0aafe84b119e787b.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > ノートPC",
@@ -1691,6 +2595,71 @@
    "image": "seed/items/v1/c6cb298286893ffb.jpg"
   },
   {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > ノートPC",
+   "name": "MacBook Air M2 15インチ スターライト 512GB",
+   "condition": "like_new",
+   "description": "スターライト色の15インチMacBook Airです。数回使用したのみで、傷や汚れはなく未使用に近い状態です。付属品として箱と充電ケーブルをお付けします。",
+   "style": "firm",
+   "attributes": {
+    "brand": "Apple",
+    "model": "MacBook Air M2 15インチ",
+    "storage_gb": "512",
+    "color": "スターライト",
+    "damage": "なし",
+    "accessories": "箱、充電ケーブル"
+   },
+   "min_price": 140000,
+   "image": "seed/items/v1/e399a373ca4e3b62.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > ノートPC",
+   "name": "ThinkPad X1 Carbon Gen 9 512GB",
+   "condition": "good",
+   "description": "LenovoのノートPC、ThinkPad X1 Carbonです。仕事用として1年ほど使用しました。目立った傷や汚れはなく、動作も良好です。充電ケーブルをお付けします。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Lenovo",
+    "model": "ThinkPad X1 Carbon Gen 9",
+    "storage_gb": "512",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "充電ケーブル"
+   },
+   "min_price": 65000,
+   "image": "seed/items/v1/4913af998244661e.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > ノートPC",
+   "name": "ゲーミングノートPC RTX 3060 15.6インチ",
+   "condition": "good",
+   "description": "ASUSの15.6インチゲーミングノートPCです。半年ほど自宅で使用しており、目立った傷はなくきれいな状態ですが、タッチパッドにわずかな使用感があります。付属品はACアダプターのみとなります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "ASUS",
+    "model": "TUF Gaming F15",
+    "storage_gb": "512",
+    "damage": "目立った傷なし（タッチパッドにわずかな使用感あり）",
+    "accessories": "ACアダプター"
+   },
+   "min_price": 85000,
+   "image": "seed/items/v1/db6b712c2cba0f53.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > ノートPC",
+   "name": "dynabook ノートPC 2017年 HDD 1TB",
+   "condition": "poor",
+   "description": "dynabookのノートPCです。約3年間日常的に使用しており、パームレストや液晶フレーム部分に多数の擦り傷がございます。付属品はACアダプターのみとなります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "dynabook",
+    "model": "T55",
+    "storage_gb": "1000",
+    "damage": "パームレストや液晶フレームに多数の擦り傷があります。",
+    "accessories": "ACアダプター"
+   },
+   "min_price": 5000,
+   "image": "seed/items/v1/750b230018fb5e87.jpg"
+  },
+  {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > デスクトップPC",
    "name": "Mac mini M1 256GB",
    "condition": "good",
@@ -1739,6 +2708,38 @@
    "image": "seed/items/v1/d1e14e7dff442097.jpg"
   },
   {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > デスクトップPC",
+   "name": "Mac mini M2 512GB",
+   "condition": "like_new",
+   "description": "数回使用したのみで、未使用に近い状態のMac mini M2です。本体はシルバーで、目立つ傷や汚れはなく非常に綺麗な状態です。電源コードと外箱が付属いたします。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "Mac mini M2",
+    "storage_gb": "512",
+    "damage": "なし",
+    "accessories": "電源コード、外箱"
+   },
+   "min_price": 75000,
+   "image": "seed/items/v1/e13f14e3bf983a35.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > デスクトップPC",
+   "name": "ゲーミングPC Ryzen 5 RTX 3060",
+   "condition": "good",
+   "description": "自作のゲーミングPCです。半年ほどゲーム用途で使用しましたが、目立った傷や汚れはなく綺麗な状態です。黒色のシンプルなデザインで、初めてのゲーミングPCにもおすすめです。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "自作",
+    "model": "Ryzen 5 5600・RTX 3060",
+    "storage_gb": "1000",
+    "damage": "目立った傷なし",
+    "accessories": "電源ケーブル"
+   },
+   "min_price": 80000,
+   "image": "seed/items/v1/0b0f1fb96fab2481.jpg"
+  },
+  {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > モニター",
    "name": "Dell 24インチ モニター",
    "condition": "good",
@@ -1785,6 +2786,54 @@
    },
    "min_price": 9000,
    "image": "seed/items/v1/53d4c3b17623c425.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > モニター",
+   "name": "ゲーミングモニター 27インチ 165Hz",
+   "condition": "good",
+   "description": "ASUS製の27インチゲーミングモニター（VG27AQ）です。1年ほどゲーム用途で使用しましたが、目立った傷や汚れはありません。付属品として電源ケーブルをお付けいたします。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "ASUS",
+    "model": "VG27AQ",
+    "dimensions": "27インチ",
+    "damage": "目立った傷や汚れなし（使用に伴う微細な擦れ程度）",
+    "accessories": "電源ケーブル"
+   },
+   "min_price": 20000,
+   "image": "seed/items/v1/57728c2242ce9e1d.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > モニター",
+   "name": "EIZO FlexScan 24インチ",
+   "condition": "good",
+   "description": "EIZO製の24インチモニターです。デスクワークで1年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。付属品は電源ケーブルのみとなります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "EIZO",
+    "model": "EV2460",
+    "dimensions": "24インチ",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "電源ケーブル"
+   },
+   "min_price": 18000,
+   "image": "seed/items/v1/4492113a7b1d0583.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > モニター",
+   "name": "ウルトラワイドモニター 34インチ 曲面",
+   "condition": "good",
+   "description": "LG製の34インチ曲面ウルトラワイドモニターです。デスクワークで1年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。付属品は電源コードのみとなります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "LG",
+    "model": "34WP65C-B",
+    "dimensions": "34インチ",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "電源コード"
+   },
+   "min_price": 30000,
+   "image": "seed/items/v1/7db23a7062d2ae32.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > キーボード",
@@ -1883,6 +2932,54 @@
    "image": "seed/items/v1/f83e8c007ad67ee4.jpg"
   },
   {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > キーボード",
+   "name": "Apple Magic Keyboard（Touch ID・テンキーつき）",
+   "condition": "like_new",
+   "description": "数回使用したのみで、未使用に近い綺麗な状態です。シルバーの本体に白いキーのデザインで、テンキー付きのモデルです。付属品はなく、本体のみのお届けとなります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "Magic Keyboard Touch ID テンキー",
+    "connection": "Bluetooth・USB-C",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 12000,
+   "image": "seed/items/v1/cbad7873a21a2cea.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > キーボード",
+   "name": "Logicool G PRO X ゲーミングキーボード",
+   "condition": "good",
+   "description": "Logicoolの有線ゲーミングキーボードです。半年ほど自宅でのゲーム用途に使用しました。目立った傷や汚れはなく、動作も良好でゲームプレイに最適です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Logicool",
+    "model": "G PRO X",
+    "connection": "有線（USB）",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "USBケーブル"
+   },
+   "min_price": 7000,
+   "image": "seed/items/v1/387e1808d662244f.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > キーボード",
+   "name": "REALFORCE R3 テンキーレス",
+   "condition": "good",
+   "description": "東プレのREALFORCE R3テンキーレスキーボードです。色はブラックで、半年ほど自宅でのデスクワークに使用しました。目立った傷や汚れはなく綺麗な状態です。付属品はなく本体のみとなります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "東プレ",
+    "model": "REALFORCE R3",
+    "connection": "Bluetooth・USB",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 15000,
+   "image": "seed/items/v1/1fd9aa4b6378be5a.jpg"
+  },
+  {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > マウス",
    "name": "Logicool MX Master 3",
    "condition": "good",
@@ -1960,6 +3057,56 @@
    },
    "min_price": 6000,
    "image": "seed/items/v1/b50b10788b6b32cb.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > マウス",
+   "name": "Logicool G PRO X SUPERLIGHT ホワイト",
+   "condition": "good",
+   "description": "ロジクールのワイヤレスゲーミングマウス、G PRO X SUPERLIGHTのホワイトです。半年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。付属品はUSBレシーバーと充電ケーブルとなります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Logicool",
+    "model": "G PRO X SUPERLIGHT",
+    "connection": "無線（USBレシーバー）",
+    "color": "白",
+    "damage": "目立った傷や汚れなし（使用に伴う微細な擦れ程度）",
+    "accessories": "USBレシーバー、充電ケーブル"
+   },
+   "min_price": 8000,
+   "image": "seed/items/v1/f027e92b29875f4f.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > マウス",
+   "name": "Apple Magic Trackpad ブラック",
+   "condition": "good",
+   "description": "Apple純正のMagic Trackpadブラックです。半年ほど自宅でのPC作業に使用しました。目立った傷や汚れはなく、動作も良好です。本体のみの出品となります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Apple",
+    "model": "Magic Trackpad",
+    "connection": "Bluetooth",
+    "color": "黒",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 9000,
+   "image": "seed/items/v1/68429dcc9b841ddf.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > マウス",
+   "name": "静音 ワイヤレスマウス ピンク",
+   "condition": "like_new",
+   "description": "エレコムの静音ワイヤレスマウスです。数回使用したのみで、未使用に近い綺麗な状態です。静音設計のため、オフィスやカフェでのご使用にもおすすめです。USBレシーバーが付属します。",
+   "style": "quick",
+   "attributes": {
+    "brand": "エレコム",
+    "connection": "無線（USBレシーバー）",
+    "color": "ピンク",
+    "damage": "なし",
+    "accessories": "USBレシーバー"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/9e514dfdc7d7b3db.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > PC・周辺機器 > その他の周辺機器",
@@ -2043,6 +3190,56 @@
    },
    "min_price": 4000,
    "image": "seed/items/v1/ad510d0115643544.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > その他の周辺機器",
+   "name": "外付けHDD 4TB",
+   "condition": "good",
+   "description": "バッファロー製の外付けHDD（4TB・ブラック）です。半年ほど自宅で使用しましたが、目立った傷や汚れはなく綺麗な状態です。USBケーブルとACアダプターが付属します。",
+   "style": "quick",
+   "attributes": {
+    "brand": "BUFFALO",
+    "connection": "USB",
+    "device_type": "外付けHDD",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "USBケーブル、ACアダプター"
+   },
+   "min_price": 5000,
+   "image": "seed/items/v1/fcf6b858214309fd.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > その他の周辺機器",
+   "name": "USBマイク Blue Yeti",
+   "condition": "good",
+   "description": "LogicoolのUSBマイク「Blue Yeti」のシルバーです。半年ほどテレワークや配信で使用しました。目立った傷や汚れはなく綺麗な状態です。付属品はUSBケーブルのみとなります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Logicool",
+    "model": "Blue Yeti",
+    "connection": "USB",
+    "device_type": "マイク",
+    "damage": "目立った傷なし",
+    "accessories": "USBケーブル"
+   },
+   "min_price": 7000,
+   "image": "seed/items/v1/dd002f962be3f9b9.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > PC・周辺機器 > その他の周辺機器",
+   "name": "インクジェットプリンター 複合機",
+   "condition": "fair",
+   "description": "キヤノンのインクジェットプリンター「PIXUS TS3330」のブラックです。約1年ほど自宅で使用しており、天板などに細かな擦り傷や使用感がございます。付属品は電源コードのみとなります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Canon",
+    "model": "PIXUS TS3330",
+    "connection": "Wi-Fi・USB",
+    "device_type": "プリンター",
+    "damage": "天板や本体表面に細かな擦り傷や使用感があります。",
+    "accessories": "電源コード"
+   },
+   "min_price": 3000,
+   "image": "seed/items/v1/de52751062e23435.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > 生活家電 > キッチン家電",
@@ -2195,6 +3392,83 @@
    "image": "seed/items/v1/459fbfa91e91d139.jpg"
   },
   {
+   "category": "家電・スマホ・カメラ > 生活家電 > キッチン家電",
+   "name": "デロンギ 全自動コーヒーマシン マグニフィカS",
+   "condition": "good",
+   "description": "デロンギの全自動コーヒーマシンです。1年ほど自宅で日常的に使用しておりました。トレイ部分に細かな擦れがありますが、全体的に目立つ傷や汚れはありません。本体のみの出品となります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "De'Longhi",
+    "model": "マグニフィカS",
+    "damage": "トレイ部分に細かな擦れや水垢が少しあります",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 25000,
+   "image": "seed/items/v1/1600041b626cfc81.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > キッチン家電",
+   "name": "ティファール 電気ケトル 1.2L 黒",
+   "condition": "good",
+   "description": "ティファールの電気ケトル「ジャスティン」の黒色です。半年ほど日常的に使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体と電源プレートのみの発送となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "T-fal",
+    "model": "ジャスティン",
+    "color": "黒",
+    "damage": "目立たない程度の薄いスレ傷",
+    "accessories": "電源プレート"
+   },
+   "min_price": 1200,
+   "image": "seed/items/v1/2c9a4208d388d8fb.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > キッチン家電",
+   "name": "バルミューダ 電気ケトル The Pot ホワイト",
+   "condition": "like_new",
+   "description": "数回使用したのみで、未使用に近い綺麗な状態です。シンプルなホワイトのデザインで、キッチンによく馴染みます。電源ベースと取扱説明書が付属します。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "BALMUDA",
+    "model": "The Pot",
+    "color": "白",
+    "damage": "なし",
+    "accessories": "電源ベース、取扱説明書"
+   },
+   "min_price": 6000,
+   "image": "seed/items/v1/a79fca50b8735db8.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > キッチン家電",
+   "name": "アイリスオーヤマ 電気圧力鍋 2.2L",
+   "condition": "good",
+   "description": "アイリスオーヤマの電気圧力鍋（ブラック）です。半年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。付属品は電源コードのみとなります。毎日の時短調理にぜひお役立てください。",
+   "style": "quick",
+   "attributes": {
+    "brand": "アイリスオーヤマ",
+    "model": "KPC-MA2",
+    "damage": "目立たない程度の薄い汚れや小傷",
+    "accessories": "電源コード"
+   },
+   "min_price": 5000,
+   "image": "seed/items/v1/221cd15783d4ca97.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > キッチン家電",
+   "name": "象印 炊飯器 5.5合 IH",
+   "condition": "fair",
+   "description": "象印の5.5合炊きIH炊飯器です。2年ほど日常的に使用しており、外観に細かな擦り傷や操作パネル付近に剥がれなどの使用感があります。付属品はなく本体のみの発送となりますが、問題なくご使用いただけます。",
+   "style": "quick",
+   "attributes": {
+    "brand": "象印",
+    "model": "NW-VE10",
+    "damage": "外観全体に細かな擦り傷、操作パネル付近に剥がれあり",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 3000,
+   "image": "seed/items/v1/2c19bcc266bde59e.jpg"
+  },
+  {
    "category": "家電・スマホ・カメラ > 生活家電 > 掃除機",
    "name": "Dyson V8 Slim",
    "condition": "good",
@@ -2253,6 +3527,51 @@
    },
    "min_price": 4000,
    "image": "seed/items/v1/6d91690883a8cfca.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > 掃除機",
+   "name": "Dyson V12 Detect Slim",
+   "condition": "like_new",
+   "description": "数回使用したのみで、未使用に近い非常に綺麗な状態です。パープルを基調としたスタイリッシュなデザインで、軽量でお掃除も快適に行えます。付属品は充電ケーブルのみとなります。",
+   "style": "firm",
+   "attributes": {
+    "brand": "Dyson",
+    "model": "V12 Detect Slim",
+    "damage": "なし",
+    "accessories": "充電ケーブル"
+   },
+   "min_price": 45000,
+   "image": "seed/items/v1/a901a368c542de2a.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > 掃除機",
+   "name": "紙パック式 キャニスター掃除機",
+   "condition": "good",
+   "description": "パナソニック製の紙パック式キャニスター掃除機です。シャンパンゴールドの色合いで、約1年ほど自宅で使用しました。使用に伴う小さなすり傷はありますが、目立つ汚れはありません。付属品はホース、延長管、床用ノズルとなります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Panasonic",
+    "model": "MC-PK20G",
+    "damage": "使用に伴う小さなすり傷があります",
+    "accessories": "ホース、延長管、床用ノズル"
+   },
+   "min_price": 4000,
+   "image": "seed/items/v1/a120272170c6528f.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > 掃除機",
+   "name": "ハンディクリーナー コードレス",
+   "condition": "good",
+   "description": "アイリスオーヤマのコードレスハンディクリーナーです。半年ほど卓上の掃除に使用しました。目立った傷や汚れはなく、充電ケーブルが付属します。ちょっとしたお掃除に便利です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "アイリスオーヤマ",
+    "model": "IC-H50",
+    "damage": "目立った傷なし",
+    "accessories": "充電ケーブル"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/129c718dd2f249f6.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > 生活家電 > 美容家電",
@@ -2315,6 +3634,51 @@
    "image": "seed/items/v1/d283c4882a37aeea.jpg"
   },
   {
+   "category": "家電・スマホ・カメラ > 生活家電 > 美容家電",
+   "name": "ReFa ビューテック ドライヤー",
+   "condition": "good",
+   "description": "ReFaのビューテックドライヤー、カラーはホワイトです。1年ほど自宅で使用しました。本体に小さなすり傷がありますが、目立った傷や汚れはなく動作も良好です。付属品はノズルのみとなります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "ReFa",
+    "model": "BEAUTECH DRYER",
+    "damage": "本体に小さなすり傷あり",
+    "accessories": "ノズル"
+   },
+   "min_price": 18000,
+   "image": "seed/items/v1/fb8bcd94a7274155.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > 美容家電",
+   "name": "ブラウン 光脱毛器 シルク・エキスパート",
+   "condition": "good",
+   "description": "ブラウンの光脱毛器「シルク・エキスパート」です。半年ほど自宅でのケアに使用しました。本体に目立つ傷や汚れはなく綺麗な状態です。自宅で手軽にムダ毛ケアをしたい方におすすめです。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "BRAUN",
+    "model": "シルク・エキスパート",
+    "damage": "目立った傷なし",
+    "accessories": "電源コード"
+   },
+   "min_price": 12000,
+   "image": "seed/items/v1/2ecbc635a94389fb.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > 美容家電",
+   "name": "ヘアアイロン 32mm カール",
+   "condition": "fair",
+   "description": "コイズミの32mmカールヘアアイロンです。1年ほど普段使いしていたため、バレル部分に細かな傷や塗装の剥げなどの使用感があります。付属品はなく本体のみですが、お試しで使ってみたい方におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "コイズミ",
+    "model": "KHR-1310",
+    "damage": "バレル部分に細かな傷や塗装の剥げがあります。",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/29a835752185f673.jpg"
+  },
+  {
    "category": "家電・スマホ・カメラ > 生活家電 > 照明",
    "name": "白のデスクライト",
    "condition": "good",
@@ -2375,6 +3739,51 @@
    },
    "min_price": 2500,
    "image": "seed/items/v1/75e3d744748b44de.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > 照明",
+   "name": "IKEA テーブルランプ 乳白ガラス",
+   "condition": "good",
+   "description": "IKEAの乳白ガラス製テーブルランプです。約1年間寝室で使用しておりました。目立った大きな傷や汚れはなく、温かみのある光でお部屋を優しく照らしてくれます。",
+   "style": "quick",
+   "attributes": {
+    "brand": "IKEA",
+    "color": "白",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/743f0b2ca44967f3.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > 照明",
+   "name": "LEDシーリングライト 6畳",
+   "condition": "good",
+   "description": "アイリスオーヤマ製の白色のLEDシーリングライトです。6畳用のサイズで、約1年ほど使用しました。目立った傷や汚れはなく、リモコンが付属します。一人暮らしのお部屋や寝室にいかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "brand": "アイリスオーヤマ",
+    "color": "白",
+    "damage": "目立った傷なし",
+    "accessories": "リモコン"
+   },
+   "min_price": 2500,
+   "image": "seed/items/v1/59b235d65cb2db5c.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > 照明",
+   "name": "クリップライト 黒",
+   "condition": "good",
+   "description": "山田照明の黒いクリップライトです。デスクワークや読書灯として1年ほど使用しました。細かな擦れはありますが、目立った傷や汚れはありません。本体のみの出品となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "山田照明",
+    "color": "黒",
+    "damage": "目立った傷なし（細かな擦れ程度）",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 700,
+   "image": "seed/items/v1/b994e7fcabdf5266.jpg"
   },
   {
    "category": "家電・スマホ・カメラ > 生活家電 > その他の生活家電",
@@ -2482,6 +3891,66 @@
    "image": "seed/items/v1/9fdfa89adc2f5647.jpg"
   },
   {
+   "category": "家電・スマホ・カメラ > 生活家電 > その他の生活家電",
+   "name": "ダイキン 空気清浄機 MC55",
+   "condition": "good",
+   "description": "ダイキンの空気清浄機MC55、カラーはホワイトです。リビングで1年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体のみの出品となります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "ダイキン",
+    "model": "MC55",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 9000,
+   "image": "seed/items/v1/02a29b00ca2f8210.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > その他の生活家電",
+   "name": "パナソニック 衣類スチーマー",
+   "condition": "good",
+   "description": "パナソニックの衣類スチーマー（ネイビー）です。半年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。スタンドが付属しますので、忙しい朝の身支度にも便利にお使いいただけます。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Panasonic",
+    "model": "NI-FS40A",
+    "damage": "目立った傷なし",
+    "accessories": "スタンド"
+   },
+   "min_price": 4000,
+   "image": "seed/items/v1/22e343ebb6c0ede4.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > その他の生活家電",
+   "name": "オイルヒーター",
+   "condition": "good",
+   "description": "デロンギのオイルヒーター「ユニカルド」です。2シーズンほど寝室で使用しましたが、目立った傷や汚れはありません。本体のみの出品で、乾燥が気になる冬の寝室などにおすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "デロンギ",
+    "model": "ユニカルド",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 5000,
+   "image": "seed/items/v1/b501a7af30dd6673.jpg"
+  },
+  {
+   "category": "家電・スマホ・カメラ > 生活家電 > その他の生活家電",
+   "name": "超音波 加湿器 卓上 USB",
+   "condition": "like_new",
+   "description": "ニトリの卓上超音波加湿器です。購入後に数回使用したのみで、未使用に近い綺麗な状態です。シンプルな白色のデザインで、デスク周りやベッドサイドでの乾燥対策におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ニトリ",
+    "model": "卓上加湿器",
+    "damage": "なし",
+    "accessories": "USBケーブル"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/3110cdc3b3762858.jpg"
+  },
+  {
    "category": "ゲーム・おもちゃ > ゲーム > ゲーム機本体",
    "name": "Nintendo Switch（有機ELモデル）",
    "condition": "good",
@@ -2560,6 +4029,53 @@
    },
    "min_price": 22000,
    "image": "seed/items/v1/c342d92c6d970350.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > ゲーム機本体",
+   "name": "Nintendo Switch（バッテリー強化版）",
+   "condition": "fair",
+   "description": "1年ほど使用したNintendo Switchのバッテリー強化版です。Joy-Conや本体に擦り傷や使用感による汚れがあります。付属品はJoy-Conとドックのみとなります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Nintendo",
+    "model": "Switch バッテリー強化版",
+    "storage_gb": "32",
+    "damage": "本体やJoy-Conに擦り傷や使用感による汚れがあります",
+    "accessories": "Joy-Con（L/R）、ドック"
+   },
+   "min_price": 18000,
+   "image": "seed/items/v1/a6bd60721b224e5c.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > ゲーム機本体",
+   "name": "PlayStation 5 デジタル・エディション",
+   "condition": "good",
+   "description": "PlayStation 5 デジタル・エディションです。半年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。付属品はなく本体のみの出品となります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Sony",
+    "model": "PlayStation 5 デジタル・エディション",
+    "storage_gb": "825",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 40000,
+   "image": "seed/items/v1/3dd2d875f6011b64.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > ゲーム機本体",
+   "name": "ニンテンドー3DS LL",
+   "condition": "fair",
+   "description": "ニンテンドー3DS LLのブルーです。2年ほど使用したため、本体の角などに擦れ傷や塗装の剥がれがございます。付属品はなく本体のみの出品となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Nintendo",
+    "model": "3DS LL",
+    "damage": "本体の角に擦れ傷や塗装剥げあり",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 6000,
+   "image": "seed/items/v1/8e2b31972bcdc64b.jpg"
   },
   {
    "category": "ゲーム・おもちゃ > ゲーム > ゲームソフト",
@@ -2688,6 +4204,62 @@
    "image": "seed/items/v1/f7c3cc3e3c0ce066.jpg"
   },
   {
+   "category": "ゲーム・おもちゃ > ゲーム > ゲームソフト",
+   "name": "ポケットモンスター スカーレット",
+   "condition": "good",
+   "description": "Nintendo Switch用ソフト『ポケットモンスター スカーレット』です。購入後に数回遊んだだけで、ケースに入れて保管しておりました。パッケージやソフトに目立った傷や汚れはなく、綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "platform": "Nintendo Switch",
+    "damage": "目立った傷なし",
+    "accessories": "外箱（ケース）"
+   },
+   "min_price": 3500,
+   "image": "seed/items/v1/5672c1c8f007e7b2.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > ゲームソフト",
+   "name": "大乱闘スマッシュブラザーズ SPECIAL",
+   "condition": "good",
+   "description": "Nintendo Switch用ソフト「大乱闘スマッシュブラザーズ SPECIAL」です。数回遊んだのみで、その後は自宅で保管しておりました。パッケージやゲームカードに目立った傷や汚れはなく、綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "platform": "Nintendo Switch",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "外箱"
+   },
+   "min_price": 4000,
+   "image": "seed/items/v1/12fda043961376ad.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > ゲームソフト",
+   "name": "ファイナルファンタジーVII リバース",
+   "condition": "good",
+   "description": "PlayStation 5用のゲームソフトです。クリアしたため出品いたします。パッケージに細かな擦れはありますが、目立つ傷や汚れはありません。",
+   "style": "quick",
+   "attributes": {
+    "platform": "PlayStation 5",
+    "damage": "パッケージに微細な擦れあり",
+    "accessories": "ケース、ディスク"
+   },
+   "min_price": 3500,
+   "image": "seed/items/v1/133c3dc873ea5357.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > ゲームソフト",
+   "name": "マインクラフト",
+   "condition": "good",
+   "description": "Nintendo Switch用のゲームソフト「マインクラフト」です。数回プレイしたのみで、ケースやゲームカードに目立った傷や汚れはありません。ものづくりや冒険が自由に楽しめる、お子様から大人まで幅広く遊べる人気ソフトです。",
+   "style": "quick",
+   "attributes": {
+    "platform": "Nintendo Switch",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "外箱、ゲームカード"
+   },
+   "min_price": 2500,
+   "image": "seed/items/v1/9196451437febdbd.jpg"
+  },
+  {
    "category": "ゲーム・おもちゃ > ゲーム > コントローラー・周辺機器",
    "name": "Nintendo Switch Proコントローラー",
    "condition": "good",
@@ -2768,6 +4340,52 @@
    "image": "seed/items/v1/dac79ba817e5b253.jpg"
   },
   {
+   "category": "ゲーム・おもちゃ > ゲーム > コントローラー・周辺機器",
+   "name": "Nintendo Switch 用 キャリングケース",
+   "condition": "good",
+   "description": "HORI製のNintendo Switch用キャリングケースです。色はブラックで、半年ほど使用しました。目立った傷や汚れはなく、本体のみの出品となります。持ち運びにいかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "brand": "HORI",
+    "platform": "Nintendo Switch",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/cbbeb47d09673559.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > コントローラー・周辺機器",
+   "name": "PS5 用 DualSense 充電スタンド",
+   "condition": "good",
+   "description": "PS5用の純正DualSense充電スタンドです。半年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体のみの出品となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Sony",
+    "platform": "PlayStation 5",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1800,
+   "image": "seed/items/v1/31b7f5a67891496c.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > ゲーム > コントローラー・周辺機器",
+   "name": "Joy-Con（L）ネオンブルー 片方のみ",
+   "condition": "fair",
+   "description": "Nintendo Switch用のJoy-Con（L）ネオンブルーです。1年ほど使用したため、全体的に擦れ傷や汚れなどの使用感があります。予備や買い替え用としていかがでしょうか。付属品としてストラップをお付けします。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Nintendo",
+    "platform": "Nintendo Switch",
+    "connection": "Bluetooth",
+    "damage": "全体的に擦れ傷や汚れあり",
+    "accessories": "ストラップ"
+   },
+   "min_price": 1200,
+   "image": "seed/items/v1/69d68769ad1b86c8.jpg"
+  },
+  {
    "category": "ゲーム・おもちゃ > おもちゃ > フィギュア",
    "name": "ねんどろいど",
    "condition": "like_new",
@@ -2826,6 +4444,48 @@
    "image": "seed/items/v1/80922c6af658fd59.jpg"
   },
   {
+   "category": "ゲーム・おもちゃ > おもちゃ > フィギュア",
+   "name": "figma 可動フィギュア",
+   "condition": "like_new",
+   "description": "マックスファクトリーのfigma可動フィギュアです。開封後に数回動かしたのみで、未使用に近い綺麗な状態です。台座と交換用手首パーツが付属します。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "マックスファクトリー",
+    "damage": "なし",
+    "accessories": "台座、交換用手首パーツ"
+   },
+   "min_price": 4000,
+   "image": "seed/items/v1/e54b971e6a226250.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > フィギュア",
+   "name": "食玩 ミニチュア フード フィギュア 8種セット",
+   "condition": "good",
+   "description": "リーメントのミニチュアフードフィギュア8種セットです。コレクションとして数回飾ったのみで、目立った傷や汚れはありません。ドールハウスの装飾やコレクションにいかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "brand": "リーメント",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/c89ddc6c5d85d0a6.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > フィギュア",
+   "name": "ソフビ 怪獣 フィギュア",
+   "condition": "good",
+   "description": "バンダイ製の薄紫色の可愛い怪獣ソフビフィギュアです。数ヶ月ほど室内に飾っていたもので、目立った傷や汚れはありません。本体のみの出品となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "バンダイ",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1200,
+   "image": "seed/items/v1/b5df3d6c35244153.jpg"
+  },
+  {
    "category": "ゲーム・おもちゃ > おもちゃ > プラモデル",
    "name": "ガンプラ HG 未組立",
    "condition": "new",
@@ -2869,6 +4529,50 @@
    },
    "min_price": 800,
    "image": "seed/items/v1/7e7054d2e794557e.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > プラモデル",
+   "name": "タミヤ 1/24 スポーツカー 未組立",
+   "condition": "new",
+   "description": "タミヤの1/24スケール、スポーツカーの未組立プラモデルです。購入後、一度も組み立てずに自宅で保管していた新品・未使用品です。パーツや説明書、箱が揃っており、車好きな方やプラモデル製作が趣味の方におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "タミヤ",
+    "age": "10歳以上",
+    "damage": "なし",
+    "accessories": "箱、説明書、デカール"
+   },
+   "min_price": 2500,
+   "image": "seed/items/v1/6e5920cd94b62691.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > プラモデル",
+   "name": "ロボット プラモデル 組立済み",
+   "condition": "good",
+   "description": "組み立て済みのロボットのプラモデルです。白とオレンジの丸みのある可愛らしいデザインで、組み立て後は棚に飾っていました。目立った傷や汚れはなく綺麗な状態です。黒い台座が付属しますので、お部屋のディスプレイにいかがでしょうか。",
+   "style": "balanced",
+   "attributes": {
+    "age": "15歳以上",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "台座"
+   },
+   "min_price": 2000,
+   "image": "seed/items/v1/ca4aa16839c4d198.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > プラモデル",
+   "name": "戦艦 プラモデル 1/700 未組立",
+   "condition": "new",
+   "description": "アオシマ製の1/700スケール戦艦プラモデルです。シュリンク付きの新品・未開封品で、組み立て前の状態となっております。プラモデル作りがお好きな方におすすめの商品です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "アオシマ",
+    "age": "14歳以上",
+    "damage": "なし",
+    "accessories": "外箱"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/cd72ad8b32952fec.jpg"
   },
   {
    "category": "ゲーム・おもちゃ > おもちゃ > ぬいぐるみ",
@@ -2937,6 +4641,34 @@
    },
    "min_price": 800,
    "image": "seed/items/v1/bc98c17d8cbe68ed.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > ぬいぐるみ",
+   "name": "ペンギンのぬいぐるみ 25cm",
+   "condition": "good",
+   "description": "高さ約25cmのペンギンのぬいぐるみです。半年ほど部屋に飾っていましたが、目立った傷や汚れはなく綺麗な状態です。お部屋のインテリアや、お子様のおもちゃにいかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "brand": "不明",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 700,
+   "image": "seed/items/v1/af08416d8f1f5279.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > ぬいぐるみ",
+   "name": "うさぎのぬいぐるみ 白",
+   "condition": "like_new",
+   "description": "ジェリーキャットの白いうさぎのぬいぐるみです。購入後、飾っていただけの未使用に近い状態です。目立つ傷や汚れはなく、柔らかい手触りで、お子様へのプレゼントやインテリアにもおすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ジェリーキャット",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 900,
+   "image": "seed/items/v1/2b67b5e2b3e0bb66.jpg"
   },
   {
    "category": "ゲーム・おもちゃ > おもちゃ > ボードゲーム・カードゲーム",
@@ -3026,6 +4758,50 @@
    },
    "min_price": 1200,
    "image": "seed/items/v1/ae1fae9680e4fac7.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > ボードゲーム・カードゲーム",
+   "name": "オセロ",
+   "condition": "good",
+   "description": "メガハウスのオセロです。数回使用したのみで、目立った傷や汚れはありません。緑の盤面と白黒の石が揃っており、ご家族やご友人とすぐに遊んでいただけます。",
+   "style": "quick",
+   "attributes": {
+    "brand": "メガハウス",
+    "age": "6歳以上",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（盤面と石のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/6e687e17bd35f2b7.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > ボードゲーム・カードゲーム",
+   "name": "チェス 木製",
+   "condition": "good",
+   "description": "温かみのある木製のチェスセットです。数回使用したのみで、目立った傷や汚れはなく綺麗な状態です。お子様から大人まで幅広くお楽しみいただけます。",
+   "style": "quick",
+   "attributes": {
+    "age": "6歳以上",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体と駒のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/acde42638bb0af1d.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > ボードゲーム・カードゲーム",
+   "name": "トランプ 2セット",
+   "condition": "good",
+   "description": "任天堂のトランプ2個セットです。数回使用したのみで、カード自体に目立った傷や汚れはありません。外箱の角にわずかなスレがありますが、全体的に綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "任天堂",
+    "age": "6歳以上",
+    "damage": "外箱の角にわずかなスレがありますが、カード自体に目立った傷や汚れはありません。",
+    "accessories": "外箱"
+   },
+   "min_price": 200,
+   "image": "seed/items/v1/c7df840aa5f8c285.jpg"
   },
   {
    "category": "ゲーム・おもちゃ > おもちゃ > その他のおもちゃ",
@@ -3131,6 +4907,51 @@
    },
    "min_price": 600,
    "image": "seed/items/v1/b7c23a17d981c2a3.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > その他のおもちゃ",
+   "name": "けん玉 競技用",
+   "condition": "good",
+   "description": "山形工房の競技用けん玉です。数回使用したのみで、目立った傷や汚れはありません。赤い玉が特徴的で、けん玉の練習や検定に最適です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "山形工房",
+    "age": "6歳以上",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/63bca3855ca5a44f.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > その他のおもちゃ",
+   "name": "ジグソーパズル 1000ピース 風景",
+   "condition": "good",
+   "description": "エポック社の1000ピースジグソーパズルです。一度組み立てたのみで、ピースに目立った傷や汚れはありません。美しい風景画で、おうち時間の暇つぶしや大人の趣味にぴったりです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "エポック社",
+    "age": "12歳以上",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "外箱"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/6976153a031536c4.jpg"
+  },
+  {
+   "category": "ゲーム・おもちゃ > おもちゃ > その他のおもちゃ",
+   "name": "トミカ 10台セット",
+   "condition": "good",
+   "description": "タカラトミーのトミカ10台セットです。数ヶ月ほど室内で遊びましたが、目立った傷や汚れはなく綺麗な状態です。パトカーや消防車など様々な車が入っており、お子様のごっこ遊びに最適です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "タカラトミー",
+    "age": "3歳以上",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/ea8e3ac052061f91.jpg"
   },
   {
    "category": "本・音楽・映像 > 本 > 小説",
@@ -3273,6 +5094,71 @@
    "image": "seed/items/v1/1a665238f4147915.jpg"
   },
   {
+   "category": "本・音楽・映像 > 本 > 小説",
+   "name": "こころ",
+   "condition": "fair",
+   "description": "日本の近代文学を代表する名作小説『こころ』です。全体的に経年によるヤケやシミ、表紙の角にヨレなどの傷みがあります。読書用として問題なく読めれば良いという方におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "damage": "表紙の角にヨレ、全体的に経年によるヤケやシミがあります",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 200,
+   "image": "seed/items/v1/d12a393f5c03bfbc.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 小説",
+   "name": "ハリー・ポッターと賢者の石",
+   "condition": "good",
+   "description": "名作ファンタジー小説『ハリー・ポッターと賢者の石』です。一読したのみで自宅保管しておりました。角にわずかなスレがありますが、全体的に目立った傷や汚れはなく綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "角にわずかなスレがありますが、全体的に目立った傷や汚れはありません。",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 400,
+   "image": "seed/items/v1/f21510ad975a2577.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 小説",
+   "name": "星の王子さま",
+   "condition": "good",
+   "description": "名作小説『星の王子さま』のハードカバー本です。数回読んだのみで、本棚で大切に保管しておりました。表紙の角にわずかなスレがありますが、全体的に目立った傷や汚れはなく綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷なし（角にわずかなスレあり）",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 300,
+   "image": "seed/items/v1/608af154991b8305.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 小説",
+   "name": "ミステリー小説 文庫 5冊セット",
+   "condition": "good",
+   "description": "人気のミステリー小説の文庫本5冊セットです。一度読んだのみで、目立った傷や汚れはなく綺麗な状態です。通勤通学などの普段の読書にいかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/42627b7cf2384a8d.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 小説",
+   "name": "成瀬は天下を取りにいく",
+   "condition": "like_new",
+   "description": "話題の小説『成瀬は天下を取りにいく』です。一読したのみで、未使用に近い非常にきれいな状態です。傷や汚れはなく、読書を楽しみたい方におすすめの一冊です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 900,
+   "image": "seed/items/v1/dc6251b9e9e7a067.jpg"
+  },
+  {
    "category": "本・音楽・映像 > 本 > 漫画",
    "name": "ONE PIECE 1〜30巻セット",
    "condition": "fair",
@@ -3371,6 +5257,58 @@
    "image": "seed/items/v1/11ff222b597a3899.jpg"
   },
   {
+   "category": "本・音楽・映像 > 本 > 漫画",
+   "name": "呪術廻戦 1〜20巻",
+   "condition": "good",
+   "description": "大人気ダークファンタジー漫画『呪術廻戦』の1〜20巻セットです。一度読んだのみで、目立った傷や汚れはなく綺麗な状態です。通読に支障はありませんので、一気読みしたい方におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし"
+   },
+   "min_price": 4000,
+   "image": "seed/items/v1/597da4ec1676cbe2.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 漫画",
+   "name": "ちはやふる 全50巻",
+   "condition": "fair",
+   "description": "「ちはやふる」全50巻の完結セットです。競技かるたに情熱をかける高校生たちを描いた人気漫画で、一気読みに最適です。経年による日焼けやスレなどの傷みが見られますが、通読には問題ありません。",
+   "style": "balanced",
+   "attributes": {
+    "damage": "経年による日焼けやスレ、一部に小さな傷みがあります。",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 6000,
+   "image": "seed/items/v1/f7c93ffec5c1ce26.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 漫画",
+   "name": "ドラえもん 1〜10巻",
+   "condition": "fair",
+   "description": "ドラえもんの1巻から10巻までのセットです。子供から大人まで楽しめる国民的な名作漫画です。全体的に経年による日焼けやスレなどの傷みがありますが、通読には問題ありません。",
+   "style": "quick",
+   "attributes": {
+    "damage": "全体的に経年による日焼けやスレがあります。",
+    "accessories": "なし"
+   },
+   "min_price": 1000,
+   "image": "seed/items/v1/354043b428f2def7.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 漫画",
+   "name": "チェンソーマン 1〜11巻",
+   "condition": "good",
+   "description": "チェンソーマンの1巻から11巻までのセットです。一度読んだのみで、本棚に保管しておりました。目立った傷や汚れはなく、通読に問題ない綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2500,
+   "image": "seed/items/v1/d0833d76e0b326fb.jpg"
+  },
+  {
    "category": "本・音楽・映像 > 本 > 実用書・ビジネス書",
    "name": "7つの習慣",
    "condition": "good",
@@ -3453,6 +5391,58 @@
    "image": "seed/items/v1/4b562ab20aac04d0.jpg"
   },
   {
+   "category": "本・音楽・映像 > 本 > 実用書・ビジネス書",
+   "name": "FACTFULNESS",
+   "condition": "good",
+   "description": "話題のビジネス書『FACTFULNESS』です。一読したのみで、目立った傷や汚れはなく綺麗な状態です。世界の正しい見方を学びたい方におすすめの一冊です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 900,
+   "image": "seed/items/v1/53492769047fba46.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 実用書・ビジネス書",
+   "name": "サピエンス全史 上下セット",
+   "condition": "good",
+   "description": "「サピエンス全史」の上下巻セットです。一度読んだのみで、目立った傷や汚れはなく綺麗な状態です。カバーはなく本体のみでのお届けとなります。歴史や人類の進化に興味のある方におすすめの実用書です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/8b2ecea51cacb45a.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 実用書・ビジネス書",
+   "name": "はじめての家計簿・お金の本",
+   "condition": "good",
+   "description": "はじめてお金や家計簿について学ぶ方におすすめの実用書です。一読したのみで、本棚に保管しておりました。カバーにわずかなスレはありますが、目立った傷や汚れはなく綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 400,
+   "image": "seed/items/v1/f830a15e89107930.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 実用書・ビジネス書",
+   "name": "作りおきおかず レシピ本",
+   "condition": "good",
+   "description": "作りおきおかずのレシピ本です。数回読んだのみで、カバーの端にわずかなスレがある程度で目立った傷や汚れはありません。毎日の献立作りに役立つ一冊です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷や汚れなし（カバーにわずかなスレあり）",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 400,
+   "image": "seed/items/v1/40fc30b99cfb3afc.jpg"
+  },
+  {
    "category": "本・音楽・映像 > 本 > 参考書・教科書",
    "name": "線形代数入門",
    "condition": "fair",
@@ -3521,6 +5511,45 @@
    },
    "min_price": 600,
    "image": "seed/items/v1/e9b5c7038cfc43a1.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 参考書・教科書",
+   "name": "統計学入門（基礎統計学I）",
+   "condition": "good",
+   "description": "統計学の基礎を学ぶ定番の参考書です。大学の講義で数回使用したのみで、目立った傷や汚れはなくきれいな状態です。統計学をこれから勉強し始める方におすすめの一冊です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷や汚れなし（カバーの角にわずかなヨレあり）",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/71e4caf81dc0437b.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 参考書・教科書",
+   "name": "Java 入門 教科書",
+   "condition": "fair",
+   "description": "Javaプログラミングの基礎を学べる入門書です。半年ほど学習に使用しました。表紙にスレや小さな傷などの使用感がありますが、通読には問題ありません。",
+   "style": "quick",
+   "attributes": {
+    "damage": "表紙にスレや小さな傷、薄い汚れがあります。",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/5a775b3ca774582a.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 参考書・教科書",
+   "name": "簿記3級 テキスト＆問題集",
+   "condition": "good",
+   "description": "簿記3級の試験対策に最適なテキストと問題集です。数回読んだ程度で、書き込みはなくきれいな状態です。初めて簿記を勉強する方におすすめの一冊です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "カバーの角にわずかなスレがありますが、目立った傷や汚れはありません。",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/b72cfc68b08ea329.jpg"
   },
   {
    "category": "本・音楽・映像 > 本 > 絵本・児童書",
@@ -3606,6 +5635,45 @@
    "image": "seed/items/v1/4e7beeac255bb88b.jpg"
   },
   {
+   "category": "本・音楽・映像 > 本 > 絵本・児童書",
+   "name": "こどもの図鑑 恐竜",
+   "condition": "good",
+   "description": "恐竜の骨格がデザインされた、緑色のハードカバーの図鑑です。数回読んだのみで、目立った傷や汚れはなく綺麗な状態です。恐竜が好きなお子様へのプレゼントや学習にぴったりな一冊です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/aa83e7bea0736651.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 絵本・児童書",
+   "name": "100かいだてのいえ",
+   "condition": "good",
+   "description": "人気の絵本「100かいだてのいえ」です。数回読んだのみで、目立った傷や汚れはなく綺麗な状態です。お子様への読み聞かせにおすすめです。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷なし（カバー端にわずかなヨレあり）",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 500,
+   "image": "seed/items/v1/bcdeaaaa52a8ce00.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 絵本・児童書",
+   "name": "かいけつゾロリ 5冊セット",
+   "condition": "fair",
+   "description": "かいけつゾロリの5冊セットです。小学生に大人気の読みやすい児童書です。全体的に角の擦れや傷みなどの使用感がありますが、通読には問題ありません。",
+   "style": "quick",
+   "attributes": {
+    "damage": "表紙の角に擦れや傷み、使用感があります。",
+    "accessories": "なし"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/b88b9f23491264d0.jpg"
+  },
+  {
    "category": "本・音楽・映像 > 本 > 雑誌",
    "name": "BRUTUS 最新号",
    "condition": "good",
@@ -3643,6 +5711,45 @@
    },
    "min_price": 400,
    "image": "seed/items/v1/5ce43880152a5097.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 雑誌",
+   "name": "料理雑誌 3冊セット",
+   "condition": "good",
+   "description": "おしゃれなイラストや柄が特徴の料理雑誌3冊セットです。数回読んだのみで、表紙にわずかなスレがある程度で目立った傷や汚れはありません。毎日の献立作りやキッチンに飾るインテリアとしてもおすすめです。",
+   "style": "quick",
+   "attributes": {
+    "damage": "表紙にわずかなスレがある程度で、目立った傷や汚れはありません",
+    "accessories": "なし"
+   },
+   "min_price": 400,
+   "image": "seed/items/v1/540989d365c8a6fd.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 雑誌",
+   "name": "ファッション雑誌 秋冬号",
+   "condition": "good",
+   "description": "秋冬のファッション情報が掲載された雑誌です。一回読んだのみで、自宅の本棚で保管していました。表紙の端にわずかなスレがありますが、中身は綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "表紙の端にわずかなスレやヨレがありますが、目立った傷や汚れはありません。",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 300,
+   "image": "seed/items/v1/7158467cf2bd3c86.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 本 > 雑誌",
+   "name": "キャンプ雑誌 2冊",
+   "condition": "good",
+   "description": "キャンプに関する情報が掲載された雑誌2冊セットです。数回読んだ程度で、自宅の本棚で保管していました。表紙の角にわずかなヨレがありますが、目立った傷や汚れはなく綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "表紙の角にわずかなヨレがありますが、目立った傷や汚れはありません。",
+    "accessories": "なし"
+   },
+   "min_price": 400,
+   "image": "seed/items/v1/4a54dd4f25279738.jpg"
   },
   {
    "category": "本・音楽・映像 > 音楽 > CD",
@@ -3687,6 +5794,45 @@
    "image": "seed/items/v1/3494d5edf86c4230.jpg"
   },
   {
+   "category": "本・音楽・映像 > 音楽 > CD",
+   "name": "J-POP ヒット曲 オムニバス CD 2枚組",
+   "condition": "good",
+   "description": "J-POPのヒット曲を収録したオムニバスCD2枚組です。数回再生したのみで、ケースに薄いスレがある程度で目立った傷や汚れはありません。ドライブやお部屋でのBGMにおすすめです。",
+   "style": "quick",
+   "attributes": {
+    "damage": "ケースに薄いスレが少しある程度で、目立った傷や汚れはありません。",
+    "accessories": "歌詞カード"
+   },
+   "min_price": 500,
+   "image": "seed/items/v1/500b02742ed6bcc0.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 音楽 > CD",
+   "name": "映画サウンドトラック CD",
+   "condition": "good",
+   "description": "映画のサウンドトラックCDです。数回再生したのみで、自宅にて大切に保管しておりました。帯と歌詞カードが付属しており、全体的に目立った傷や汚れはありません。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷や汚れなし",
+    "accessories": "帯、歌詞カード"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/28ab5bbe4087eddd.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 音楽 > CD",
+   "name": "K-POP アルバム CD 未開封",
+   "condition": "new",
+   "description": "未開封のK-POPアルバムCDです。ピンクやグリーンなどのパステルカラーのパッケージで、シュリンクが付いたままの新品・未使用品です。付属品はございません。",
+   "style": "quick",
+   "attributes": {
+    "damage": "なし",
+    "accessories": "なし"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/6037f0dfe20b0007.jpg"
+  },
+  {
    "category": "本・音楽・映像 > 音楽 > レコード",
    "name": "LPレコード",
    "condition": "good",
@@ -3727,6 +5873,32 @@
    },
    "min_price": 2000,
    "image": "seed/items/v1/8fb33f348259afea.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 音楽 > レコード",
+   "name": "シティポップ EPレコード 7インチ",
+   "condition": "good",
+   "description": "シティポップの7インチEPレコードです。数回再生したのみで、盤面に目立った傷や汚れはありません。シティポップがお好きな方におすすめの一枚です。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷なし",
+    "accessories": "紙スリーブ"
+   },
+   "min_price": 1200,
+   "image": "seed/items/v1/ee89b2301caac88e.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 音楽 > レコード",
+   "name": "クラシック LPレコード 5枚セット",
+   "condition": "fair",
+   "description": "クラシックのLPレコード5枚セットです。長期間自宅で保管していたため、ジャケットに日焼けや角の擦れなどの傷みがあります。レトロな音楽を気軽に楽しみたい方におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "damage": "ジャケットに経年による日焼け、シミ、角の擦れがあります。",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/595f42d62582eefe.jpg"
   },
   {
    "category": "本・音楽・映像 > 音楽 > 楽器",
@@ -3804,6 +5976,51 @@
    "image": "seed/items/v1/fd85c33871b439a2.jpg"
   },
   {
+   "category": "本・音楽・映像 > 音楽 > 楽器",
+   "name": "YAMAHA サイレントギター",
+   "condition": "good",
+   "description": "YAMAHAのサイレントギターSLG200Sです。半年ほど自宅での夜間練習に使用しました。目立った傷や汚れはなく、ナチュラルな木目が美しい状態です。本体のみの出品となります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "YAMAHA",
+    "model": "SLG200S",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 30000,
+   "image": "seed/items/v1/8c577d192308ae30.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 音楽 > 楽器",
+   "name": "ROLAND 電子ドラム",
+   "condition": "good",
+   "description": "Rolandの電子ドラム「TD-1K」です。1年ほど自宅での練習に使用しました。パッド類に多少の使用感はありますが、目立つ傷や汚れはなく綺麗な状態です。自宅でドラムの練習を始めたい方におすすめです。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Roland",
+    "model": "TD-1K",
+    "damage": "打面に軽微な打痕やすり傷がありますが、目立つ傷や汚れはありません。",
+    "accessories": "ACアダプター"
+   },
+   "min_price": 25000,
+   "image": "seed/items/v1/0ace63a044d1d33e.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 音楽 > 楽器",
+   "name": "アルトサックス",
+   "condition": "fair",
+   "description": "ヤマハのアルトサックス、YAS-280です。部活動で2年ほど使用しており、全体的にサビやラッカー剥げなどの使用感がございます。初心者の方の練習用におすすめです。ストラップが付属します。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "YAMAHA",
+    "model": "YAS-280",
+    "damage": "全体的にサビやラッカー剥げ、細かい擦り傷があります。",
+    "accessories": "ストラップ"
+   },
+   "min_price": 35000,
+   "image": "seed/items/v1/1550587b3dbbf74a.jpg"
+  },
+  {
    "category": "本・音楽・映像 > 映像 > DVD",
    "name": "ジブリ DVD",
    "condition": "good",
@@ -3843,6 +6060,45 @@
    "image": "seed/items/v1/42f3a95105cf6ec6.jpg"
   },
   {
+   "category": "本・音楽・映像 > 映像 > DVD",
+   "name": "海外ドラマ DVD-BOX シーズン1",
+   "condition": "good",
+   "description": "海外ドラマのシーズン1を収録したDVD-BOXです。数回視聴したのみで、収納BOXに入れて保管しておりました。外箱の角にわずかなスレはありますが、全体的に目立った傷や汚れはありません。",
+   "style": "quick",
+   "attributes": {
+    "damage": "外箱の角にわずかなスレあり",
+    "accessories": "収納BOX"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/be3257596da0b381.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 映像 > DVD",
+   "name": "子ども向け アニメ DVD 3枚",
+   "condition": "good",
+   "description": "子ども向けのアニメDVD3枚セットです。数回再生したのみで、ケースにわずかな擦れはありますが、全体的に目立つ傷や汚れはありません。小さなお子様がいるご家庭での鑑賞におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "damage": "ケースに薄いスレがありますが、ディスクに目立つ傷はありません",
+    "accessories": "なし"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/6eb80491acdec051.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 映像 > DVD",
+   "name": "筋トレ・エクササイズ DVD",
+   "condition": "good",
+   "description": "自宅での運動に最適な筋トレ・エクササイズDVDです。数回視聴したのみで、ディスクやケースに目立った傷や汚れはありません。付属品はなく、本体のみのお届けとなります。",
+   "style": "quick",
+   "attributes": {
+    "damage": "ケースにわずかなスレがありますが、目立った傷や汚れはありません",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 500,
+   "image": "seed/items/v1/5df94eecf066e15b.jpg"
+  },
+  {
    "category": "本・音楽・映像 > 映像 > ブルーレイ",
    "name": "映画 ブルーレイ",
    "condition": "good",
@@ -3880,6 +6136,32 @@
    },
    "min_price": 3000,
    "image": "seed/items/v1/c2b006cf9355f0dc.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 映像 > ブルーレイ",
+   "name": "ライブ ブルーレイ",
+   "condition": "good",
+   "description": "ライブのブルーレイディスクです。数回視聴したのみで、ケースやディスクに目立った傷や汚れはありません。付属品はなく、本体のみのお届けとなります。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/b57eb64ab9e40f0e.jpg"
+  },
+  {
+   "category": "本・音楽・映像 > 映像 > ブルーレイ",
+   "name": "洋画 ブルーレイ 3枚セット",
+   "condition": "good",
+   "description": "洋画のブルーレイディスク3枚セットです。数回視聴したのみで、ケースやディスクに目立った傷や汚れはなく綺麗な状態です。週末のおうち時間での映画鑑賞にいかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1000,
+   "image": "seed/items/v1/74e93fd104a6bcde.jpg"
   },
   {
    "category": "ファッション > メンズ服 > トップス",
@@ -4001,6 +6283,74 @@
    "image": "seed/items/v1/16400601b2e5ec7f.jpg"
   },
   {
+   "category": "ファッション > メンズ服 > トップス",
+   "name": "ユニクロ エアリズム Tシャツ 3枚セット 白",
+   "condition": "good",
+   "description": "ユニクロのエアリズムTシャツ、白のLサイズ3枚セットです。ポリエステル素材で、数回着用したのみの目立った傷や汚れがない状態です。インナーや普段着としてこれからの季節に活躍します。",
+   "style": "quick",
+   "attributes": {
+    "brand": "UNIQLO",
+    "size": "L",
+    "color": "白",
+    "material": "ポリエステル",
+    "damage": "目立った傷なし",
+    "accessories": "なし"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/2d6e85c9cb2b0a13.jpg"
+  },
+  {
+   "category": "ファッション > メンズ服 > トップス",
+   "name": "チャンピオン リバースウィーブ スウェット",
+   "condition": "good",
+   "description": "チャンピオンの紺色のリバースウィーブスウェットです。綿素材のMサイズで、1シーズンほど着用いたしました。目立った傷や汚れはなく、普段使いにぴったりの一着です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Champion",
+    "size": "M",
+    "color": "紺",
+    "material": "綿",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 3000,
+   "image": "seed/items/v1/9a5061e47586984a.jpg"
+  },
+  {
+   "category": "ファッション > メンズ服 > トップス",
+   "name": "リネンシャツ 長袖",
+   "condition": "good",
+   "description": "無印良品の麻素材を使用した長袖リネンシャツです。サイズはLで、お色はベージュです。1シーズンほど着用しましたが、目立った傷や汚れはなく綺麗な状態です。春夏のカジュアルな着こなしに最適です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "無印良品",
+    "size": "L",
+    "color": "ベージュ",
+    "material": "麻",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1200,
+   "image": "seed/items/v1/2602bdc1f1d43b83.jpg"
+  },
+  {
+   "category": "ファッション > メンズ服 > トップス",
+   "name": "ヒートテック タートルネック",
+   "condition": "fair",
+   "description": "ユニクロのメンズ用ヒートテックタートルネックです。Mサイズで色は黒、素材はポリエステルです。1シーズン着用したため、全体的に毛羽立ちや毛玉などの使用感があります。インナーとしていかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "brand": "UNIQLO",
+    "size": "M",
+    "color": "黒",
+    "material": "ポリエステル",
+    "damage": "全体的に毛羽立ちや毛玉があります",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 300,
+   "image": "seed/items/v1/cb20c120fe9b8b17.jpg"
+  },
+  {
    "category": "ファッション > メンズ服 > アウター",
    "name": "ノースフェイス マウンテンライトジャケット",
    "condition": "good",
@@ -4103,6 +6453,57 @@
    "image": "seed/items/v1/cb08849527f51f70.jpg"
   },
   {
+   "category": "ファッション > メンズ服 > アウター",
+   "name": "ノースフェイス ヌプシジャケット",
+   "condition": "good",
+   "description": "ノースフェイスの黒のヌプシジャケット、Lサイズです。ナイロン素材で、1シーズンほど着用しました。目立った傷や汚れはなく、冬の防寒対策として普段使いに最適です。本体のみの出品となります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "THE NORTH FACE",
+    "size": "L",
+    "color": "黒",
+    "material": "ナイロン",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 20000,
+   "image": "seed/items/v1/e84a3a53fc44047c.jpg"
+  },
+  {
+   "category": "ファッション > メンズ服 > アウター",
+   "name": "MA-1 フライトジャケット",
+   "condition": "good",
+   "description": "アルファインダストリーズのカーキ色のMA-1フライトジャケットです。ナイロン素材のMサイズで、1シーズンほど着用しました。目立った傷や汚れはなく、これからの季節のカジュアルなアウターとしておすすめです。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "ALPHA INDUSTRIES",
+    "size": "M",
+    "color": "カーキ",
+    "material": "ナイロン",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 5000,
+   "image": "seed/items/v1/e856e64714bf52cd.jpg"
+  },
+  {
+   "category": "ファッション > メンズ服 > アウター",
+   "name": "デニムジャケット",
+   "condition": "fair",
+   "description": "リーバイスのMサイズ、青のデニムジャケットです。数年ほど着用しており、右袖に小さな擦れや破れ、全体的な色落ちなどの使用感があります。カジュアルな普段着としてまだまだ活躍する一着です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Levi's",
+    "size": "M",
+    "color": "青",
+    "material": "デニム",
+    "damage": "右袖に小さな擦れ・破れ、全体的な色落ちあり",
+    "accessories": "なし"
+   },
+   "min_price": 3000,
+   "image": "seed/items/v1/d31aeba593dd9271.jpg"
+  },
+  {
    "category": "ファッション > メンズ服 > パンツ",
    "name": "リーバイス 501",
    "condition": "good",
@@ -4171,6 +6572,57 @@
    "image": "seed/items/v1/43e8fdedf4c700db.jpg"
   },
   {
+   "category": "ファッション > メンズ服 > パンツ",
+   "name": "カーゴパンツ",
+   "condition": "good",
+   "description": "GUのカーキ色のカーゴパンツです。綿素材のLサイズで、カジュアルな普段着にぴったりです。1シーズンほど着用しましたが、目立った傷や汚れはなく綺麗な状態です。付属品はなく本体のみとなります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "GU",
+    "size": "L",
+    "color": "カーキ",
+    "material": "綿",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/3b12c6f4ece0e194.jpg"
+  },
+  {
+   "category": "ファッション > メンズ服 > パンツ",
+   "name": "スウェットパンツ",
+   "condition": "good",
+   "description": "チャンピオンのグレーのスウェットパンツです。綿素材のMサイズで、数回着用したのみのため目立った傷や汚れはありません。部屋着や普段着として快適にお使いいただけます。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Champion",
+    "size": "M",
+    "color": "グレー",
+    "material": "綿",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1200,
+   "image": "seed/items/v1/d91e966ab3919c7f.jpg"
+  },
+  {
+   "category": "ファッション > メンズ服 > パンツ",
+   "name": "スラックス 黒",
+   "condition": "good",
+   "description": "ユニクロの黒のスラックスです。サイズはW82、素材はポリエステルで、ビジネスから普段使いまで幅広く活躍します。数回着用したのみで、目立った傷や汚れはなく綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "UNIQLO",
+    "size": "W82",
+    "color": "黒",
+    "material": "ポリエステル",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/41461d3e35a15e78.jpg"
+  },
+  {
    "category": "ファッション > メンズ服 > スーツ",
    "name": "スーツ 上下セット",
    "condition": "good",
@@ -4222,6 +6674,40 @@
    "image": "seed/items/v1/5fb4616bdc228060.jpg"
   },
   {
+   "category": "ファッション > メンズ服 > スーツ",
+   "name": "ウール スーツ グレー 3ピース",
+   "condition": "good",
+   "description": "SUIT SELECTのグレーのウール製3ピーススーツです。ビジネスやフォーマルな場面に最適で、数回着用したのみです。目立った傷や汚れはなく、きれいな状態です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "SUIT SELECT",
+    "size": "A5",
+    "color": "グレー",
+    "material": "ウール",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 8000,
+   "image": "seed/items/v1/68a34396f478117c.jpg"
+  },
+  {
+   "category": "ファッション > メンズ服 > スーツ",
+   "name": "礼服 ブラックスーツ",
+   "condition": "good",
+   "description": "青山で購入したウール素材のブラック礼服です。サイズはAB6で、冠婚葬祭などのフォーマルな場面でご着用いただけます。数回着用したのみで、目立った傷や汚れはなく綺麗な状態です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "青山",
+    "size": "AB6",
+    "color": "黒",
+    "material": "ウール",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 6000,
+   "image": "seed/items/v1/9b9dfde54e662de7.jpg"
+  },
+  {
    "category": "ファッション > メンズ服 > その他のメンズ服",
    "name": "ルームウェア 上下",
    "condition": "good",
@@ -4270,6 +6756,39 @@
    },
    "min_price": 1200,
    "image": "seed/items/v1/f52a841c6dc687f0.jpg"
+  },
+  {
+   "category": "ファッション > メンズ服 > その他のメンズ服",
+   "name": "甚平",
+   "condition": "good",
+   "description": "無印良品の綿素材で作られたLサイズの甚平です。落ち着いた紺色で、数回着用したのみのため目立った傷や汚れはありません。夏の部屋着や普段使いにおすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "無印良品",
+    "size": "L",
+    "color": "紺",
+    "material": "綿",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/8c68c2f7a1aea812.jpg"
+  },
+  {
+   "category": "ファッション > メンズ服 > その他のメンズ服",
+   "name": "作務衣 上下",
+   "condition": "good",
+   "description": "綿素材の紺色の作務衣上下セットです。数回着用したのみで、目立った傷や汚れはなく綺麗な状態です。部屋着や作業着として快適にお使いいただけます。",
+   "style": "quick",
+   "attributes": {
+    "size": "L",
+    "color": "紺",
+    "material": "綿",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/6321630fecc18cf2.jpg"
   },
   {
    "category": "ファッション > レディース服 > トップス",
@@ -4357,6 +6876,57 @@
    "image": "seed/items/v1/9cd46d78f813d486.jpg"
   },
   {
+   "category": "ファッション > レディース服 > トップス",
+   "name": "ユニクロ ヒートテック 長袖 2枚",
+   "condition": "good",
+   "description": "ユニクロのヒートテック長袖2枚セットです。色は白、サイズはMで、1シーズンほど着用しました。目立った傷や汚れはなく、普段使いのインナーとしてまだまだお使いいただけます。付属品はありません。",
+   "style": "quick",
+   "attributes": {
+    "brand": "UNIQLO",
+    "size": "M",
+    "color": "白",
+    "material": "ポリエステル",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 300,
+   "image": "seed/items/v1/8f24ad099ccc4633.jpg"
+  },
+  {
+   "category": "ファッション > レディース服 > トップス",
+   "name": "オーバーサイズ パーカー",
+   "condition": "good",
+   "description": "GUのピンク色のオーバーサイズパーカーです。綿素材のLサイズで、数回着用したのみのため目立った傷や汚れはありません。カジュアルな普段着としてゆったり着ていただけます。",
+   "style": "quick",
+   "attributes": {
+    "brand": "GU",
+    "size": "L",
+    "color": "ピンク",
+    "material": "綿",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/79ce3643e71b4f8b.jpg"
+  },
+  {
+   "category": "ファッション > レディース服 > トップス",
+   "name": "シアーシャツ",
+   "condition": "like_new",
+   "description": "ZARAのポリエステル素材のシアーシャツです。爽やかな緑色で、サイズはSサイズです。試着のみで未使用に近いため、傷や汚れはなく綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ZARA",
+    "size": "S",
+    "color": "緑",
+    "material": "ポリエステル",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1200,
+   "image": "seed/items/v1/e96f0696537d0b44.jpg"
+  },
+  {
    "category": "ファッション > レディース服 > アウター",
    "name": "トレンチコート",
    "condition": "good",
@@ -4442,6 +7012,57 @@
    "image": "seed/items/v1/6323c3bdbd675f0c.jpg"
   },
   {
+   "category": "ファッション > レディース服 > アウター",
+   "name": "ムートンコート",
+   "condition": "good",
+   "description": "Mila Owenのブラウンのムートンコートです。合成皮革素材で、1シーズンほど着用しましたが目立った傷や汚れはなく綺麗な状態です。寒い季節のお出かけにぴったりな暖かいアウターです。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Mila Owen",
+    "size": "F",
+    "color": "ブラウン",
+    "material": "合成皮革",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 5000,
+   "image": "seed/items/v1/4e782fbd6d799f10.jpg"
+  },
+  {
+   "category": "ファッション > レディース服 > アウター",
+   "name": "ノースフェイス ダウンコート ロング",
+   "condition": "good",
+   "description": "ノースフェイスの黒のロングダウンコートです。Mサイズで素材はナイロンを使用しており、1シーズンほど着用しました。目立った傷や汚れはなく、寒い季節の防寒に最適です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "THE NORTH FACE",
+    "size": "M",
+    "color": "黒",
+    "material": "ナイロン",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 15000,
+   "image": "seed/items/v1/62cf27e27615714c.jpg"
+  },
+  {
+   "category": "ファッション > レディース服 > アウター",
+   "name": "デニムジャケット",
+   "condition": "good",
+   "description": "GUのMサイズのデニムジャケットです。1シーズンほど着用しましたが、目立った傷や汚れはなく綺麗な状態です。シンプルな青色で、春や秋の羽織りものとして様々なコーディネートに合わせやすい一着です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "GU",
+    "size": "M",
+    "color": "青",
+    "material": "デニム",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/34cf9667f7ad876b.jpg"
+  },
+  {
    "category": "ファッション > レディース服 > ワンピース",
    "name": "ロングワンピース",
    "condition": "good",
@@ -4510,6 +7131,40 @@
    "image": "seed/items/v1/a44bc79b700e7346.jpg"
   },
   {
+   "category": "ファッション > レディース服 > ワンピース",
+   "name": "ドレス パーティー 紺",
+   "condition": "good",
+   "description": "TOCCAの紺色のパーティードレスです。ポリエステル素材で、結婚式やパーティーなどの華やかな場面にぴったりです。数回着用したのみで、目立った傷や汚れはありません。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "TOCCA",
+    "size": "M",
+    "color": "紺",
+    "material": "ポリエステル",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 4000,
+   "image": "seed/items/v1/795b51f3f37797ef.jpg"
+  },
+  {
+   "category": "ファッション > レディース服 > ワンピース",
+   "name": "ジャンパースカート デニム",
+   "condition": "fair",
+   "description": "earth music&ecologyの青いデニムジャンパースカートです。サイズはFで、1年ほどカジュアルな普段着として着用しました。全体的に使用感やデニム特有の色褪せがありますが、まだまだ着ていただけます。",
+   "style": "quick",
+   "attributes": {
+    "brand": "earth music&ecology",
+    "size": "F",
+    "color": "青",
+    "material": "デニム",
+    "damage": "全体的な使用感、デニム特有の色褪せ",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/b1917cdd7d8c5c52.jpg"
+  },
+  {
    "category": "ファッション > レディース服 > スカート",
    "name": "プリーツスカート",
    "condition": "good",
@@ -4559,6 +7214,57 @@
    },
    "min_price": 1000,
    "image": "seed/items/v1/53bb3fb633e1d0fa.jpg"
+  },
+  {
+   "category": "ファッション > レディース服 > スカート",
+   "name": "タイトスカート 黒",
+   "condition": "good",
+   "description": "ユニクロの黒のタイトスカートです。ポリエステル素材のMサイズで、オフィスやフォーマルな場面におすすめです。数回着用したのみで、目立った傷や汚れはありません。",
+   "style": "quick",
+   "attributes": {
+    "brand": "UNIQLO",
+    "size": "M",
+    "color": "黒",
+    "material": "ポリエステル",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/df1c3f503b9a8cba.jpg"
+  },
+  {
+   "category": "ファッション > レディース服 > スカート",
+   "name": "チュールスカート ロング",
+   "condition": "good",
+   "description": "SNIDELのベージュのチュールスカートです。サイズはF、素材はポリエステルで、数回着用したのみです。目立った傷や汚れはなく綺麗な状態ですので、普段使いや特別なお出かけにもおすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "SNIDEL",
+    "size": "F",
+    "color": "ベージュ",
+    "material": "ポリエステル",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2000,
+   "image": "seed/items/v1/00f1fd504374fd51.jpg"
+  },
+  {
+   "category": "ファッション > レディース服 > スカート",
+   "name": "チェック柄 ミニスカート",
+   "condition": "good",
+   "description": "GUの赤色のチェック柄ミニスカートです。ポリエステル素材のSサイズで、数回着用したのみのため目立った傷や汚れはありません。カジュアルなコーディネートの主役としておすすめの1着です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "GU",
+    "size": "S",
+    "color": "赤",
+    "material": "ポリエステル",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 500,
+   "image": "seed/items/v1/ae88a72708df49a6.jpg"
   },
   {
    "category": "ファッション > レディース服 > パンツ",
@@ -4612,6 +7318,57 @@
    "image": "seed/items/v1/64e978546c22156a.jpg"
   },
   {
+   "category": "ファッション > レディース服 > パンツ",
+   "name": "スキニーデニム",
+   "condition": "good",
+   "description": "ユニクロの黒のスキニーデニム、サイズはW25です。半年ほど着用しましたが、目立った傷や汚れはなく綺麗な状態です。シンプルなデザインで、カジュアルな普段着として幅広く活躍します。",
+   "style": "quick",
+   "attributes": {
+    "brand": "UNIQLO",
+    "size": "W25",
+    "color": "黒",
+    "material": "デニム",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/983911e4159a7740.jpg"
+  },
+  {
+   "category": "ファッション > レディース服 > パンツ",
+   "name": "センタープレス パンツ ベージュ",
+   "condition": "good",
+   "description": "ユナイテッドアローズのベージュのセンタープレスパンツです。サイズは38、素材はポリエステルです。数回着用しましたが、目立った傷や汚れはなく綺麗な状態です。オフィスからカジュアルまで幅広く活躍します。",
+   "style": "quick",
+   "attributes": {
+    "brand": "UNITED ARROWS",
+    "size": "38",
+    "color": "ベージュ",
+    "material": "ポリエステル",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2500,
+   "image": "seed/items/v1/ec7c496308cdfb1a.jpg"
+  },
+  {
+   "category": "ファッション > レディース服 > パンツ",
+   "name": "リネン イージーパンツ",
+   "condition": "good",
+   "description": "無印良品のリネンイージーパンツです。Lサイズ、色は白で、麻素材の涼しい肌触りです。1シーズンほど着用しましたが、目立った傷や汚れはなく綺麗な状態です。普段着やリラックスタイムにおすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "無印良品",
+    "size": "L",
+    "color": "白",
+    "material": "麻",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/212e1c8fc65b757f.jpg"
+  },
+  {
    "category": "ファッション > レディース服 > その他のレディース服",
    "name": "パジャマ 上下",
    "condition": "good",
@@ -4659,6 +7416,39 @@
    },
    "min_price": 2500,
    "image": "seed/items/v1/e1d655770e58ce24.jpg"
+  },
+  {
+   "category": "ファッション > レディース服 > その他のレディース服",
+   "name": "浴衣 帯つき",
+   "condition": "good",
+   "description": "紺色の綿素材の浴衣で、赤い帯が付属します。数回着用したのみで、目立った傷や汚れはありません。夏祭りや花火大会などのお出かけにぴったりです。",
+   "style": "quick",
+   "attributes": {
+    "size": "F",
+    "color": "紺",
+    "material": "綿",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "帯"
+   },
+   "min_price": 2500,
+   "image": "seed/items/v1/1d84b9e37f861d79.jpg"
+  },
+  {
+   "category": "ファッション > レディース服 > その他のレディース服",
+   "name": "ルームウェア もこもこ 上下",
+   "condition": "like_new",
+   "description": "ジェラートピケの白のもこもこルームウェア上下セットです。ポリエステル素材で暖かく、サイズはFです。試着のみで未使用に近いため、傷や汚れはなく綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ジェラートピケ",
+    "size": "F",
+    "color": "白",
+    "material": "ポリエステル",
+    "damage": "なし",
+    "accessories": "なし"
+   },
+   "min_price": 2500,
+   "image": "seed/items/v1/86ce30b88800c66f.jpg"
   },
   {
    "category": "ファッション > 靴 > スニーカー",
@@ -4809,6 +7599,91 @@
    "image": "seed/items/v1/ec48b8d406a12534.jpg"
   },
   {
+   "category": "ファッション > 靴 > スニーカー",
+   "name": "ナイキ ダンク ロー パンダ",
+   "condition": "good",
+   "description": "ナイキのレザー製スニーカー、27.5cmです。数回着用したのみで、目立った傷や汚れはなく綺麗な状態です。付属品はなく、本体のみのお届けとなります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "NIKE",
+    "size": "27.5cm",
+    "color": "白",
+    "material": "レザー",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 8000,
+   "image": "seed/items/v1/4e6e31ce155f653e.jpg"
+  },
+  {
+   "category": "ファッション > 靴 > スニーカー",
+   "name": "アシックス ゲルカヤノ",
+   "condition": "fair",
+   "description": "アシックスの青いスニーカー、ゲルカヤノ（28cm）です。合成繊維素材で、ランニングや普段履きに適しています。半年ほど使用したためソール部分に汚れなどの使用感がありますが、まだお使いいただけます。付属品はなく本体のみです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ASICS",
+    "size": "28cm",
+    "color": "青",
+    "material": "合成繊維",
+    "damage": "ソール部分に薄い汚れや全体的な使用感あり",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2000,
+   "image": "seed/items/v1/b9bdef1457d72ebc.jpg"
+  },
+  {
+   "category": "ファッション > 靴 > スニーカー",
+   "name": "ニューバランス 530",
+   "condition": "like_new",
+   "description": "ニューバランスの白いスニーカー、サイズは26cmです。試着のみの未使用に近い状態で、目立つ傷や汚れはありません。合成繊維素材で軽く、普段使いやウォーキングに最適です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "New Balance",
+    "size": "26cm",
+    "color": "白",
+    "material": "合成繊維",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 6000,
+   "image": "seed/items/v1/e0c98b6355f1f291.jpg"
+  },
+  {
+   "category": "ファッション > 靴 > スニーカー",
+   "name": "アディダス サンバ",
+   "condition": "good",
+   "description": "アディダスのレザー製スニーカー、サンバの黒（26.5cm）です。数回着用したのみで、目立った傷や汚れはなく綺麗な状態です。カジュアルな普段履きにぴったりの一足です。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "adidas",
+    "size": "26.5cm",
+    "color": "黒",
+    "material": "レザー",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 7000,
+   "image": "seed/items/v1/2ea0769415b61b84.jpg"
+  },
+  {
+   "category": "ファッション > 靴 > スニーカー",
+   "name": "プーマ スウェード",
+   "condition": "good",
+   "description": "プーマの赤いスエード素材のスニーカー、サイズは23.5cmです。数回着用したのみで、目立った傷や汚れはありません。カジュアルな普段使いにぴったりの一足です。付属品はなく本体のみとなります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "PUMA",
+    "size": "23.5cm",
+    "color": "赤",
+    "material": "スエード",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2500,
+   "image": "seed/items/v1/cff274d198477f43.jpg"
+  },
+  {
    "category": "ファッション > 靴 > 革靴",
    "name": "リーガル ストレートチップ",
    "condition": "good",
@@ -4873,6 +7748,40 @@
    },
    "min_price": 12000,
    "image": "seed/items/v1/0d0c7b06cd716d5b.jpg"
+  },
+  {
+   "category": "ファッション > 靴 > 革靴",
+   "name": "ローファー 黒 レディース",
+   "condition": "good",
+   "description": "HARUTAの黒の牛革製ローファー、サイズは23.5cmです。半年ほど通学で使用しましたが、目立った傷や汚れはなく綺麗な状態です。履きジワやわずかなスレはありますが、まだまだお使いいただけます。本体のみの発送となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "HARUTA",
+    "size": "23.5cm",
+    "color": "黒",
+    "material": "牛革",
+    "damage": "履きジワやわずかなスレがありますが、目立つ傷や汚れはありません",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2500,
+   "image": "seed/items/v1/19257f247585707b.jpg"
+  },
+  {
+   "category": "ファッション > 靴 > 革靴",
+   "name": "ビジネスシューズ 合成皮革 26.5cm",
+   "condition": "fair",
+   "description": "テクシーリュクスの黒のビジネスシューズ（26.5cm）です。半年ほど使用したため、つま先部分に擦れや傷、全体的に履きジワなどの使用感があります。付属品はなく本体のみで、毎日の通勤用などにおすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "テクシーリュクス",
+    "size": "26.5cm",
+    "color": "黒",
+    "material": "合成皮革",
+    "damage": "つま先部分に擦れや傷、全体的に履きジワなどの使用感があります",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1000,
+   "image": "seed/items/v1/87c4aaa4ab1df89e.jpg"
   },
   {
    "category": "ファッション > 靴 > ブーツ",
@@ -4957,6 +7866,39 @@
    "image": "seed/items/v1/0247322b289f2f9e.jpg"
   },
   {
+   "category": "ファッション > 靴 > ブーツ",
+   "name": "ドクターマーチン 8ホール",
+   "condition": "good",
+   "description": "ドクターマーチンの黒のレザー製8ホールブーツ（UK8）です。数回着用したのみで、目立った傷や汚れはありません。付属品はなく、本体のみの発送となります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Dr.Martens",
+    "size": "UK8",
+    "color": "黒",
+    "material": "レザー",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 10000,
+   "image": "seed/items/v1/a102b85e798822ee.jpg"
+  },
+  {
+   "category": "ファッション > 靴 > ブーツ",
+   "name": "レディース ロングブーツ",
+   "condition": "good",
+   "description": "黒の合成皮革を使用した、23.5cmのレディースロングブーツです。1シーズン着用しましたが、つま先にわずかな擦れがある程度で、目立った傷や汚れはありません。秋冬のカジュアルなコーディネートに幅広く活躍する一足です。",
+   "style": "quick",
+   "attributes": {
+    "size": "23.5cm",
+    "color": "黒",
+    "material": "合成皮革",
+    "damage": "つま先にわずかな擦れがありますが、全体的に目立つ傷や汚れはありません。",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2500,
+   "image": "seed/items/v1/3feab451e6fe521b.jpg"
+  },
+  {
    "category": "ファッション > 靴 > サンダル",
    "name": "ビルケンシュトック アリゾナ",
    "condition": "good",
@@ -5005,6 +7947,56 @@
    },
    "min_price": 1500,
    "image": "seed/items/v1/3248a25b54ebbe3c.jpg"
+  },
+  {
+   "category": "ファッション > 靴 > サンダル",
+   "name": "ビーチサンダル",
+   "condition": "good",
+   "description": "ハワイアナスのラバー製ビーチサンダルです。サイズは26cmで、落ち着いた紺色なので普段履きやレジャーに最適です。1シーズンほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ハワイアナス",
+    "size": "26cm",
+    "color": "紺",
+    "material": "ラバー",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 500,
+   "image": "seed/items/v1/3ad0e8c63e263247.jpg"
+  },
+  {
+   "category": "ファッション > 靴 > サンダル",
+   "name": "スポーツサンダル",
+   "condition": "good",
+   "description": "KEENの黒いナイロン製スポーツサンダル（27cm）です。1シーズンほど普段履きとして使用しました。目立った傷や汚れはなく、アウトドアや普段使いに幅広く活躍します。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "KEEN",
+    "size": "27cm",
+    "color": "黒",
+    "material": "ナイロン",
+    "damage": "目立った傷なし（ソール部分にわずかな薄汚れあり）",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 3500,
+   "image": "seed/items/v1/7b3de761c3b18bdb.jpg"
+  },
+  {
+   "category": "ファッション > 靴 > サンダル",
+   "name": "ストラップサンダル ヒール",
+   "condition": "good",
+   "description": "ベージュの合成皮革を使用した、23cmのストラップサンダルです。数回着用したのみで、目立った傷や汚れはありません。シンプルなデザインで、お出かけや普段使いなど幅広い場面で活躍します。",
+   "style": "quick",
+   "attributes": {
+    "size": "23cm",
+    "color": "ベージュ",
+    "material": "合成皮革",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1000,
+   "image": "seed/items/v1/e0e24ed4fbd48539.jpg"
   },
   {
    "category": "ファッション > 靴 > その他の靴",
@@ -5071,6 +8063,40 @@
    },
    "min_price": 600,
    "image": "seed/items/v1/28750bc76f00aaf4.jpg"
+  },
+  {
+   "category": "ファッション > 靴 > その他の靴",
+   "name": "パンプス 黒 5cmヒール",
+   "condition": "good",
+   "description": "オリエンタルトラフィックの黒いパンプス（23.5cm）です。数回使用したのみで、目立った傷や汚れはありません。シンプルなデザインで、通勤やフォーマルな場面におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ORiental TRaffic",
+    "size": "23.5cm",
+    "color": "黒",
+    "material": "合成皮革",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/64f93cb0b06f77b7.jpg"
+  },
+  {
+   "category": "ファッション > 靴 > その他の靴",
+   "name": "安全靴 スニーカータイプ",
+   "condition": "good",
+   "description": "ミドリ安全の黒い安全靴（26cm）です。仕事で数回使用したのみで、目立った傷や汚れはありません。お仕事や作業用としていかがでしょうか。付属品はなく本体のみとなります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ミドリ安全",
+    "size": "26cm",
+    "color": "黒",
+    "material": "合成繊維",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2000,
+   "image": "seed/items/v1/88c8cf02b49d129d.jpg"
   },
   {
    "category": "ファッション > バッグ > リュック",
@@ -5174,6 +8200,73 @@
    "image": "seed/items/v1/a9ed5da89fdd89d7.jpg"
   },
   {
+   "category": "ファッション > バッグ > リュック",
+   "name": "パタゴニア アトム パック 18L",
+   "condition": "good",
+   "description": "パタゴニアのグレーのナイロン製リュックです。半年ほど日常使いとして使用しましたが、目立った傷や汚れはなく綺麗な状態です。18Lのサイズ感で、通勤や通学、普段使いにぴったりです。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "patagonia",
+    "capacity_l": "18",
+    "color": "灰",
+    "material": "ナイロン",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 4000,
+   "image": "seed/items/v1/a673def296138d9a.jpg"
+  },
+  {
+   "category": "ファッション > バッグ > リュック",
+   "name": "ミニリュック 10L ベージュ",
+   "condition": "like_new",
+   "description": "ベージュ色のポリエステル製ミニリュックです。購入後に1回短時間使用したのみで、未使用に近い綺麗な状態です。普段使いやちょっとしたお出かけにぴったりのサイズ感です。",
+   "style": "quick",
+   "attributes": {
+    "capacity_l": "10",
+    "color": "ベージュ",
+    "material": "ポリエステル",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/0085c35c039517be.jpg"
+  },
+  {
+   "category": "ファッション > バッグ > リュック",
+   "name": "登山リュック 40L",
+   "condition": "good",
+   "description": "モンベルの赤いナイロン製登山リュック（40L）です。登山で数回使用したのみで、目立った傷や汚れはありません。日帰り登山や小屋泊まりにおすすめです。付属品はなく本体のみとなります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "mont-bell",
+    "capacity_l": "40",
+    "color": "赤",
+    "material": "ナイロン",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 6000,
+   "image": "seed/items/v1/080dd382de326bab.jpg"
+  },
+  {
+   "category": "ファッション > バッグ > リュック",
+   "name": "PCリュック 15.6インチ対応",
+   "condition": "fair",
+   "description": "エレコムの黒いポリエステル製のPCリュックです。通勤で1年ほど使用しており、表面に白い擦れや汚れなどの使用感があります。15.6インチのPCが収納可能で、毎日の通勤や通学におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "エレコム",
+    "capacity_l": "22",
+    "color": "黒",
+    "material": "ポリエステル",
+    "damage": "表面に白い擦れや汚れなどの使用感があります。",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1200,
+   "image": "seed/items/v1/3875f193ce10ba81.jpg"
+  },
+  {
    "category": "ファッション > バッグ > ショルダーバッグ",
    "name": "革のショルダーバッグ",
    "condition": "fair",
@@ -5237,6 +8330,53 @@
    "image": "seed/items/v1/ea2c773749fa9d30.jpg"
   },
   {
+   "category": "ファッション > バッグ > ショルダーバッグ",
+   "name": "ノースフェイス ショルダーポーチ",
+   "condition": "good",
+   "description": "ノースフェイスの黒のナイロン製ショルダーポーチです。数回使用したのみで、目立った傷や汚れはありません。シンプルなデザインで、ちょっとしたお出かけや普段使いにぴったりです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "THE NORTH FACE",
+    "color": "黒",
+    "material": "ナイロン",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/a7ad5e852b0a83d8.jpg"
+  },
+  {
+   "category": "ファッション > バッグ > ショルダーバッグ",
+   "name": "ポシェット 赤",
+   "condition": "good",
+   "description": "合成皮革素材の赤いポシェットです。数回使用したのみで、目立った傷や汚れはなく綺麗な状態です。ちょっとしたお出かけや旅行のサブバッグにぴったりです。",
+   "style": "quick",
+   "attributes": {
+    "color": "赤",
+    "material": "合成皮革",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/0613d906e873103b.jpg"
+  },
+  {
+   "category": "ファッション > バッグ > ショルダーバッグ",
+   "name": "メッセンジャーバッグ",
+   "condition": "good",
+   "description": "Manhattan Portageの紺色のナイロン製メッセンジャーバッグです。数ヶ月ほど通学で使用しましたが、目立った傷や汚れはなく綺麗な状態です。シンプルなデザインで普段使いに最適です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Manhattan Portage",
+    "color": "紺",
+    "material": "ナイロン",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 3000,
+   "image": "seed/items/v1/9b1e537b425fe7f9.jpg"
+  },
+  {
    "category": "ファッション > バッグ > トートバッグ",
    "name": "L.L.Bean トートバッグ",
    "condition": "good",
@@ -5283,6 +8423,52 @@
    },
    "min_price": 1000,
    "image": "seed/items/v1/53b0b70a563586d8.jpg"
+  },
+  {
+   "category": "ファッション > バッグ > トートバッグ",
+   "name": "A4 レザートート 黒",
+   "condition": "good",
+   "description": "牛革を使用した黒のA4レザートートバッグです。半年ほど通勤で使用しましたが、目立った傷や汚れはなく綺麗な状態です。ビジネスから普段使いまで幅広くお使いいただけます。本体のみの発送となります。",
+   "style": "balanced",
+   "attributes": {
+    "color": "黒",
+    "material": "牛革",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 4000,
+   "image": "seed/items/v1/9b75190f806f6bb1.jpg"
+  },
+  {
+   "category": "ファッション > バッグ > トートバッグ",
+   "name": "エコバッグ 折りたたみ 3個",
+   "condition": "good",
+   "description": "ポリエステル素材の折りたたみエコバッグ3個セットです。数回使用したのみで、目立った傷や汚れはありません。落ち着いたグレー系のカラーで、普段のお買い物に便利です。",
+   "style": "quick",
+   "attributes": {
+    "color": "グレー",
+    "material": "ポリエステル",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 300,
+   "image": "seed/items/v1/c4828d5a6963a8e3.jpg"
+  },
+  {
+   "category": "ファッション > バッグ > トートバッグ",
+   "name": "マリメッコ トートバッグ",
+   "condition": "good",
+   "description": "マリメッコの綿素材のトートバッグです。数回使用したのみで、目立った傷や汚れはなく綺麗な状態です。お買い物や普段使いにぴったりのデザインです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "marimekko",
+    "color": "柄",
+    "material": "綿",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2500,
+   "image": "seed/items/v1/b6b3b819467eeac3.jpg"
   },
   {
    "category": "ファッション > バッグ > ハンドバッグ",
@@ -5345,6 +8531,37 @@
    },
    "min_price": 1200,
    "image": "seed/items/v1/ab97b563e7b00db0.jpg"
+  },
+  {
+   "category": "ファッション > バッグ > ハンドバッグ",
+   "name": "ロンシャン ル・プリアージュ S",
+   "condition": "good",
+   "description": "ロンシャンのル・プリアージュSサイズ、お色はネイビーです。数回使用したのみで、目立った傷や汚れはなく綺麗な状態です。ナイロン素材で軽く、デイリーユースやサブバッグとして幅広く活躍します。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "LONGCHAMP",
+    "color": "紺",
+    "material": "ナイロン",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 4000,
+   "image": "seed/items/v1/5eddee5c30c442d9.jpg"
+  },
+  {
+   "category": "ファッション > バッグ > ハンドバッグ",
+   "name": "パーティーバッグ ゴールド",
+   "condition": "like_new",
+   "description": "ゴールドの合成皮革を使用したパーティーバッグです。結婚式で一度使用したのみで、未使用に近い綺麗な状態です。華やかなデザインで、パーティーなどのイベントにぴったりです。",
+   "style": "quick",
+   "attributes": {
+    "color": "ゴールド",
+    "material": "合成皮革",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1000,
+   "image": "seed/items/v1/885209de01596bf6.jpg"
   },
   {
    "category": "ファッション > バッグ > その他のバッグ",
@@ -5427,6 +8644,37 @@
    },
    "min_price": 800,
    "image": "seed/items/v1/fa835f16dd68c49b.jpg"
+  },
+  {
+   "category": "ファッション > バッグ > その他のバッグ",
+   "name": "スーツケース 60L 3〜5泊",
+   "condition": "good",
+   "description": "白色のポリカーボネート製スーツケースです。数回使用したため表面に薄い擦れはありますが、目立つ汚れはなく綺麗な状態です。3〜5泊程度の旅行や出張に最適なサイズです。",
+   "style": "balanced",
+   "attributes": {
+    "color": "白",
+    "material": "ポリカーボネート",
+    "capacity_l": "60",
+    "damage": "表面に薄い擦れや小傷が少しありますが、目立つ大きな傷や汚れはありません。",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 7000,
+   "image": "seed/items/v1/2947343573ce179e.jpg"
+  },
+  {
+   "category": "ファッション > バッグ > その他のバッグ",
+   "name": "ガーメントバッグ",
+   "condition": "good",
+   "description": "黒のナイロン製ガーメントバッグです。出張で数回使用したのみで、目立った傷や汚れはありません。付属品はなく本体のみとなりますが、スーツの持ち運びに便利です。",
+   "style": "quick",
+   "attributes": {
+    "color": "黒",
+    "material": "ナイロン",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1000,
+   "image": "seed/items/v1/991008837d77c1d8.jpg"
   },
   {
    "category": "ファッション > 財布・小物 > 財布",
@@ -5523,6 +8771,51 @@
    "image": "seed/items/v1/901b0577e949a0c3.jpg"
   },
   {
+   "category": "ファッション > 財布・小物 > 財布",
+   "name": "ラウンドファスナー 長財布 ピンク",
+   "condition": "good",
+   "description": "牛革を使用したピンク色のラウンドファスナー長財布です。半年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体のみの発送となります。",
+   "style": "quick",
+   "attributes": {
+    "color": "ピンク",
+    "material": "牛革",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/c02aef1307694e2c.jpg"
+  },
+  {
+   "category": "ファッション > 財布・小物 > 財布",
+   "name": "マネークリップ",
+   "condition": "good",
+   "description": "黒の牛革を使用したマネークリップです。半年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体のみの発送となりますので、スマートに持ち歩きたい方におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "color": "黒",
+    "material": "牛革",
+    "damage": "目立った傷や汚れなし（小さなすり傷程度）",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1000,
+   "image": "seed/items/v1/4c40f5372080d184.jpg"
+  },
+  {
+   "category": "ファッション > 財布・小物 > 財布",
+   "name": "コインケース 小さめ 赤",
+   "condition": "like_new",
+   "description": "牛革素材を使用した、赤色の小さめなコインケースです。購入後に数回使用したのみで、未使用に近いきれいな状態です。コンパクトで持ち運びに便利ですので、ちょっとしたお出かけの際におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "color": "赤",
+    "material": "牛革",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/0d40e74a3c8babe8.jpg"
+  },
+  {
    "category": "ファッション > 財布・小物 > 帽子",
    "name": "ニューエラ キャップ",
    "condition": "good",
@@ -5588,6 +8881,36 @@
    "image": "seed/items/v1/c7bbdb2020b90241.jpg"
   },
   {
+   "category": "ファッション > 財布・小物 > 帽子",
+   "name": "麦わら帽子",
+   "condition": "good",
+   "description": "ベージュカラーのシンプルな麦わら帽子です。昨シーズンに数回着用したのみで、目立った傷や汚れはありません。夏のレジャーや普段のお出かけにぴったりのフリーサイズです。",
+   "style": "quick",
+   "attributes": {
+    "color": "ベージュ",
+    "size": "フリー",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/f6d8bbd364a47b44.jpg"
+  },
+  {
+   "category": "ファッション > 財布・小物 > 帽子",
+   "name": "ベレー帽",
+   "condition": "good",
+   "description": "シンプルな黒のベレー帽です。フリーサイズで、数回着用したのみです。目立った傷や汚れはなく、きれいな状態ですので、普段のコーディネートのアクセントにぜひいかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "color": "黒",
+    "size": "フリー",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/9c65122f378c445c.jpg"
+  },
+  {
    "category": "ファッション > 財布・小物 > ベルト",
    "name": "レザーベルト",
    "condition": "good",
@@ -5632,6 +8955,36 @@
    },
    "min_price": 1000,
    "image": "seed/items/v1/bbda603f2f4ee61c.jpg"
+  },
+  {
+   "category": "ファッション > 財布・小物 > ベルト",
+   "name": "リバーシブル ベルト",
+   "condition": "good",
+   "description": "黒と茶色のリバーシブルで使える合成皮革のベルトです。半年ほどビジネスシーンで使用しました。目立った傷や汚れはなく、本体のみの出品となります。",
+   "style": "quick",
+   "attributes": {
+    "color": "黒・茶",
+    "material": "合成皮革",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/47f79b55a6e9da10.jpg"
+  },
+  {
+   "category": "ファッション > 財布・小物 > ベルト",
+   "name": "細ベルト レディース",
+   "condition": "good",
+   "description": "牛革素材を使用した白色のレディース用細ベルトです。数回使用したのみで、目立った傷や汚れはなく綺麗な状態です。付属品はなく本体のみのお届けとなります。",
+   "style": "quick",
+   "attributes": {
+    "color": "白",
+    "material": "牛革",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 400,
+   "image": "seed/items/v1/29dc41e7551d9466.jpg"
   },
   {
    "category": "ファッション > 財布・小物 > その他の小物",
@@ -5710,6 +9063,51 @@
    },
    "min_price": 400,
    "image": "seed/items/v1/bd35a2e12ea0d2a3.jpg"
+  },
+  {
+   "category": "ファッション > 財布・小物 > その他の小物",
+   "name": "サングラス",
+   "condition": "good",
+   "description": "レイバンの黒いサングラスです。半年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。付属品はなく本体のみの発送となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Ray-Ban",
+    "color": "黒",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/4f5db680530314bc.jpg"
+  },
+  {
+   "category": "ファッション > 財布・小物 > その他の小物",
+   "name": "手袋 ニット スマホ対応",
+   "condition": "good",
+   "description": "グレーのアクリル素材を使用した、スマホ対応のニット手袋です。1シーズンほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。シンプルなデザインで、通勤や通学など日常使いにぴったりです。",
+   "style": "quick",
+   "attributes": {
+    "color": "グレー",
+    "material": "アクリル",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 300,
+   "image": "seed/items/v1/6943419ee5daa2ad.jpg"
+  },
+  {
+   "category": "ファッション > 財布・小物 > その他の小物",
+   "name": "ハンカチ 3枚セット",
+   "condition": "new",
+   "description": "綿素材のハンカチ3枚セットです。花柄、ドット柄、ダイヤ柄の3種類で、すべて新品・未使用品です。日常使いやちょっとしたお出かけにいかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "color": "柄",
+    "material": "綿",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 400,
+   "image": "seed/items/v1/1c26d214b86f0912.jpg"
   },
   {
    "category": "ファッション > 時計・アクセサリー > 腕時計",
@@ -5936,6 +9334,70 @@
    "image": "seed/items/v1/d3e9b7a236b35d1f.jpg"
   },
   {
+   "category": "ファッション > 時計・アクセサリー > 腕時計",
+   "name": "G-SHOCK GA-2100 カシオーク 黒",
+   "condition": "good",
+   "description": "カシオのG-SHOCK、GA-2100のブラックです。半年ほど日常的に使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体のみの出品となりますので、カジュアルな普段使いにいかがでしょうか。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "CASIO",
+    "model": "GA-2100",
+    "material": "樹脂",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 6000,
+   "image": "seed/items/v1/5ef2cd18beea342d.jpg"
+  },
+  {
+   "category": "ファッション > 時計・アクセサリー > 腕時計",
+   "name": "SEIKO ルキア レディース 白文字盤",
+   "condition": "good",
+   "description": "セイコーのルキア、ステンレス素材のレディース腕時計です。1年ほど日常的に使用しており、細かなすり傷はありますが目立つ汚れはありません。シンプルな白文字盤でビジネスから普段使いまで幅広く活躍します。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "SEIKO",
+    "model": "ルキア",
+    "material": "ステンレス",
+    "damage": "使用に伴う細かなすり傷あり",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 12000,
+   "image": "seed/items/v1/ecfe346c0c8ec59a.jpg"
+  },
+  {
+   "category": "ファッション > 時計・アクセサリー > 腕時計",
+   "name": "CASIO データバンク 電卓つき",
+   "condition": "good",
+   "description": "CASIOのデータバンク（DBC-32）です。樹脂素材のブラックカラーで、数回使用したのみの美品です。目立った傷や汚れはなく、本体のみの出品となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "CASIO",
+    "model": "DBC-32",
+    "material": "樹脂",
+    "damage": "目立った傷や汚れなし（微細な擦れ程度）",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2000,
+   "image": "seed/items/v1/2bfdeca0d965843f.jpg"
+  },
+  {
+   "category": "ファッション > 時計・アクセサリー > 腕時計",
+   "name": "CITIZEN アテッサ 電波ソーラー 黒文字盤",
+   "condition": "fair",
+   "description": "シチズンのチタン製電波ソーラー腕時計、アテッサです。黒文字盤のシンプルなデザインで、ビジネスから普段使いまで幅広く活躍します。2年ほど日常的に使用しており、ベゼルやベルトに細かな擦り傷がございますが、問題なく動作しております。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "CITIZEN",
+    "model": "アテッサ",
+    "material": "チタン",
+    "damage": "ベゼルやベルト部分に日常使用に伴う細かな擦り傷があります。",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 15000,
+   "image": "seed/items/v1/dfb3de6ad4bb06e6.jpg"
+  },
+  {
    "category": "ファッション > 時計・アクセサリー > アクセサリー",
    "name": "シルバーネックレス",
    "condition": "good",
@@ -5990,6 +9452,48 @@
    },
    "min_price": 800,
    "image": "seed/items/v1/87817c7cf7beb4fe.jpg"
+  },
+  {
+   "category": "ファッション > 時計・アクセサリー > アクセサリー",
+   "name": "ゴールド リング 細身",
+   "condition": "good",
+   "description": "K10素材の細身のゴールドリングです。半年ほど普段使いとして使用しましたが、目立った傷や汚れはありません。付属品はなく本体のみのお届けとなります。",
+   "style": "quick",
+   "attributes": {
+    "material": "K10",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/07046e8d5f9b56c6.jpg"
+  },
+  {
+   "category": "ファッション > 時計・アクセサリー > アクセサリー",
+   "name": "イヤリング パール",
+   "condition": "like_new",
+   "description": "上品な樹脂パールのイヤリングです。ゴールドの金具と白いパールの組み合わせで、普段使いからフォーマルな場面まで幅広くお使いいただけます。試着のみの未使用に近い状態で、傷や汚れはありません。本体のみお届けします。",
+   "style": "quick",
+   "attributes": {
+    "material": "樹脂パール",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/70ddf8db43c2208a.jpg"
+  },
+  {
+   "category": "ファッション > 時計・アクセサリー > アクセサリー",
+   "name": "メンズ シルバーリング",
+   "condition": "good",
+   "description": "シルバー925素材のシンプルなメンズリングです。半年ほど日常的に使用しており、細かな擦れはありますが目立った傷や汚れはありません。付属品はなく本体のみで、カジュアルな普段使いにおすすめです。",
+   "style": "quick",
+   "attributes": {
+    "material": "シルバー925",
+    "damage": "細かな擦れ程度で、目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2000,
+   "image": "seed/items/v1/70283a499b476330.jpg"
   },
   {
    "category": "コスメ・美容 > スキンケア",
@@ -6060,6 +9564,48 @@
    },
    "min_price": 500,
    "image": "seed/items/v1/773d1ad3786e096c.jpg"
+  },
+  {
+   "category": "コスメ・美容 > スキンケア",
+   "name": "乳液 未開封",
+   "condition": "new",
+   "description": "キュレルの乳液です。新品・未使用、未開封の商品で、ボトルは白いポンプタイプです。毎日のスキンケアにいかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "brand": "キュレル",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 900,
+   "image": "seed/items/v1/829bf5c0002c5667.jpg"
+  },
+  {
+   "category": "コスメ・美容 > スキンケア",
+   "name": "クレンジングバーム 未開封",
+   "condition": "new",
+   "description": "DUOのクレンジングバームです。新品・未開封の状態で、外箱のシュリンクも付いたまま自宅保管しておりました。毎日のスキンケアやメイク落としにおすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "DUO",
+    "damage": "なし",
+    "accessories": "外箱"
+   },
+   "min_price": 1200,
+   "image": "seed/items/v1/e8aadcf0c91d3192.jpg"
+  },
+  {
+   "category": "コスメ・美容 > スキンケア",
+   "name": "メンズ オールインワンジェル 未開封",
+   "condition": "new",
+   "description": "バルクオムのメンズ用オールインワンジェルです。新品・未使用、未開封の商品となります。毎日のスキンケアを手軽に済ませたい男性におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "バルクオム",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/9352fc50e5336e02.jpg"
   },
   {
    "category": "コスメ・美容 > メイク",
@@ -6137,6 +9683,50 @@
    "image": "seed/items/v1/a63c023ae6776bb2.jpg"
   },
   {
+   "category": "コスメ・美容 > メイク",
+   "name": "アイブロウペンシル 未使用",
+   "condition": "new",
+   "description": "ケイトのアイブロウペンシルです。色はブラウンで、新品・未使用・未開封の商品です。普段のメイクに使いやすい定番のアイテムです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ケイト",
+    "color": "ブラウン",
+    "damage": "なし",
+    "accessories": "なし（パッケージ未開封）"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/5f48cf39ffe9d5bc.jpg"
+  },
+  {
+   "category": "コスメ・美容 > メイク",
+   "name": "クッションファンデーション",
+   "condition": "like_new",
+   "description": "MISSHAのクッションファンデーションです。お色はナチュラルで、1回のみ使用したため未使用に近い状態です。本体のみの出品で傷や汚れはなく、普段使いにおすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "MISSHA",
+    "color": "ナチュラル",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/7be4cc92affde3ed.jpg"
+  },
+  {
+   "category": "コスメ・美容 > メイク",
+   "name": "メイクブラシ 5本セット",
+   "condition": "good",
+   "description": "黒色のメイクブラシ5本セットです。数回使用したのみで、目立った傷や汚れはなく綺麗な状態です。毎日のメイクや持ち運びにも便利なセットです。",
+   "style": "quick",
+   "attributes": {
+    "color": "黒",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/6c523714f92875c3.jpg"
+  },
+  {
    "category": "コスメ・美容 > 香水",
    "name": "香水 50ml",
    "condition": "like_new",
@@ -6193,6 +9783,48 @@
    "image": "seed/items/v1/eda0d2205f879555.jpg"
   },
   {
+   "category": "コスメ・美容 > 香水",
+   "name": "ディオール ソヴァージュ オードゥトワレ 60ml",
+   "condition": "good",
+   "description": "ディオールの香水、ソヴァージュ オードゥトワレ 60mlです。数回使用したのみで、ボトルに目立った傷や汚れはありません。本体のみの発送となります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "Dior",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 6000,
+   "image": "seed/items/v1/7a3b6c66c1048e70.jpg"
+  },
+  {
+   "category": "コスメ・美容 > 香水",
+   "name": "練り香水",
+   "condition": "like_new",
+   "description": "SHIROの練り香水です。購入後に1回のみ試しに使用しただけの未使用に近い状態です。コンパクトな容器で持ち運びにも便利です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "SHIRO",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/1fdd372bee314d8b.jpg"
+  },
+  {
+   "category": "コスメ・美容 > 香水",
+   "name": "ブルガリ プールオム 30ml",
+   "condition": "good",
+   "description": "ブルガリのプールオム30mlです。数回使用したのみで、残量は9割以上残っています。ボトルに目立つ傷はなく綺麗な状態ですので、普段使いや持ち運び用におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "BVLGARI",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2500,
+   "image": "seed/items/v1/49c2261b542df104.jpg"
+  },
+  {
    "category": "コスメ・美容 > ヘアケア",
    "name": "シャンプー＆トリートメント 未開封",
    "condition": "new",
@@ -6247,6 +9879,48 @@
    },
    "min_price": 1500,
    "image": "seed/items/v1/dc469c7a4e22b0b4.jpg"
+  },
+  {
+   "category": "コスメ・美容 > ヘアケア",
+   "name": "ヘアワックス 未開封",
+   "condition": "new",
+   "description": "ナカノのヘアワックスです。新品・未開封の状態で、シュリンクも付いたまま自宅で保管しておりました。毎日のヘアスタイリングや、お出かけの際にお使いいただけます。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ナカノ",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/e00348c3ff767c97.jpg"
+  },
+  {
+   "category": "コスメ・美容 > ヘアケア",
+   "name": "ヘアミスト 未開封",
+   "condition": "new",
+   "description": "エッセンシャルのヘアミストです。新品未開封の状態で、外装フィルムも付いています。ピンク色のボトルが可愛らしく、毎日のヘアケアにおすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "エッセンシャル",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/6d1704c5fbd37478.jpg"
+  },
+  {
+   "category": "コスメ・美容 > ヘアケア",
+   "name": "タングルティーザー",
+   "condition": "like_new",
+   "description": "タングルティーザーのヘアブラシです。購入後に数回使用したのみで、大切に保管しておりました。目立つ傷や汚れはなく、非常に綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "TANGLE TEEZER",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/05d22d0513e32b24.jpg"
   },
   {
    "category": "インテリア・生活 > 家具 > 机・テーブル",
@@ -6333,6 +10007,54 @@
    "image": "seed/items/v1/0cd201aacd981dec.jpg"
   },
   {
+   "category": "インテリア・生活 > 家具 > 机・テーブル",
+   "name": "ダイニングテーブル 4人用",
+   "condition": "good",
+   "description": "木製のブラウンのダイニングテーブルです。幅135×奥行80cmの4人用サイズで、ご家族での食事にぴったりです。2年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体のみの出品となります。",
+   "style": "balanced",
+   "attributes": {
+    "dimensions": "幅135×奥行80cm",
+    "color": "ブラウン",
+    "material": "木",
+    "damage": "目立った傷や汚れなし（使用に伴う微細な擦れ程度）",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 6000,
+   "image": "seed/items/v1/d208d4cd1fe5a9ea.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 家具 > 机・テーブル",
+   "name": "折りたたみテーブル 白",
+   "condition": "good",
+   "description": "幅60×奥行40cmの白い折りたたみテーブルです。メラミン素材で、半年ほど使用しましたが、目立った傷や汚れはありません。コンパクトで一人暮らしや作業用のサブテーブルに最適です。",
+   "style": "quick",
+   "attributes": {
+    "dimensions": "幅60×奥行40cm",
+    "color": "白",
+    "material": "メラミン",
+    "damage": "目立った傷や汚れなし（天板にわずかな擦れがある程度です）",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/6197f0fd4f3ca6f3.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 家具 > 机・テーブル",
+   "name": "サイドテーブル 丸",
+   "condition": "good",
+   "description": "スチール製の黒い丸型サイドテーブルです。直径40cmのサイズでソファ横などに便利です。半年ほど使用しましたが、目立った傷や汚れはなく本体のみの出品となります。",
+   "style": "quick",
+   "attributes": {
+    "dimensions": "直径40cm",
+    "color": "黒",
+    "material": "スチール",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1200,
+   "image": "seed/items/v1/33d35a58929aa654.jpg"
+  },
+  {
    "category": "インテリア・生活 > 家具 > 椅子",
    "name": "オフィスチェア",
    "condition": "good",
@@ -6415,6 +10137,53 @@
    "image": "seed/items/v1/3076545699c12bbc.jpg"
   },
   {
+   "category": "インテリア・生活 > 家具 > 椅子",
+   "name": "スツール 木製",
+   "condition": "good",
+   "description": "ナチュラルな木製の丸スツールです。半年ほど室内で使用しており、目立った傷や汚れはなく綺麗な状態です。シンプルなデザインで、どんなお部屋にも馴染みやすく、普段使いや来客用におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "color": "ナチュラル",
+    "material": "木",
+    "damage": "目立った傷や汚れなし（使用に伴う微細なすり傷程度）",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/1bf85be57fb44a78.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 家具 > 椅子",
+   "name": "座椅子 リクライニング",
+   "condition": "good",
+   "description": "ニトリのグレーのファブリック製座椅子です。半年ほどリビングで使用しましたが、目立った傷や汚れはなく綺麗な状態です。リクライニング機能付きで、お部屋でのリラックスタイムにぴったりです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ニトリ",
+    "color": "グレー",
+    "material": "ファブリック",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/3642f54b44e9b6e2.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 家具 > 椅子",
+   "name": "ハーマンミラー アーロンチェア Bサイズ",
+   "condition": "good",
+   "description": "ハーマンミラーのアーロンチェアBサイズ、カラーは黒です。メッシュ素材で蒸れにくく、在宅勤務でのデスクワークに最適です。1年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体のみの出品となります。",
+   "style": "firm",
+   "attributes": {
+    "brand": "Herman Miller",
+    "color": "黒",
+    "material": "メッシュ",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 60000,
+   "image": "seed/items/v1/875b91a7623cd51a.jpg"
+  },
+  {
    "category": "インテリア・生活 > 家具 > 収納",
    "name": "カラーボックス 3段",
    "condition": "good",
@@ -6479,6 +10248,51 @@
    },
    "min_price": 1000,
    "image": "seed/items/v1/79415181b360faf0.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 家具 > 収納",
+   "name": "本棚 幅60cm 5段",
+   "condition": "good",
+   "description": "ブラウンカラーの5段本棚です。1年ほど本や小物の収納に使用しておりました。目立った傷や汚れはなく、まだまだお使いいただけます。",
+   "style": "quick",
+   "attributes": {
+    "dimensions": "幅60×高さ180cm",
+    "color": "ブラウン",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2000,
+   "image": "seed/items/v1/40c8c2d02bd9cba0.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 家具 > 収納",
+   "name": "チェスト 4段",
+   "condition": "good",
+   "description": "白色の4段チェストです。幅80cm、高さ100cmのサイズで、衣類の整理整頓に便利です。1年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。付属品はなく本体のみとなります。",
+   "style": "quick",
+   "attributes": {
+    "dimensions": "幅80×高さ100cm",
+    "color": "白",
+    "damage": "目立った傷なし（角にわずかな擦れあり）",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 4000,
+   "image": "seed/items/v1/941351ac1553d9c6.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 家具 > 収納",
+   "name": "スリム 隙間収納ワゴン",
+   "condition": "good",
+   "description": "幅15cm、高さ80cmの白いスリム隙間収納ワゴンです。半年ほど使用しましたが、目立った傷や汚れはありません。本体のみの出品で、キッチンや洗面所などの狭い隙間の収納に便利です。",
+   "style": "quick",
+   "attributes": {
+    "dimensions": "幅15×高さ80cm",
+    "color": "白",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/57f4cbbfc7423c44.jpg"
   },
   {
    "category": "インテリア・生活 > 家具 > ベッド・寝具",
@@ -6564,6 +10378,55 @@
    "image": "seed/items/v1/441cecb041996baf.jpg"
   },
   {
+   "category": "インテリア・生活 > 家具 > ベッド・寝具",
+   "name": "すのこベッド シングル",
+   "condition": "good",
+   "description": "ナチュラルな木製のシングルサイズすのこベッドです。一人暮らしで1年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体のみの出品となります。",
+   "style": "quick",
+   "attributes": {
+    "dimensions": "シングル",
+    "color": "ナチュラル",
+    "material": "木",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 4000,
+   "image": "seed/items/v1/f96ac7f82fc52924.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 家具 > ベッド・寝具",
+   "name": "ニトリ Nウォーム 敷きパッド シングル",
+   "condition": "good",
+   "description": "ニトリのNウォーム敷きパッド、シングルサイズです。1シーズンほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。あたたかいポリエステル素材で、寒い季節の防寒対策におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ニトリ",
+    "dimensions": "シングル",
+    "color": "グレー",
+    "material": "ポリエステル",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/d08dd3f97416752a.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 家具 > ベッド・寝具",
+   "name": "羽毛布団 ダブル",
+   "condition": "fair",
+   "description": "白のダブルサイズの羽毛布団です。ダウン素材で暖かく、2シーズンほど使用しました。全体的に使用感があり、一部に小さな薄いシミがあります。",
+   "style": "quick",
+   "attributes": {
+    "dimensions": "ダブル",
+    "color": "白",
+    "material": "ダウン",
+    "damage": "全体的な使用感と、一部に薄いシミがあります",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 3000,
+   "image": "seed/items/v1/879cbde23dc2c549.jpg"
+  },
+  {
    "category": "インテリア・生活 > 家具 > その他の家具",
    "name": "姿見ミラー",
    "condition": "good",
@@ -6626,6 +10489,35 @@
    },
    "min_price": 3000,
    "image": "seed/items/v1/3c8f49761eeba3fb.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 家具 > その他の家具",
+   "name": "テレビ台 幅120cm",
+   "condition": "good",
+   "description": "ブラウンカラーで幅120cmのテレビ台です。約1年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。角にわずかな擦れがある程度で、リビングなどで問題なくご使用いただけます。",
+   "style": "quick",
+   "attributes": {
+    "dimensions": "幅120cm",
+    "color": "ブラウン",
+    "damage": "角にわずかな擦れがありますが、全体的に目立った傷や汚れはありません",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 3000,
+   "image": "seed/items/v1/8ef95227421671ad.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 家具 > その他の家具",
+   "name": "玄関ベンチ 収納つき",
+   "condition": "good",
+   "description": "白の収納付き玄関ベンチです。半年ほど室内で使用しましたが、目立った傷や汚れはなく綺麗な状態です。玄関の靴の脱ぎ履きや、小物の収納に便利にお使いいただけます。",
+   "style": "quick",
+   "attributes": {
+    "color": "白",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/f023a66b9dcff61f.jpg"
   },
   {
    "category": "インテリア・生活 > キッチン・食器 > 食器",
@@ -6700,6 +10592,49 @@
    },
    "min_price": 1500,
    "image": "seed/items/v1/f75f8de30c567948.jpg"
+  },
+  {
+   "category": "インテリア・生活 > キッチン・食器 > 食器",
+   "name": "北欧柄 プレート 4枚",
+   "condition": "good",
+   "description": "アラビアの北欧柄プレート4枚セットです。陶器素材で、普段使いや来客時のおもてなしにぴったりです。数回使用したのみで、目立った傷や汚れはなく綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ARABIA",
+    "material": "陶器",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1200,
+   "image": "seed/items/v1/fa7474e168f8ddc5.jpg"
+  },
+  {
+   "category": "インテリア・生活 > キッチン・食器 > 食器",
+   "name": "ガラスのコップ 6個",
+   "condition": "good",
+   "description": "シンプルな透明ガラスのコップ6個セットです。半年ほど日常的に使用しましたが、目立った傷や汚れはなく綺麗な状態です。普段使いや来客用として幅広くお使いいただけます。",
+   "style": "quick",
+   "attributes": {
+    "material": "ガラス",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 400,
+   "image": "seed/items/v1/674137b9a986a53c.jpg"
+  },
+  {
+   "category": "インテリア・生活 > キッチン・食器 > 食器",
+   "name": "漆塗り 汁椀 2客",
+   "condition": "like_new",
+   "description": "木製の漆塗り汁椀2客セットです。外側は落ち着いた朱色、内側は黒色で、上品なデザインとなっております。購入後、使用せず自宅で保管していたため、傷や汚れはなく綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "material": "木",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/5b4cdc44750fd96a.jpg"
   },
   {
    "category": "インテリア・生活 > キッチン・食器 > 調理器具",
@@ -6777,6 +10712,50 @@
    "image": "seed/items/v1/ca8ba074038afcdd.jpg"
   },
   {
+   "category": "インテリア・生活 > キッチン・食器 > 調理器具",
+   "name": "ひのき まな板",
+   "condition": "good",
+   "description": "ひのき素材のまな板です。数回使用したのみで、目立った傷や汚れはなく綺麗な状態です。毎日の調理にいかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "material": "木",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/f06733eb911b63e8.jpg"
+  },
+  {
+   "category": "インテリア・生活 > キッチン・食器 > 調理器具",
+   "name": "鉄のフライパン 26cm",
+   "condition": "good",
+   "description": "リバーライトの鉄製フライパン（26cm）です。半年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。本格的な炒め物や焼き物料理を楽しみたい方におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "リバーライト",
+    "material": "鉄",
+    "damage": "目立った傷なし（使用に伴う薄いスレや焼き色はありますが、目立った傷や汚れはありません）",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2000,
+   "image": "seed/items/v1/97f5f45a349fec6a.jpg"
+  },
+  {
+   "category": "インテリア・生活 > キッチン・食器 > 調理器具",
+   "name": "ホーロー やかん",
+   "condition": "good",
+   "description": "野田琺瑯の温かみのあるアイボリー色のホーローやかんです。半年ほど日常的に使用しておりました。ホーロー特有の小さなスレやフチの黒ずみはありますが、目立った傷や汚れはなく、まだまだお使いいただけます。",
+   "style": "quick",
+   "attributes": {
+    "brand": "野田琺瑯",
+    "material": "ホーロー",
+    "damage": "ホーロー特有のフチの黒ずみや小さなスレがわずかにあります",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/d2279f6200e76b36.jpg"
+  },
+  {
    "category": "インテリア・生活 > キッチン・食器 > その他のキッチン用品",
    "name": "保存容器セット",
    "condition": "like_new",
@@ -6849,6 +10828,51 @@
    },
    "min_price": 1200,
    "image": "seed/items/v1/575459bede8e9ae1.jpg"
+  },
+  {
+   "category": "インテリア・生活 > キッチン・食器 > その他のキッチン用品",
+   "name": "タンブラー 真空断熱 500ml",
+   "condition": "good",
+   "description": "サーモスのステンレス製真空断熱タンブラー（500ml）です。数ヶ月ほど自宅で使用しました。表面に細かな擦れはありますが、目立った傷や汚れはなく綺麗な状態です。本体のみの発送となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "サーモス",
+    "material": "ステンレス",
+    "damage": "表面に細かな擦れが少しあります",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/e13ae48888b40306.jpg"
+  },
+  {
+   "category": "インテリア・生活 > キッチン・食器 > その他のキッチン用品",
+   "name": "コーヒーミル 手挽き",
+   "condition": "good",
+   "description": "ハリオのセラミック製手挽きコーヒーミルです。半年ほど自宅で使用しましたが、目立った傷や汚れはなく綺麗な状態です。おうちで挽きたてのコーヒーを楽しみたい方におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ハリオ",
+    "material": "セラミック",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/d8ca0ce4a52dc9bd.jpg"
+  },
+  {
+   "category": "インテリア・生活 > キッチン・食器 > その他のキッチン用品",
+   "name": "キッチンスケール デジタル",
+   "condition": "good",
+   "description": "タニタのプラスチック製デジタルキッチンスケールです。シンプルな白色のデザインで、お菓子作りや普段の調理に便利です。半年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "タニタ",
+    "material": "プラスチック",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 500,
+   "image": "seed/items/v1/f6668330a3d2f1f4.jpg"
   },
   {
    "category": "インテリア・生活 > 日用品・雑貨 > 文房具",
@@ -6971,6 +10995,65 @@
    "image": "seed/items/v1/ef9ebf026634bd6a.jpg"
   },
   {
+   "category": "インテリア・生活 > 日用品・雑貨 > 文房具",
+   "name": "ユニ クルトガ シャープペン",
+   "condition": "like_new",
+   "description": "uniのクルトガシャープペンです。色は白で、購入後に数回試し書きをしたのみの未使用に近い状態です。傷や汚れはなく、本体のみの出品となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "uni",
+    "color": "白",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 300,
+   "image": "seed/items/v1/f36576678d61ff02.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 日用品・雑貨 > 文房具",
+   "name": "ペンケース 革",
+   "condition": "good",
+   "description": "茶色の革製ペンケースです。半年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。付属品はなく本体のみですが、ビジネスや学校など様々な場面で活躍します。",
+   "style": "quick",
+   "attributes": {
+    "color": "茶",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/a579ffa6603ca210.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 日用品・雑貨 > 文房具",
+   "name": "ラベルライター テプラ",
+   "condition": "good",
+   "description": "キングジムの白いラベルライター「テプラ」です。半年ほど自宅の整理整頓に使用しました。目立った傷や汚れはなく、綺麗な状態です。ACアダプターが付属します。",
+   "style": "quick",
+   "attributes": {
+    "brand": "キングジム",
+    "color": "白",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "ACアダプター"
+   },
+   "min_price": 2000,
+   "image": "seed/items/v1/c6829af445e88a16.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 日用品・雑貨 > 文房具",
+   "name": "ぺんてる 筆ペン 2本",
+   "condition": "new",
+   "description": "ぺんてるの黒い筆ペン2本セットです。新品・未使用の状態で、一度も使用しておりません。普段の文字書きや写経、のし袋への記入など、様々な場面でご活用いただけます。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ぺんてる",
+    "color": "黒",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 300,
+   "image": "seed/items/v1/334b97e33abc39c2.jpg"
+  },
+  {
    "category": "インテリア・生活 > 日用品・雑貨 > インテリア雑貨",
    "name": "アロマディフューザー",
    "condition": "good",
@@ -7056,6 +11139,50 @@
    },
    "min_price": 500,
    "image": "seed/items/v1/970a76b07b67f641.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 日用品・雑貨 > インテリア雑貨",
+   "name": "クッションカバー 2枚",
+   "condition": "good",
+   "description": "シンプルなベージュのクッションカバー2枚セットです。半年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。お部屋のインテリアに合わせやすいシンプルなデザインです。",
+   "style": "quick",
+   "attributes": {
+    "color": "ベージュ",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 500,
+   "image": "seed/items/v1/4e9ed9587122a4ea.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 日用品・雑貨 > インテリア雑貨",
+   "name": "ラグ 140×200cm",
+   "condition": "good",
+   "description": "ニトリのグレーのラグ（140×200cm）です。リビングで半年ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。シンプルなデザインで、様々なお部屋に合わせやすいと思います。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ニトリ",
+    "color": "グレー",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2000,
+   "image": "seed/items/v1/d0512da383909ce4.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 日用品・雑貨 > インテリア雑貨",
+   "name": "置き時計 デジタル",
+   "condition": "good",
+   "description": "セイコーの白いデジタル置き時計です。デスクの上で半年ほど使用しましたが、目立った傷や汚れはありません。付属品はなく本体のみの出品となります。コンパクトで寝室や書斎など様々な場所におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "セイコー",
+    "color": "白",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/711e25d2a795632f.jpg"
   },
   {
    "category": "インテリア・生活 > 日用品・雑貨 > その他の日用品",
@@ -7148,6 +11275,50 @@
    "image": "seed/items/v1/14155f0e81b041dc.jpg"
   },
   {
+   "category": "インテリア・生活 > 日用品・雑貨 > その他の日用品",
+   "name": "晴雨兼用 日傘",
+   "condition": "good",
+   "description": "サンバリアの黒色の晴雨兼用日傘です。1シーズンほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体のみの出品で、日差しが気になる季節の外出にぴったりです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "サンバリア",
+    "color": "黒",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1000,
+   "image": "seed/items/v1/9d4f9ee2bc54f174.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 日用品・雑貨 > その他の日用品",
+   "name": "バスタオル 2枚",
+   "condition": "like_new",
+   "description": "今治タオルのグレーのバスタオル2枚セットです。一度水通しをしたのみで、未使用に近い綺麗な状態です。シンプルなデザインで、毎日の普段使いにぴったりです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "今治タオル",
+    "color": "グレー",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/810b780a05e18770.jpg"
+  },
+  {
+   "category": "インテリア・生活 > 日用品・雑貨 > その他の日用品",
+   "name": "ビニール傘 大きめ 70cm",
+   "condition": "good",
+   "description": "70cmと大きめサイズの透明なビニール傘です。数回使用したのみで、目立った傷や汚れはなく綺麗な状態です。通学や通勤など、雨の日の普段使いにいかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "color": "透明",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 200,
+   "image": "seed/items/v1/2873aaebbd73342f.jpg"
+  },
+  {
    "category": "スポーツ・アウトドア > スポーツ > トレーニング用品",
    "name": "ダンベル 5kg×2",
    "condition": "good",
@@ -7234,6 +11405,51 @@
    },
    "min_price": 6000,
    "image": "seed/items/v1/031931e869e519a1.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > トレーニング用品",
+   "name": "ケトルベル 8kg",
+   "condition": "good",
+   "description": "IROTECの8kgのケトルベルです。半年ほど自宅でのトレーニングに使用しました。目立った傷や汚れはなく、まだまだ問題なくお使いいただけます。本体のみの発送となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "IROTEC",
+    "size": "8kg",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/552450cffdccc615.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > トレーニング用品",
+   "name": "プッシュアップバー",
+   "condition": "good",
+   "description": "自宅でのトレーニングに最適な、黒色のプッシュアップバーです。数ヶ月ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。付属品はなく、本体のみのお届けとなります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "不明",
+    "size": "フリー",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 400,
+   "image": "seed/items/v1/ae8ffb71976b1b67.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > トレーニング用品",
+   "name": "フォームローラー",
+   "condition": "good",
+   "description": "TRIGGERPOINTのオレンジ色のフォームローラーです。サイズは33cmで、半年ほど自宅でのストレッチに使用しました。目立った傷や汚れはなく、綺麗な状態です。本体のみの発送となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "TRIGGERPOINT",
+    "size": "33cm",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/5cce0a3552c968d7.jpg"
   },
   {
    "category": "スポーツ・アウトドア > スポーツ > 球技",
@@ -7324,6 +11540,50 @@
    "image": "seed/items/v1/19f6ca8cc1d16250.jpg"
   },
   {
+   "category": "スポーツ・アウトドア > スポーツ > 球技",
+   "name": "バレーボール 5号",
+   "condition": "good",
+   "description": "MIKASAの5号サイズバレーボールです。青と白のデザインで、数回練習で使用したのみです。目立った傷や汚れはなく、全体的に綺麗な状態です。部活動の自主練習やレジャー用にいかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "brand": "MIKASA",
+    "size": "5号",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1200,
+   "image": "seed/items/v1/f9dcf2f0e1fba6c5.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > 球技",
+   "name": "フットサルボール 4号",
+   "condition": "good",
+   "description": "moltenの4号フットサルボールです。白地に青とグレーのデザインで、数回練習で使用しました。表面に小さなすり傷や薄い汚れがありますが、目立った大きな傷はなく、まだまだお使いいただけます。",
+   "style": "quick",
+   "attributes": {
+    "brand": "molten",
+    "size": "4号",
+    "damage": "小さなすり傷や薄い汚れあり",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1000,
+   "image": "seed/items/v1/f8bcea85e3710b67.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > 球技",
+   "name": "硬式テニスボール 4球",
+   "condition": "new",
+   "description": "ダンロップの硬式テニスボール4球セットです。新品未使用品で、日々の練習や試合用としてすぐにお使いいただけます。持ち運びに便利な収納用ボトルが付属します。",
+   "style": "quick",
+   "attributes": {
+    "brand": "DUNLOP",
+    "damage": "なし",
+    "accessories": "収納用ボトル"
+   },
+   "min_price": 600,
+   "image": "seed/items/v1/fdd9f2a585a1d5b1.jpg"
+  },
+  {
    "category": "スポーツ・アウトドア > スポーツ > ゴルフ",
    "name": "ゴルフクラブ ドライバー",
    "condition": "good",
@@ -7366,6 +11626,49 @@
    },
    "min_price": 15000,
    "image": "seed/items/v1/75d6e328fed4479b.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > ゴルフ",
+   "name": "パター",
+   "condition": "good",
+   "description": "オデッセイのパターです。1年ほどラウンドで使用しましたが、目立った傷や汚れはなく綺麗な状態です。付属品はなく本体のみの発送となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ODYSSEY",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 3000,
+   "image": "seed/items/v1/f38d96bcf16530a1.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > ゴルフ",
+   "name": "キャディバッグ 9型",
+   "condition": "good",
+   "description": "テーラーメイドの9型キャディバッグです。落ち着いたグレーカラーで、半年ほど使用しました。目立った傷や汚れはなく綺麗な状態ですので、まだまだお使いいただけます。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "TaylorMade",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 5000,
+   "image": "seed/items/v1/9a92cd932756db54.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > ゴルフ",
+   "name": "ゴルフシューズ 26cm",
+   "condition": "good",
+   "description": "FootJoyの26cmゴルフシューズです。数回ラウンドで使用したのみで、目立った傷や汚れはありません。白地にネイビーのデザインで、様々なウェアに合わせやすい一足です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "FootJoy",
+    "size": "26cm",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 3000,
+   "image": "seed/items/v1/e57d5aa9c228d762.jpg"
   },
   {
    "category": "スポーツ・アウトドア > スポーツ > ウェア",
@@ -7448,6 +11751,54 @@
    "image": "seed/items/v1/65c5fda4525b5839.jpg"
   },
   {
+   "category": "スポーツ・アウトドア > スポーツ > ウェア",
+   "name": "サッカーユニフォーム レプリカ",
+   "condition": "good",
+   "description": "アディダスの赤色のサッカーユニフォームです。サイズはMで、数回着用したのみのため目立った傷や汚れはありません。練習着やスポーツ観戦にいかがでしょうか。付属品はなく、本体のみの発送となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "adidas",
+    "size": "M",
+    "color": "赤",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2500,
+   "image": "seed/items/v1/014c64b3512a3a89.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > ウェア",
+   "name": "ラッシュガード 長袖",
+   "condition": "good",
+   "description": "ROXYの黒の長袖ラッシュガード、Lサイズです。1シーズンほどプールで使用しましたが、目立った傷や汚れはなく綺麗な状態です。マリンスポーツや屋外プールでの日焼け対策にいかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ROXY",
+    "size": "L",
+    "color": "黒",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1000,
+   "image": "seed/items/v1/e8cc69dff94d723d.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > ウェア",
+   "name": "スキーウェア 上下",
+   "condition": "good",
+   "description": "PHENIXのMサイズ、青色のスキーウェア上下セットです。2シーズンほど着用しましたが、目立った傷や汚れはなく綺麗な状態です。これからのスキーシーズンにぜひいかがでしょうか。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "PHENIX",
+    "size": "M",
+    "color": "青",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "なし"
+   },
+   "min_price": 5000,
+   "image": "seed/items/v1/47b872762b9f68dc.jpg"
+  },
+  {
    "category": "スポーツ・アウトドア > スポーツ > その他のスポーツ用品",
    "name": "ランニングシューズ",
    "condition": "good",
@@ -7504,6 +11855,50 @@
    },
    "min_price": 12000,
    "image": "seed/items/v1/06e9a6d650830c8b.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > その他のスポーツ用品",
+   "name": "スケートボード コンプリート",
+   "condition": "good",
+   "description": "サイズは8インチのスケートボードです。数回使用したのみで、デッキの端にわずかな擦れがある程度で目立った傷や汚れはありません。初心者の方の練習用にもおすすめです。本体のみの出品となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "不明",
+    "size": "8インチ",
+    "damage": "デッキの端にわずかな擦れがありますが、目立った傷や汚れはありません",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 3000,
+   "image": "seed/items/v1/07b092882ab2c8df.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > その他のスポーツ用品",
+   "name": "縄跳び",
+   "condition": "good",
+   "description": "アシックスの黒色の縄跳びです。数回使用したのみで、目立った傷や汚れはなく綺麗な状態です。日々のトレーニングや運動不足解消にいかがでしょうか。本体のみの発送となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "アシックス",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 200,
+   "image": "seed/items/v1/c921b3ae1786dc1c.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > スポーツ > その他のスポーツ用品",
+   "name": "スキー板 ビンディングつき 160cm",
+   "condition": "fair",
+   "description": "サロモンの160cmスキー板、ビンディング付きです。2シーズンほど使用したため、表面に滑走に伴う傷や擦れが多数あります。付属品はなく、本体のみの発送となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "SALOMON",
+    "size": "160cm",
+    "damage": "表面に多数の擦り傷や使用感があります",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 5000,
+   "image": "seed/items/v1/4b83eceef5831746.jpg"
   },
   {
    "category": "スポーツ・アウトドア > アウトドア > キャンプ用品",
@@ -7618,6 +12013,62 @@
    "image": "seed/items/v1/a97d3c2eae8fb930.jpg"
   },
   {
+   "category": "スポーツ・アウトドア > アウトドア > キャンプ用品",
+   "name": "ワンポールテント 4人用",
+   "condition": "good",
+   "description": "DODの4人用ワンポールテントです。キャンプで3回ほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。ナチュラルなベージュカラーで、ファミリーでのご使用におすすめです。付属品はポール、ペグ、収納袋となります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "DOD",
+    "damage": "目立った傷や汚れなし",
+    "accessories": "ポール、ペグ、収納袋"
+   },
+   "min_price": 9000,
+   "image": "seed/items/v1/82a29e13c843006d.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > キャンプ用品",
+   "name": "シングルバーナー",
+   "condition": "good",
+   "description": "SOTOのシングルバーナーです。キャンプで数回使用したのみで、五徳部分に多少の焼けはありますが目立った傷や汚れはありません。商品は本体のみとなります。アウトドアやキャンプにいかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "brand": "SOTO",
+    "damage": "五徳部分に使用に伴う焼け（変色）がありますが、全体的に目立った傷や汚れはありません。",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 3000,
+   "image": "seed/items/v1/14e28f599fa894a2.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > キャンプ用品",
+   "name": "メスティン",
+   "condition": "like_new",
+   "description": "トランギアのメスティンです。購入後、一度も使用せず自宅で保管していたため綺麗な状態です。キャンプやアウトドアでの炊飯にいかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "brand": "トランギア",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1000,
+   "image": "seed/items/v1/b4181d79e446d3ca.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > キャンプ用品",
+   "name": "ハンモック 自立式",
+   "condition": "good",
+   "description": "室内で数回使用した自立式ハンモックです。落ち着いたベージュ色の生地で、お部屋でのリラックスタイムやキャンプに最適です。フレームに小さな擦れはありますが、目立つ傷や汚れはなく綺麗な状態です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "不明",
+    "damage": "フレームに小さな擦れがありますが、目立つ傷や汚れはありません。",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 4000,
+   "image": "seed/items/v1/1b32b96b2180d3cd.jpg"
+  },
+  {
    "category": "スポーツ・アウトドア > アウトドア > 釣り具",
    "name": "シマノ スピニングリール",
    "condition": "good",
@@ -7658,6 +12109,48 @@
    },
    "min_price": 1000,
    "image": "seed/items/v1/7da801e170d44bc8.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > 釣り具",
+   "name": "ベイトリール",
+   "condition": "good",
+   "description": "DAIWAのグレーのベイトリールです。半年ほど釣行で使用しましたが、動作は良好で目立った傷や汚れはありません。初心者から中級者の方の釣りにおすすめです。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "DAIWA",
+    "damage": "目立った傷なし（使用に伴う微細なスレあり）",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 6000,
+   "image": "seed/items/v1/81f45c29853d1efc.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > 釣り具",
+   "name": "ルアーセット 20個",
+   "condition": "good",
+   "description": "様々な種類が入ったルアー20個セットです。数回使用したのみで、釣りを始める方や様々なルアーを試したい方におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "不明",
+    "damage": "目立った傷や汚れなし（使用に伴う微細な擦れ程度）",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 1500,
+   "image": "seed/items/v1/dda451b40b9fa713.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > 釣り具",
+   "name": "磯竿 5.3m",
+   "condition": "fair",
+   "description": "シマノの5.3mの磯竿です。1年ほど磯釣りで使用したため、ブランクスやグリップ付近に細かな擦り傷や使用感があります。付属品はなく、本体のみの出品となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "SHIMANO",
+    "damage": "ブランクスやグリップ付近に細かな擦り傷や使用感あり",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2500,
+   "image": "seed/items/v1/0b46853d0445d1b1.jpg"
   },
   {
    "category": "スポーツ・アウトドア > アウトドア > 自転車",
@@ -7724,6 +12217,38 @@
    "image": "seed/items/v1/c56520ee2aa9144e.jpg"
   },
   {
+   "category": "スポーツ・アウトドア > アウトドア > 自転車",
+   "name": "ロードバイク 105",
+   "condition": "good",
+   "description": "GIANTの青色のロードバイク、サイズSです。半年ほど週末のサイクリングで使用しましたが、目立った傷や汚れはなく綺麗な状態です。付属品はなく、本体のみの出品となります。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "GIANT",
+    "size": "S",
+    "color": "青",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 50000,
+   "image": "seed/items/v1/fd8cbb824fe21ab4.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > 自転車",
+   "name": "電動アシスト自転車 26インチ",
+   "condition": "fair",
+   "description": "パナソニックの26インチ電動アシスト自転車です。日常の買い物などで数年間使用しておりました。全体的にサビや擦れ傷、汚れなどの使用感がありますが、普段使いとしてまだ十分にお使いいただけます。",
+   "style": "balanced",
+   "attributes": {
+    "brand": "パナソニック",
+    "size": "26インチ",
+    "color": "白",
+    "damage": "フレームやカゴ、スタンド等にサビや傷があり、サドルに汚れなどの使用感があります。",
+    "accessories": "充電器、鍵"
+   },
+   "min_price": 30000,
+   "image": "seed/items/v1/db1f8b09c2d30916.jpg"
+  },
+  {
    "category": "スポーツ・アウトドア > アウトドア > その他のアウトドア用品",
    "name": "ヘッドライト",
    "condition": "good",
@@ -7778,6 +12303,48 @@
    },
    "min_price": 4000,
    "image": "seed/items/v1/f94bb7fa8d5ecd5e.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > その他のアウトドア用品",
+   "name": "サングラス スポーツ用",
+   "condition": "good",
+   "description": "SWANSのスポーツ用サングラスです。ブラックのフレームで、ランニングやアウトドアに最適です。1シーズンほど使用しましたが、目立った傷や汚れはなく綺麗な状態です。本体のみの発送となります。",
+   "style": "quick",
+   "attributes": {
+    "brand": "SWANS",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2000,
+   "image": "seed/items/v1/863de4143b81f8a9.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > その他のアウトドア用品",
+   "name": "トレッキングポール 2本",
+   "condition": "good",
+   "description": "Black Diamondのトレッキングポール2本セットです。登山で数回使用したのみで、シャフトに細かな擦れがある程度で目立った傷や汚れはありません。ハイキングや本格的な登山を始める方におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "brand": "Black Diamond",
+    "damage": "使用に伴う細かな擦れ傷が少しあります",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 2500,
+   "image": "seed/items/v1/54b6c7fc80e84d26.jpg"
+  },
+  {
+   "category": "スポーツ・アウトドア > アウトドア > その他のアウトドア用品",
+   "name": "水筒 1L ボトル",
+   "condition": "good",
+   "description": "ナルゲンの1L水筒です。クリアボトルにグレーのキャップのデザインで、数回使用したのみです。目立った傷や汚れはなく、アウトドアや日常の水分補給に便利です。",
+   "style": "quick",
+   "attributes": {
+    "brand": "ナルゲン",
+    "damage": "目立った傷なし（微細な擦れあり）",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/cb569a497f9da165.jpg"
   },
   {
    "category": "その他",
@@ -7850,6 +12417,48 @@
    },
    "min_price": 500,
    "image": "seed/items/v1/7ef8cfaeb7a28954.jpg"
+  },
+  {
+   "category": "その他",
+   "name": "ポストカード 10枚セット",
+   "condition": "new",
+   "description": "カラフルなイラストが描かれたポストカード10枚セットです。新品・未使用品で、コレクションや大切な方へのお手紙におすすめです。本体のみのお届けとなります。",
+   "style": "quick",
+   "attributes": {
+    "color": "カラフル",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 300,
+   "image": "seed/items/v1/559c92785b32e9d8.jpg"
+  },
+  {
+   "category": "その他",
+   "name": "ガチャガチャ カプセル トイ まとめ",
+   "condition": "good",
+   "description": "カラフルなガチャガチャのカプセルとミニフィギュアのまとめ売りです。数回遊んだ程度で、目立った傷や汚れはなく綺麗な状態です。お子様のおもちゃやコレクションにいかがでしょうか。",
+   "style": "quick",
+   "attributes": {
+    "color": "カラフル",
+    "damage": "目立った傷なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 400,
+   "image": "seed/items/v1/2d5b9ad368f3c157.jpg"
+  },
+  {
+   "category": "その他",
+   "name": "御朱印帳 未使用",
+   "condition": "new",
+   "description": "紺色の御朱印帳です。購入後、一度も使用していない新品・未使用品です。落ち着いた色合いで、寺社巡りを始めたい方におすすめです。",
+   "style": "quick",
+   "attributes": {
+    "color": "紺",
+    "damage": "なし",
+    "accessories": "なし（本体のみ）"
+   },
+   "min_price": 800,
+   "image": "seed/items/v1/94f5a634c39db647.jpg"
   }
  ],
  "intents": [
