@@ -395,7 +395,7 @@ paths:
                   end_reason: { type: [string, "null"], enum: [sold_out, bought_other, changed, null], description: "取り消された（status=cancelled）交渉の、終わった理由。購入者が見るときだけ入る。sold_out: 同じ商品を先にほかの人が買った / bought_other: 自分が同じ探しものでほかの商品を買った / changed: 出品者か自分が、内容・条件・金額を変えた・止めた・削除した。cancelled 以外（不成立 failed・見送り declined・期限切れ expired は status で分かる）・出品者・12/5 より前の記録は null" }
                   item: { type: object, properties: { id: { type: integer }, name: { type: string }, image_url: { type: string } } }
                   images: { type: array, description: 商品の写真（全枚数）, items: { type: object, properties: { kind: { $ref: "#/components/schemas/ImageKind" }, url: { type: string } } } }
-                  review: { type: object, description: "まとまったあと（agreed / completed）だけ。購入の確認の内容（my_approved, partner_approved, unconfirmed, partner, condition, description＝商品の説明（文中の金額は「［金額］」に伏せる）, attributes, images＝全枚数, shipping_method, shipping_payer）。hidden=true のときは入らない" }
+                  review: { type: object, description: "まとまったあと（agreed / completed）だけ。購入の確認の内容（my_approved, partner_approved, unconfirmed, partner, condition, description＝商品の説明（文中の金額は「［金額］」に伏せる）, attributes, images＝全枚数, shipping_method, shipping_payer, knowledge＝下調べでまとめた製品・作品の公開情報（「・」の箇条書き。特定できなければ空。12/7））。hidden=true のときは入らない" }
                   messages:
                     type: array
                     items:

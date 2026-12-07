@@ -91,6 +91,8 @@ type negReview struct {
 	Images         []imageResponse     `json:"images"`
 	ShippingMethod string              `json:"shipping_method"`
 	ShippingPayer  string              `json:"shipping_payer"`
+	// Knowledge は、下調べでまとめた製品・作品の公開情報（「・」で始まる箇条書き）。特定できなかった商品は空（12/7: 買い手にも見せる）
+	Knowledge string `json:"knowledge"`
 }
 
 type negItem struct {
@@ -175,7 +177,7 @@ func (h *negotiationHandler) get(w http.ResponseWriter, r *http.Request) {
 		}
 		out.Review = &negReview{MyApproved: info.MyApproved, PartnerApproved: info.PartnerApproved, Unconfirmed: info.Unconfirmed,
 			Partner: h.toProfile(r, info.Partner), Condition: string(v.Item.Condition), Description: domain.MaskMoney(v.Item.Description), Attributes: toAttributes(v.Item.Attributes), Images: imgs,
-			ShippingMethod: string(v.Item.ShippingMethod), ShippingPayer: string(v.Item.ShippingPayer)}
+			ShippingMethod: string(v.Item.ShippingMethod), ShippingPayer: string(v.Item.ShippingPayer), Knowledge: domain.MaskMoney(v.Item.Knowledge)}
 		out.RedoAvailable = h.negs.RedoAvailable(r.Context(), v)
 	}
 	writeJSON(w, http.StatusOK, out)
