@@ -31,9 +31,18 @@ var (
 	errOrderState    = domain.NewError(domain.KindConflict, "order_state", "取引の状態が変わりました。画面を開き直してください")
 )
 
-// Address は住所（なければ nil）。
+// Address は住所。まだ登録していなければ、デモ用の見本の住所を登録して返す（12/7: デモなので、そのまま購入まで進めるようにする）。
+// 購入手続きの画面は、購入の前にこれを読むので、購入のときには住所がある。
 func (u *TradeUsecase) Address(ctx context.Context, user domain.User) (*domain.Address, error) {
-	return u.trades.Address(ctx, user.ID)
+	a, err := u.trades.Address(ctx, user.ID)
+	if err != nil || a != nil {
+		return a, err
+	}
+	d := domain.DefaultBuyerAddress(user.DisplayName)
+	if err := u.trades.SetAddress(ctx, user.ID, d); err != nil {
+		return nil, err
+	}
+	return &d, nil
 }
 
 // SetAddress は住所を登録する。
@@ -45,9 +54,20 @@ func (u *TradeUsecase) SetAddress(ctx context.Context, user domain.User, a domai
 	return a, u.trades.SetAddress(ctx, user.ID, a)
 }
 
-// Payment は支払い方法（なければ空）。
+// Payment は支払い方法。まだ登録していなければ、デモ用のカード（VISA の下4桁 4242）を登録して返す（12/7。住所と同じ理由）。
 func (u *TradeUsecase) Payment(ctx context.Context, user domain.User) (domain.PaymentMethod, string, error) {
-	return u.trades.Payment(ctx, user.ID)
+	m, label, err := u.trades.Payment(ctx, user.ID)
+	if err != nil || m != "" {
+		return m, label, err
+	}
+	label, err = domain.PaymentLabel(domain.PayCard, domain.DefaultPaymentBrand, domain.DefaultPaymentLast4)
+	if err != nil {
+		return "", "", err
+	}
+	if err := u.trades.SetPayment(ctx, user.ID, domain.PayCard, label); err != nil {
+		return "", "", err
+	}
+	return domain.PayCard, label, nil
 }
 
 // SetPayment は支払い方法を登録する。カードは会社名と下4桁だけを受け取る。
