@@ -57,7 +57,7 @@ func TestAddPhotos_FillsOnlyUnknown(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// ブランド（写真から読めた）と PSE マーク（ラベルに写っていた）が確認済みになる。傷・付属品は未確認のまま
+	// ブランド（写真から読めた）と PSE マーク（ラベルに写っていた）が確認済みになる。付属品は未確認のまま、傷や汚れは出品者が答えたまま
 	if !res.Analyzed || len(res.Filled) != 2 || res.Filled[0] != "brand" || res.Filled[1] != domain.PSEMarkKey || len(res.Conflicts) != 0 {
 		t.Fatalf("result = filled %v conflicts %v analyzed %v", res.Filled, res.Conflicts, res.Analyzed)
 	}
@@ -67,7 +67,10 @@ func TestAddPhotos_FillsOnlyUnknown(t *testing.T) {
 	if a := attrOf(res.Item, domain.PSEMarkKey); a.Status != domain.StatusObserved || *a.Value != domain.PSEMarkPresent {
 		t.Errorf("pse_mark = %+v", a)
 	}
-	if a := attrOf(res.Item, "damage"); a.Status != domain.StatusUnknown {
+	if a := attrOf(res.Item, "accessories"); a.Status != domain.StatusUnknown {
+		t.Errorf("accessories = %+v", a)
+	}
+	if a := attrOf(res.Item, "damage"); a.Status != domain.StatusUserConfirmed || *a.Source != domain.SourceUser {
 		t.Errorf("damage = %+v", a)
 	}
 	// 写真が足され、商品名・カテゴリ・状態・金額は変わらない。項目が変わったので探し直す

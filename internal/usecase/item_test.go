@@ -115,8 +115,14 @@ func setupItems(t *testing.T, limit int) (*ItemUsecase, *memItems, *memImages) {
 
 func price(p int64) *int64 { return &p }
 
+// damageAttr は、出品に必ず要る「傷や汚れ」を、出品者が答えた値で入れたもの。
+func damageAttr() domain.Attribute {
+	v, src := "目立った傷や汚れなし", domain.SourceUser
+	return domain.Attribute{Key: "damage", Value: &v, Status: domain.StatusUserConfirmed, Source: &src}
+}
+
 func validInput(imgID uint64) CreateItemInput {
-	return CreateItemInput{ImageIDs: []uint64{imgID}, CategoryID: 1, Name: "充電器", Condition: domain.ConditionGood, MinPrice: price(5000)}
+	return CreateItemInput{ImageIDs: []uint64{imgID}, CategoryID: 1, Name: "充電器", Condition: domain.ConditionGood, MinPrice: price(5000), Attributes: []domain.Attribute{damageAttr()}}
 }
 
 func TestItemCreate_Validation(t *testing.T) {
@@ -147,8 +153,65 @@ func TestItemCreate_Validation(t *testing.T) {
 	if err != nil || d.NegotiationStyle != domain.StyleBalanced || !d.AcceptOffers || d.Status != domain.ItemActive {
 		t.Fatalf("create = %+v, %v", d, err)
 	}
-	if len(d.Attributes) != 4 { // brand + damage + accessories ＋ 充電器なので PSE マーク（すべて未確認）
+	if len(d.Attributes) != 4 { // brand + damage + accessories ＋ 充電器なので PSE マーク（傷や汚れのほかは未確認）
 		t.Errorf("attributes = %+v", d.Attributes)
+	}
+}
+
+// 傷や汚れは出品に必ず要る。分からないまま・空白だけでは出品できない。写真から読んだ値（推測）でもよい。
+func TestItemCreate_DamageRequired(t *testing.T) {
+	uc, _, imgs := setupItems(t, 0)
+	owner := domain.User{ID: 1}
+	ctx := context.Background()
+	upload := func() uint64 {
+		img, _ := imgs.Create(ctx, domain.ItemImage{OwnerID: owner.ID, Kind: domain.ImageMain})
+		return img.ID
+	}
+	blank, user, photo := " ", domain.SourceUser, domain.SourcePhoto
+	cases := map[string][]domain.Attribute{
+		"なし":   nil,
+		"未確認":  {{Key: "damage", Status: domain.StatusUnknown}},
+		"空白だけ": {{Key: "damage", Value: &blank, Status: domain.StatusUserConfirmed, Source: &user}},
+	}
+	for name, attrs := range cases {
+		in := validInput(upload())
+		in.Attributes = attrs
+		if _, err := uc.Create(ctx, owner, in); codeOf(err) != "damage_required" {
+			t.Errorf("%s: err = %v", name, err)
+		}
+	}
+	seen := "目立った傷や汚れなし"
+	in := validInput(upload())
+	in.Attributes = []domain.Attribute{{Key: "damage", Value: &seen, Status: domain.StatusInferred, Source: &photo}}
+	if _, err := uc.Create(ctx, owner, in); err != nil {
+		t.Errorf("photo-read damage: %v", err)
+	}
+}
+
+// 直すときは、入っていた傷や汚れを消せない。必須になる前に空で出品したものは、そのまま直せる。
+func TestItemUpdate_DamageCannotBeCleared(t *testing.T) {
+	uc, items, imgs := setupItems(t, 0)
+	owner := domain.User{ID: 1}
+	ctx := context.Background()
+	img, _ := imgs.Create(ctx, domain.ItemImage{OwnerID: owner.ID, Kind: domain.ImageMain})
+	d, err := uc.Create(ctx, owner, validInput(img.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := uc.Update(ctx, owner, d.ID, UpdateItemInput{Attributes: &[]domain.Attribute{}}); codeOf(err) != "damage_required" {
+		t.Errorf("clear damage: err = %v", err)
+	}
+	// 必須になる前の出品（傷や汚れが未確認）
+	legacy := items.rows[d.ID]
+	for i := range legacy.Attributes {
+		if legacy.Attributes[i].Key == "damage" {
+			legacy.Attributes[i] = domain.Attribute{Key: "damage", Status: domain.StatusUnknown}
+		}
+	}
+	items.rows[d.ID] = legacy
+	brand, src := "Anker", domain.SourceUser
+	if _, err := uc.Update(ctx, owner, d.ID, UpdateItemInput{Attributes: &[]domain.Attribute{{Key: "brand", Value: &brand, Source: &src}}}); err != nil {
+		t.Errorf("legacy item without damage: %v", err)
 	}
 }
 

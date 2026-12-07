@@ -130,7 +130,7 @@ paths:
   /items:
     post:
       tags: [M2 出品]
-      summary: 出品する（一般には公開しない）
+      summary: 出品する（一般には公開しない）。項目の傷や汚れ（damage）は必須で、値がないと 400 damage_required。直すとき（PATCH）も、入っていた傷や汚れは消せない
       requestBody:
         content:
           application/json:
@@ -933,6 +933,21 @@ components:
         missing_keys: { type: array, items: { type: string }, description: 撮影・入力を促す項目 }
         photo_hint: { type: string, description: 足りない項目を埋めるための撮影の案内（1文。足りていれば空） }
         generated_description: { type: string, maxLength: 2000, description: "AI が写真と入力から作った説明文の下書き（80〜200字ほど、です・ます調）。出品者が確かめて直して使う。写真と入力から分かることだけを書き、金額・連絡先・返品に応じない記載・誇張は書かない。出品できないもの（prohibited）のとき、Go の検査（出品できない分類の言葉・メッセージで止める連絡先やアプリ外の支払い・金額）に通らないとき、作れなかったときは空文字" }
+        questions:
+          type: array
+          description: 出品の対話で聞く項目（聞く順）。傷や汚れ（必須）が分からなければ最初に、付属品、missing_keys のうち値がないもの（必須のほかは3件まで）。選択肢は Go で決めた決まった言葉（AI は作らない）。ないときは自由に書いてもらう
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              required: { type: boolean, description: 答えないと出品できない }
+              choices:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    value: { type: string, description: そのまま項目の値にする }
+                    condition: { $ref: "#/components/schemas/Condition", description: 選んだときに合わせる商品の状態（傷や汚れのときだけ） }
 
     ItemCreate:
       type: object
