@@ -231,3 +231,34 @@ func TestAnalyzeItem_GeneratedDescription(t *testing.T) {
 		}
 	}
 }
+
+// POST /items/analyze は、出品の対話で聞く項目（questions）を返す。傷や汚れが分からなければ、必ず要る項目として選択肢つきで最初に聞く。
+func TestAnalyzeItem_Questions(t *testing.T) {
+	raw := domain.RawAnalyzeResult{CategoryName: "充電器", Name: "Anker 充電器", Condition: "good", RestrictionCode: "none", RestrictionCertainty: "clear", MissingKeys: []string{"brand"}}
+	h, token := photoRouter(&photoAI{raw: raw}, domain.ItemActive)
+	rec := do(h, http.MethodPost, "/items/analyze", token, `{"image_ids":["31"],"description":""}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d %s", rec.Code, rec.Body)
+	}
+	var got struct {
+		Questions []struct {
+			Key      string `json:"key"`
+			Required bool   `json:"required"`
+			Choices  []struct {
+				Value     string `json:"value"`
+				Condition string `json:"condition"`
+			} `json:"choices"`
+		} `json:"questions"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	qs := got.Questions
+	// 充電器なので、最後に PSE マーク（読み取りの側で足りない項目に足される）
+	if len(qs) != 4 || qs[0].Key != "damage" || !qs[0].Required || qs[1].Key != "accessories" || qs[1].Required || qs[2].Key != "brand" || qs[3].Key != domain.PSEMarkKey {
+		t.Fatalf("questions = %+v", qs)
+	}
+	if len(qs[0].Choices) != 3 || qs[0].Choices[0].Condition != "good" || qs[0].Choices[0].Value == "" || qs[2].Choices == nil || len(qs[2].Choices) != 0 {
+		t.Errorf("choices = %+v", qs)
+	}
+}

@@ -114,14 +114,14 @@ func TestBattery_NeverBlocksAndAddsPSEMark(t *testing.T) {
 	}
 	// 出品者が PSE マークを入力すると、確認済みになる（ほかの項目を送り直しても、PSE マークは消えない）
 	yes, src := "あり", domain.SourceUser
-	d, err = uc.Update(ctx, owner, d.ID, UpdateItemInput{Attributes: &[]domain.Attribute{{Key: domain.PSEMarkKey, Value: &yes, Source: &src}}})
+	d, err = uc.Update(ctx, owner, d.ID, UpdateItemInput{Attributes: &[]domain.Attribute{damageAttr(), {Key: domain.PSEMarkKey, Value: &yes, Source: &src}}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if a := pse(d.Attributes); a == nil || a.Status != domain.StatusUserConfirmed || *a.Value != "あり" {
 		t.Errorf("confirmed PSE mark: %+v", d.Attributes)
 	}
-	d, _ = uc.Update(ctx, owner, d.ID, UpdateItemInput{Attributes: &[]domain.Attribute{}})
+	d, _ = uc.Update(ctx, owner, d.ID, UpdateItemInput{Attributes: &[]domain.Attribute{damageAttr()}})
 	if a := pse(d.Attributes); a == nil {
 		t.Errorf("PSE mark must stay on a battery item: %+v", d.Attributes)
 	}

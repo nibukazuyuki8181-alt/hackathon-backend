@@ -124,5 +124,30 @@ func (h *itemHandler) analyzeItem(w http.ResponseWriter, r *http.Request) {
 		"photo_hint":     res.PhotoHint,
 		// AI が作った説明文の下書き（作れなかった・出せないときは空文字）
 		"generated_description": res.GeneratedDescription,
+		// 出品の対話で聞く項目と、押すだけで答えられる選択肢（傷や汚れは必ず要る）
+		"questions": toSellQuestions(domain.SellQuestions(res.Attributes, res.MissingKeys)),
 	})
+}
+
+type sellChoiceResponse struct {
+	Value     string `json:"value"`
+	Condition string `json:"condition,omitempty"` // 選んだときに合わせる商品の状態（傷や汚れのときだけ）
+}
+
+type sellQuestionResponse struct {
+	Key      string               `json:"key"`
+	Required bool                 `json:"required"`
+	Choices  []sellChoiceResponse `json:"choices"`
+}
+
+func toSellQuestions(qs []domain.SellQuestion) []sellQuestionResponse {
+	out := make([]sellQuestionResponse, 0, len(qs))
+	for _, q := range qs {
+		cs := make([]sellChoiceResponse, 0, len(q.Choices))
+		for _, c := range q.Choices {
+			cs = append(cs, sellChoiceResponse{c.Value, string(c.Condition)})
+		}
+		out = append(out, sellQuestionResponse{q.Key, q.Required, cs})
+	}
+	return out
 }
