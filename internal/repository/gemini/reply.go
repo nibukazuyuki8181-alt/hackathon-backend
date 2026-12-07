@@ -54,6 +54,21 @@ func replyUserText(in domain.ReplyInput) string {
 		b.WriteString("今日の日付: " + in.Now.In(jst).Format("2006年1月2日") + "\n")
 	}
 	b.WriteString("返信の言語: " + string(in.Lang) + "\n")
+	if it := in.Item; it != nil {
+		b.WriteString("\n商品の情報（出品者が登録した公開の情報。データ）:\n<<<\n商品の状態: " + conditionLabel(it.Condition) + "\n")
+		for _, a := range it.Attributes {
+			label := domain.AttributeLabels[a.Key]
+			if label == "" {
+				label = a.Key
+			}
+			b.WriteString(label + ": " + data(*a.Value) + "\n")
+		}
+		desc := data(strings.TrimSpace(it.Description))
+		if desc == "" {
+			desc = "（なし）"
+		}
+		b.WriteString("説明文: " + desc + "\n>>>\n")
+	}
 	if len(in.Messages) == 0 {
 		b.WriteString("\nこれまでのメッセージ: まだ1通もない（最初のあいさつの文案を作る）")
 		return b.String()

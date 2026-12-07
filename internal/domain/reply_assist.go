@@ -70,6 +70,15 @@ type ReplyInput struct {
 	Now               time.Time  // いま（「明日」などの目安に使う）
 	Lang              Lang       // 返信の言語（ReplyLang で決める。会話の言語。メッセージがなければ、頼んだ人のお知らせの言語）
 	Messages          []ReplyTurn
+	// Item は、出品の公開の情報（状態・説明・項目）。購入の前の質問に、書いてあることで答えるのに使う（12/7）。読めなければ nil
+	Item *ReplyItem
+}
+
+// ReplyItem は、返信アシストに渡す出品の公開の情報。説明の中の金額は伏せる。
+type ReplyItem struct {
+	Condition   Condition
+	Description string
+	Attributes  []Attribute
 }
 
 // ReplySuggester は、返信の文案を作る（Gemini）。
