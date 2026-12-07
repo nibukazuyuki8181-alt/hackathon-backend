@@ -10,8 +10,8 @@ import (
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/prompts"
 )
 
-// JudgeMatchPromptVersion は、採点のプロンプトの版（v3 から 0〜100 の点数。v4 で中心の特徴に反する物を下げる。12/6）。
-const JudgeMatchPromptVersion = "judge_match.v4"
+// JudgeMatchPromptVersion は、採点のプロンプトの版（v3 から 0〜100 の点数。v4 で中心の特徴に反する物を下げる。12/6。v5 で「くらい」などの目安の値を幅をもって読む。12/7）。
+const JudgeMatchPromptVersion = "judge_match.v5"
 
 var judgeSystem = mustRead(JudgeMatchPromptVersion + ".txt")
 
