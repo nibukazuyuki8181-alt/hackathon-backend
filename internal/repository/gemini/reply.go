@@ -10,7 +10,7 @@ import (
 )
 
 // ReplySuggestPromptVersion は、返信アシストのプロンプトの版。
-const ReplySuggestPromptVersion = "reply_suggest.v2"
+const ReplySuggestPromptVersion = "reply_suggest.v3"
 
 var replySystem = mustPrompt(ReplySuggestPromptVersion)
 
@@ -20,8 +20,8 @@ var jst = time.FixedZone("JST", 9*60*60)
 var replyRoleLabel = map[domain.Side]string{domain.SideSeller: "出品者（商品を売る側）", domain.SideBuyer: "購入者（商品を買う側）"}
 
 var replyStageLabel = map[domain.ReplyStage]string{
-	domain.ReplyBeforePurchase:   "金額がまとまり、購入者の購入の手続きを待っている（まだ支払われていない）",
-	domain.ReplyRenegotiating:    "金額を交渉し直している（まだ購入されていない）",
+	domain.ReplyBeforePurchase:   "金額がまとまり、購入するかどうかを購入者が確かめている（まだ購入も支払いもされていない）",
+	domain.ReplyRenegotiating:    "金額を交渉し直している（まだ購入も支払いもされていない）",
 	domain.ReplyAwaitingShipment: "支払い済み。出品者の発送を待っている",
 	domain.ReplyShipped:          "発送済み。購入者の受け取りの確認を待っている",
 	domain.ReplyDelivered:        "受け取り済み（取引は終わった）",
