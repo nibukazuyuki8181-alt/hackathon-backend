@@ -182,6 +182,22 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /items/{id}/like:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    put:
+      tags: [X1 探しもの]
+      summary: "候補の商品にいいねを付ける（12/7）。何度呼んでも同じ。いいねできるのは、購入者として交渉したことのある商品（探すタブの候補）だけで、ほかは 404。いいねは押した本人にだけ見せる（出品者には見せない。数も出さない）。状態は GET /me/intents の candidates[].liked と、GET /negotiations/{id} の review.liked で返す"
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { liked: { type: boolean, const: true } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [X1 探しもの]
+      summary: いいねを外す（12/7）。付いていなくても 200
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, properties: { liked: { type: boolean, const: false } } } } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
   /items/{id}/requests:
     parameters: [{ $ref: "#/components/parameters/Id" }]
     get:
@@ -395,7 +411,7 @@ paths:
                   end_reason: { type: [string, "null"], enum: [sold_out, bought_other, changed, null], description: "取り消された（status=cancelled）交渉の、終わった理由。購入者が見るときだけ入る。sold_out: 同じ商品を先にほかの人が買った / bought_other: 自分が同じ探しものでほかの商品を買った / changed: 出品者か自分が、内容・条件・金額を変えた・止めた・削除した。cancelled 以外（不成立 failed・見送り declined・期限切れ expired は status で分かる）・出品者・12/5 より前の記録は null" }
                   item: { type: object, properties: { id: { type: integer }, name: { type: string }, image_url: { type: string } } }
                   images: { type: array, description: 商品の写真（全枚数）, items: { type: object, properties: { kind: { $ref: "#/components/schemas/ImageKind" }, url: { type: string } } } }
-                  review: { type: object, description: "まとまったあと（agreed / completed）だけ。購入の確認の内容（my_approved, partner_approved, unconfirmed, partner, condition, description＝商品の説明（文中の金額は「［金額］」に伏せる）, attributes, images＝全枚数, shipping_method, shipping_payer, knowledge＝下調べでまとめた製品・作品の公開情報（「・」の箇条書き。特定できなければ空。12/7））。hidden=true のときは入らない" }
+                  review: { type: object, description: "まとまったあと（agreed / completed）だけ。購入の確認の内容（my_approved, partner_approved, unconfirmed, partner, condition, description＝商品の説明（文中の金額は「［金額］」に伏せる）, attributes, images＝全枚数, shipping_method, shipping_payer, knowledge＝下調べでまとめた製品・作品の公開情報（「・」の箇条書き。特定できなければ空。12/7）, liked＝自分がこの商品にいいねを付けているか（購入者が見るときだけ。出品者には入らない。12/7））。hidden=true のときは入らない" }
                   messages:
                     type: array
                     items:
@@ -1067,6 +1083,8 @@ components:
             properties:
               negotiation_id: { type: integer, description: "購入の確認は GET /negotiations/{negotiation_id}（写真は全枚数）、購入は POST /negotiations/{negotiation_id}/approve" }
               status: { type: string, enum: [matched, negotiating], description: "matched: 金額がまとまった（購入できる）/ negotiating: 金額を相談中" }
+              item_id: { type: integer, description: "商品の ID（いいねの PUT・DELETE /items/{item_id}/like に使う。12/7）" }
+              liked: { type: boolean, description: 自分がこの商品にいいねを付けているか（本人にだけ返す。12/7） }
               item_name: { type: [string, "null"], description: 商品名（相談中の候補にも入る。12/7） }
               agreed_price: { type: [integer, "null"], description: まとまった金額（相談中は null） }
               image_url: { type: [string, "null"], description: 商品の写真の1枚目（相談中の候補にも入る。写真がなければ null） }

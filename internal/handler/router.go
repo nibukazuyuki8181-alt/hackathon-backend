@@ -25,6 +25,8 @@ type Deps struct {
 	Trades         *usecase.TradeUsecase
 	Agent          *usecase.AgentUsecase
 	Reports        *usecase.ReportUsecase
+	// Likes は、候補の商品への「いいね」（PUT・DELETE /items/{id}/like）。nil なら呼び出し口を作らず、候補・詳細にも liked を入れない。
+	Likes *usecase.LikeUsecase
 	// Voice は、音声入力の書き起こし（POST /voice/transcribe）。nil なら呼び出し口を作らない。
 	Voice *usecase.VoiceUsecase
 	// Help は、使い方を AI に聞く口（POST /help/ask）。nil なら呼び出し口を作らない。
@@ -79,11 +81,16 @@ func NewRouter(d Deps) http.Handler {
 			mux.Handle("PATCH /items/{id}", user(own.update))
 			mux.Handle("DELETE /items/{id}", user(own.delete))
 		}
+		if d.Likes != nil {
+			lh := &likeHandler{likes: d.Likes}
+			mux.Handle("PUT /items/{id}/like", user(lh.put))
+			mux.Handle("DELETE /items/{id}/like", user(lh.delete))
+		}
 		if d.Tick.Runner != nil {
 			mux.Handle("POST /jobs/run", user(d.Tick.runForUser))
 		}
 		if d.Negotiations != nil {
-			nh := &negotiationHandler{negs: d.Negotiations, storage: d.Storage}
+			nh := &negotiationHandler{negs: d.Negotiations, likes: d.Likes, storage: d.Storage}
 			mux.Handle("GET /negotiations/{id}", user(nh.get))
 			mux.Handle("GET /me/negotiations", user(nh.list))
 			mux.Handle("POST /negotiations/{id}/approve", user(nh.approve))

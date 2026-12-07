@@ -25,6 +25,8 @@ erDiagram
     orders ||--|| conversations : ""
     conversations ||--o{ messages : ""
     users ||--o{ notifications : ""
+    users ||--o{ item_likes : "いいね"
+    items ||--o{ item_likes : ""
     jobs }o..o{ negotiations : "ref_id"
 ```
 
@@ -169,6 +171,16 @@ UNIQUE (item_id, purchase_intent_id)
 | dims | SMALLINT UNSIGNED | × | 次元 |
 | vec | MEDIUMBLOB | × | float32 のリトルエンディアンの並び |
 | updated_at | DATETIME(3) | × | |
+
+### item_likes（いいね。000024。12/7〜）
+
+探すタブの候補の商品に付ける「いいね」。押した本人にだけ見せる（出品者には見せない。数も出さない）。付けられるのは、購入者として交渉したことのある商品だけ。外したら行を消す。
+
+| 列 | 型 | NULL | 備考 |
+| --- | --- | --- | --- |
+| user_id | BIGINT UNSIGNED | × | PK, FK users |
+| item_id | BIGINT UNSIGNED | × | PK, FK items（INDEX） |
+| created_at | DATETIME(3) | × | |
 
 ### negotiations
 
