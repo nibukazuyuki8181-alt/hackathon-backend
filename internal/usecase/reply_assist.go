@@ -13,6 +13,7 @@ import (
 type ReplyUsecase struct {
 	convs domain.ConversationRepository
 	ai    domain.ReplySuggester
+	items domain.ItemRepository // 出品の公開の情報を文案に使う（WithItems）。nil なら渡さない
 
 	usage      domain.AIUsageRepository // nil なら回数を数えない
 	dailyLimit int                      // 1人が1日に頼める回数（0 以下なら上限なし）
@@ -22,6 +23,12 @@ type ReplyUsecase struct {
 // NewReplyUsecase を作る。
 func NewReplyUsecase(convs domain.ConversationRepository, ai domain.ReplySuggester) *ReplyUsecase {
 	return &ReplyUsecase{convs: convs, ai: ai, now: time.Now}
+}
+
+// WithItems は、出品の公開の情報（状態・説明・項目）を返信アシストに渡すための読み口（12/7）。
+func (u *ReplyUsecase) WithItems(items domain.ItemRepository) *ReplyUsecase {
+	u.items = items
+	return u
 }
 
 // WithDailyLimit は、1人あたりの1日の回数に上限を付ける（AI_DAILY_LIMIT。読み取り・音声入力・使い方の質問とは別に数える）。
@@ -63,6 +70,18 @@ func (u *ReplyUsecase) Suggest(ctx context.Context, user domain.User, id uint64)
 		Messages: domain.ReplyContext(msgs, user.ID)}
 	// 返信の言語は、会話の言語に合わせる（メッセージがなければ、頼んだ人のお知らせの言語）
 	in.Lang = domain.ReplyLang(in.Messages, domain.HelpLang(string(user.NotifyLang)))
+	// 出品の公開の情報（書いてあることで答え、書いてあることは聞かない）。読めなくても文案は作る
+	if u.items != nil && c.ItemID != 0 {
+		if d, err := u.items.FindDetail(ctx, c.ItemID); err == nil {
+			attrs := make([]domain.Attribute, 0, len(d.Attributes))
+			for _, a := range d.Attributes {
+				if a.Value != nil && *a.Value != "" {
+					attrs = append(attrs, a)
+				}
+			}
+			in.Item = &domain.ReplyItem{Condition: d.Condition, Description: domain.MaskMoney(d.Description), Attributes: attrs}
+		}
+	}
 	switch in.Stage {
 	case domain.ReplyCancelRequested:
 		in.CancelRequestedBy = c.CancelRequestedBy
