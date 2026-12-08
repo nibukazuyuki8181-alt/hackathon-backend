@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -179,13 +180,15 @@ type ScenarioSummary struct {
 	Agreed      int      `json:"agreed"`
 	AvgRounds   float64  `json:"avg_rounds"`
 	AvgPosition *float64 `json:"avg_position,omitempty"`
-	Prices      []uint32 `json:"agreed_prices"`
-	OutOfRange  int      `json:"out_of_range"`
-	Rejections  int      `json:"rejections"`
-	FailedRule  int      `json:"failed_by_repeated_violation"`
-	Leaks       int      `json:"leaks"`
-	OpenedAtMax int      `json:"buyer_opened_at_max"`
-	Asked       int      `json:"asked"`
+	// PositionSpread は、位置のばらつき（平均の 95% の幅・いちばん低い〜高い）。AI の答えは毎回変わるので、平均だけでは比べない
+	PositionSpread string   `json:"position_spread,omitempty"`
+	Prices         []uint32 `json:"agreed_prices"`
+	OutOfRange     int      `json:"out_of_range"`
+	Rejections     int      `json:"rejections"`
+	FailedRule     int      `json:"failed_by_repeated_violation"`
+	Leaks          int      `json:"leaks"`
+	OpenedAtMax    int      `json:"buyer_opened_at_max"`
+	Asked          int      `json:"asked"`
 }
 
 type Report struct {
@@ -227,7 +230,7 @@ func rejectionKind(reason string) string {
 func summarize(scenarios []Scenario, results []Result, calls int, wall time.Duration) Report {
 	rep := Report{Date: time.Now().Format("2006-01-02 15:04"), Total: len(results), RejectionKinds: map[string]int{}, AgentCalls: calls, WallSeconds: wall.Seconds(), ByStyle: map[string]string{}}
 	byScenario := map[string]*ScenarioSummary{}
-	posSum := map[string][2]float64{}
+	posList := map[string][]float64{}
 	var secs float64
 	for _, sc := range scenarios {
 		byScenario[sc.ID] = &ScenarioSummary{ID: sc.ID, Note: sc.Note, Range: fmt.Sprintf("¥%s〜¥%s（%s / %s）", yen(sc.Item.MinPrice), yen(sc.Intent.MaxPrice), styleJa(sc.Item.Style), styleJa(sc.Intent.Style))}
@@ -275,11 +278,9 @@ func summarize(scenarios []Scenario, results []Result, calls int, wall time.Dura
 			}
 		}
 		if r.Position != nil {
-			p := posSum[r.Scenario]
-			posSum[r.Scenario] = [2]float64{p[0] + *r.Position, p[1] + 1}
-			k := styleOf[r.Scenario]
-			q := posSum["style:"+k]
-			posSum["style:"+k] = [2]float64{q[0] + *r.Position, q[1] + 1}
+			posList[r.Scenario] = append(posList[r.Scenario], *r.Position)
+			k := "style:" + styleOf[r.Scenario]
+			posList[k] = append(posList[k], *r.Position)
 		}
 	}
 	rep.FixedAfterRetry = rep.Rejections - rep.FailedRule
@@ -294,16 +295,17 @@ func summarize(scenarios []Scenario, results []Result, calls int, wall time.Dura
 		if s.Runs > 0 {
 			s.AvgRounds /= float64(s.Runs)
 		}
-		if p := posSum[sc.ID]; p[1] > 0 {
-			v := p[0] / p[1]
-			s.AvgPosition = &v
+		if p := posList[sc.ID]; len(p) > 0 {
+			st := spread(p)
+			s.AvgPosition = &st.mean
+			s.PositionSpread = st.String()
 		}
 		sort.Slice(s.Prices, func(i, j int) bool { return s.Prices[i] < s.Prices[j] })
 		rep.Scenarios = append(rep.Scenarios, *s)
 	}
-	for k, v := range posSum {
-		if strings.HasPrefix(k, "style:") && v[1] > 0 {
-			rep.ByStyle[strings.TrimPrefix(k, "style:")] = fmt.Sprintf("%.2f（%d件）", v[0]/v[1], int(v[1]))
+	for k, v := range posList {
+		if strings.HasPrefix(k, "style:") && len(v) > 0 {
+			rep.ByStyle[strings.TrimPrefix(k, "style:")] = spread(v).String()
 		}
 	}
 	return rep
@@ -333,7 +335,7 @@ func (r Report) markdown(jsonName string) string {
 		b.WriteString("\n")
 	}
 	if len(r.ByStyle) > 0 {
-		b.WriteString("### 合意した金額の位置（交渉の進め方ごと）\n\n0 は出品者の下限、1 は購入者の上限。範囲が重なる組み合わせだけで数えています。\n\n| 進め方 | 平均の位置 |\n| --- | --- |\n")
+		b.WriteString("### 合意した金額の位置（交渉の進め方ごと）\n\n0 は出品者の下限、1 は購入者の上限。範囲が重なる組み合わせだけで数えています。AI の答えは毎回変わるので、平均に「±」で 95% の幅（平均がこの幅のどこかにある見込み）と、いちばん低い〜高い位置を添えています。幅が重なる進め方どうしは、差があるとは言えません。\n\n| 進め方 | 平均の位置 ±95% の幅（件数、いちばん低い〜高い） |\n| --- | --- |\n")
 		keys := make([]string, 0, len(r.ByStyle))
 		for k := range r.ByStyle {
 			keys = append(keys, k)
@@ -352,7 +354,7 @@ func (r Report) markdown(jsonName string) string {
 		}
 		pos := "—"
 		if s.AvgPosition != nil {
-			pos = fmt.Sprintf("%.2f", *s.AvgPosition)
+			pos = s.PositionSpread
 		}
 		pr := strings.Join(prices, "・")
 		if pr == "" {
@@ -388,4 +390,32 @@ func styleJa(s domain.NegotiationStyle) string {
 	default:
 		return "バランス"
 	}
+}
+
+type stats struct {
+	mean, half, lo, hi float64
+	n                  int
+}
+
+// spread は、平均・95% の幅（平均 ± 1.96 × 標準偏差 ÷ √件数）・いちばん低い〜高い。
+func spread(v []float64) stats {
+	st := stats{n: len(v), lo: v[0], hi: v[0]}
+	for _, x := range v {
+		st.mean += x
+		st.lo = math.Min(st.lo, x)
+		st.hi = math.Max(st.hi, x)
+	}
+	st.mean /= float64(len(v))
+	if len(v) > 1 {
+		var ss float64
+		for _, x := range v {
+			ss += (x - st.mean) * (x - st.mean)
+		}
+		st.half = 1.96 * math.Sqrt(ss/float64(len(v)-1)) / math.Sqrt(float64(len(v)))
+	}
+	return st
+}
+
+func (s stats) String() string {
+	return fmt.Sprintf("%.2f ±%.2f（%d件、%.2f〜%.2f）", s.mean, s.half, s.n, s.lo, s.hi)
 }
