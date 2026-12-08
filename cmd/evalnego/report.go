@@ -32,8 +32,8 @@ func newLogCapture() *logCapture {
 }
 
 func (l *logCapture) Enabled(context.Context, slog.Level) bool { return true }
-func (l *logCapture) WithAttrs([]slog.Attr) slog.Handler      { return l }
-func (l *logCapture) WithGroup(string) slog.Handler           { return l }
+func (l *logCapture) WithAttrs([]slog.Attr) slog.Handler       { return l }
+func (l *logCapture) WithGroup(string) slog.Handler            { return l }
 
 func (l *logCapture) Handle(_ context.Context, r slog.Record) error {
 	if r.Message != "referee rejected move" && r.Message != "agent failed" {

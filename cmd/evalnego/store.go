@@ -103,8 +103,8 @@ func (s *memStore) failReason(id uint64) string {
 	return s.reasons[id]
 }
 
-func (s *memStore) items() domain.ItemRepository           { return memItems{s: s} }
-func (s *memStore) intents() domain.IntentRepository       { return memIntents{s: s} }
+func (s *memStore) items() domain.ItemRepository          { return memItems{s: s} }
+func (s *memStore) intents() domain.IntentRepository      { return memIntents{s: s} }
 func (s *memStore) categories() domain.CategoryRepository { return memCategories{} }
 
 type memItems struct {
