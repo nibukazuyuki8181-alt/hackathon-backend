@@ -133,6 +133,8 @@ func (u *NegotiationUsecase) Turn(ctx context.Context, negID uint64) error {
 			}
 			continue
 		}
+		// 相手の提示額以下（購入者は以上）の対案は、相手の金額での合意に直してから審判に渡す
+		mv = domain.NormalizeMove(ref, mv)
 		v := domain.CheckMove(ref, mv)
 		if v == "" {
 			break

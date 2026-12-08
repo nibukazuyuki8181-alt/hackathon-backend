@@ -240,6 +240,32 @@ func CheckMove(in RefereeInput, mv Move) string {
 	return ""
 }
 
+// NormalizeMove は、相手の提示額で合意しているのと同じ提示を、合意（accept）に直す（12/8 交渉の自動評価で見つけた弱点）。
+// 出品者が、購入者の直前の提示額「以下」の金額を対案に出す（購入者は「以上」）のは、相手の金額をのむのと同じ。
+// 審判はこれを使い分けの誤りとして止めるので、交渉係が2回続けると、範囲が重なっていても不成立になっていた。
+// 直したあとの金額は相手の提示額そのもの。それが本人の範囲の内側（出品者は下限以上・購入者は上限以下）のときだけ直す。
+// 金額や手の種類のほかの誤りは直さない（審判がそのまま止める）。
+func NormalizeMove(in RefereeInput, mv Move) Move {
+	if mv.Action != ActOffer && mv.Action != ActCounter {
+		return mv
+	}
+	last := in.Negotiation.LastPrice(in.Side.Other())
+	if last == nil {
+		return mv
+	}
+	switch in.Side {
+	case SideSeller:
+		if mv.Price <= *last && *last >= in.MinPrice {
+			mv.Action, mv.Price = ActAccept, *last
+		}
+	case SideBuyer:
+		if mv.Price >= *last && *last <= in.MaxPrice {
+			mv.Action, mv.Price = ActAccept, *last
+		}
+	}
+	return mv
+}
+
 // StaleAccept は、accept された提示が、もう有効でないか。
 // 交渉の途中で、出品者が「これ以上なら売る」を上げた・購入者が「これ以下なら買う」を下げたとき、
 // 前に出した提示が、いまの本人の範囲から外れていることがある。その提示では合意させない（交渉を終わらせる）。
