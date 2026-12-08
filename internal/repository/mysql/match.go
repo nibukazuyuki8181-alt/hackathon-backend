@@ -39,13 +39,18 @@ func idList(ids []uint32) string {
 // 削除・売り切れ・ほかの商品を買った、で取り消した交渉は、組み合わせを閉じてある（closed）ので外れる。
 const ruledOut = `(m.status IN ('no_match','no_overlap','closed') OR EXISTS (SELECT 1 FROM negotiations n WHERE n.match_id = m.id AND n.status <> 'cancelled'))`
 
-// openOfIntent / openOfItem は、その探しもの・出品の進行中（running / agreed）の交渉の数（空き枠の判定に使う）。
+// openOfIntent は、その探しものの進行中（running / agreed）の交渉の数（空き枠の判定に使う）。
+// 探しもの側は、まとまった候補（agreed）も枠に数える（「探す」タブに並べる候補の数の上限なので）。
 func openOfIntent(id string) string {
 	return "(SELECT COUNT(*) FROM negotiations n2 JOIN matches m2 ON m2.id = n2.match_id WHERE m2.purchase_intent_id = " + id + " AND n2.status IN ('running','agreed'))"
 }
 
+// openOfItem は、その出品の相談中（running）の交渉の数（空き枠の判定に使う）。
+// 出品側は、まとまった交渉（agreed）を枠に数えない（12/8）。購入の期限がないので、買われないまま残った候補が
+// 枠を埋め続けると、その出品は新しい購入希望者と交渉を始められなくなる。買えるのは一番早く購入した人なので、
+// まとまった交渉が何件あっても売り買いは壊れない。
 func openOfItem(id string) string {
-	return "(SELECT COUNT(*) FROM negotiations n2 WHERE n2.item_id = " + id + " AND n2.status IN ('running','agreed'))"
+	return "(SELECT COUNT(*) FROM negotiations n2 WHERE n2.item_id = " + id + " AND n2.status = 'running')"
 }
 
 // avoiding は「2人のどちらかが、相手を避ける設定（user_blocks）をしている」という条件。
@@ -187,7 +192,7 @@ func (r *MatchRepository) StartNegotiation(ctx context.Context, c domain.Candida
 	limits = limits.OrDefault()
 	var negID uint64
 	result := domain.StartUnavailable
-	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
+	start := func(tx *sql.Tx) error {
 		negID, result = 0, domain.StartUnavailable
 		// 行のロックは、いつも 出品 → 探しもの → 交渉 の順で取る（逆順で取るとデッドロックになりうる）。
 		// 交渉を始めるのは、この2つのロックを持っているときだけなので、下で数える進行中の交渉は、この間に増えない
@@ -205,8 +210,9 @@ func (r *MatchRepository) StartNegotiation(ctx context.Context, c domain.Candida
 		if itemStatus != "active" || !acceptOffers || intentStatus != "active" {
 			return nil
 		}
-		var itemOpen, intentOpen int
-		if err := tx.QueryRowContext(ctx, `SELECT `+openOfItem("?")+`, `+openOfIntent("?"), c.ItemID, c.IntentID).Scan(&itemOpen, &intentOpen); err != nil {
+		var itemOpen, itemAgreed, intentOpen int
+		if err := tx.QueryRowContext(ctx, `SELECT `+openOfItem("?")+`, (SELECT COUNT(*) FROM negotiations n2 WHERE n2.item_id = ? AND n2.status = 'agreed'), `+openOfIntent("?"),
+			c.ItemID, c.ItemID, c.IntentID).Scan(&itemOpen, &itemAgreed, &intentOpen); err != nil {
 			return fmt.Errorf("count open negotiations: %w", err)
 		}
 		if intentOpen >= limits.PerIntent {
@@ -269,8 +275,9 @@ func (r *MatchRepository) StartNegotiation(ctx context.Context, c domain.Candida
 			return nil // この組み合わせはもう交渉したことがある
 		}
 		result = domain.StartOK
-		// 「見つかりました」のお知らせは、その出品・探しものの最初の1件だけ（2件目からは、人数・件数が増えるだけ）
-		if itemOpen == 0 {
+		// 「見つかりました」のお知らせは、その出品・探しものの最初の1件だけ（2件目からは、人数・件数が増えるだけ）。
+		// 出品は、まとまった交渉を枠に数えないが、お知らせでは数える（まとまった人がいる間は、もう知らせてある）
+		if itemOpen+itemAgreed == 0 {
 			if err := notify(ctx, tx, ownerID, string(domain.NotifyBuyerFound), negID); err != nil {
 				return err
 			}
@@ -281,7 +288,15 @@ func (r *MatchRepository) StartNegotiation(ctx context.Context, c domain.Candida
 			}
 		}
 		return enqueueJob(ctx, tx, string(domain.JobNegotiateTurn), negID)
-	})
+	}
+	// 両側から同時に始めると、ロックの待ち合わせがデッドロックになり、MySQL が片方を取り消すことがある。
+	// 購入（Approve）と同じく、やり直す（やり直した側は、枠が埋まった などの決まった答えになる）
+	var err error
+	for attempt := 0; attempt < 3; attempt++ {
+		if err = inTx(ctx, r.db, start); !isDeadlock(err) {
+			break
+		}
+	}
 	if err != nil {
 		return 0, domain.StartUnavailable, err
 	}

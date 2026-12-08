@@ -284,10 +284,15 @@ func TestMultiMatch_ItemNegotiatesWithSeveralBuyers(t *testing.T) {
 	if len(list) != 1 || list[0].NegotiatingCount != 1 || list[0].MatchedCount != 2 {
 		t.Errorf("list = %+v", list)
 	}
-	// 枠が埋まった出品は、ほかの探しものの候補に出てこない
+	// 枠に数えるのは相談中（running）だけ（12/8）。まとまった2人は枠を使わないので、上限3なら空きがあり、
+	// 相談中の1人で埋まる上限1なら、ほかの探しものの候補に出てこない
 	m := NewMatchRepository(w.db)
-	if c, _ := openItems(m.EligibleItems(w.ctx, w.intent(w.user("b4"), 9000), 3)); len(c) != 0 {
+	b4 := w.intent(w.user("b4"), 9000)
+	if c, _ := openItems(m.EligibleItems(w.ctx, b4, 1)); len(c) != 0 {
 		t.Errorf("a full item must not be a candidate: %d", len(c))
+	}
+	if c, _ := openItems(m.EligibleItems(w.ctx, b4, 3)); len(c) != 1 {
+		t.Errorf("agreed buyers must not hold the item's slots: %d", len(c))
 	}
 	// 出品者へのお知らせ: 「買い手が見つかりました」が1回だけ。金額がまとまったこと（agreed）は知らせない
 	notes := w.notes(seller.ID)
