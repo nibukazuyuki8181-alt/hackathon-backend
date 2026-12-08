@@ -117,6 +117,15 @@ func TestNormalizeMove(t *testing.T) {
 		if got.Action != c.action || got.Price != c.price {
 			t.Errorf("%s: got %s %d", c.name, got.Action, got.Price)
 		}
+		if got.Action == ActAccept && c.mv.Action != ActAccept {
+			// 対案のつもりの発言は、合意の一言に差し替える
+			if got.Message != normalizedAcceptMessage[c.in.Side] {
+				t.Errorf("%s: 発言が差し替わっていない: %q", c.name, got.Message)
+			}
+		}
+		if got.Action != ActAccept && got.Message != c.mv.Message {
+			t.Errorf("%s: 直さない手の発言が変わった: %q", c.name, got.Message)
+		}
 		if got.Action == ActAccept {
 			if v := CheckMove(c.in, got); v != "" {
 				t.Errorf("%s: 直した合意が審判に止められた: %s", c.name, v)
