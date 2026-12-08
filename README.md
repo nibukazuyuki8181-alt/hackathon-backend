@@ -109,10 +109,22 @@ docker build -t hackathon-backend .   # Cloud Run と同じコンテナを作る
 - 相手役の出品（約800件・AI で作った商品写真つき）と探しもの（107件）は、[scripts/](scripts/) の Python で作り、`POST /internal/seed`（Cloud Scheduler の `wanted-seed` を手動で実行）で作り直します。
 - 作り直すと、相手役との進行中の交渉は取り消されます。そのあと、新しい出品の下調べに1〜2時間かかります。
 
+## 交渉の自動評価
+
+本番と同じ交渉の処理（Go の審判と Gemini の交渉係）で、決めた組み合わせの交渉をまとめて回し、成立率・範囲外の合意・非公開の金額の漏れ・審判が止めた提示・合意した金額の位置を集計します。DB の代わりにメモリを使うので、本番には触りません。
+
+```
+go run ./cmd/evalnego              # scripts/eval/scenarios.json の組み合わせを、決めた回数ずつ回す
+go run ./cmd/evalnego -repeat 1 -only narrow
+```
+
+結果は [docs/eval/](docs/eval/) に、表（Markdown）とすべてのやりとり（JSON）で残します。
+
 ## ディレクトリ構成
 
 ```
 cmd/server/          起動と依存の組み立て
+cmd/evalnego/        交渉の自動評価
 internal/config/     設定値の読み込み
 internal/handler/    HTTP の入出力
 internal/usecase/    ユースケース
@@ -121,6 +133,6 @@ internal/repository/ DB（mysql）・Gemini・画像・メールの実装
 internal/worker/     バックグラウンド処理（jobs）
 migrations/          DB のマイグレーション（起動時に当てる）
 prompts/             Gemini のプロンプト（版番号つき。どの版で生成したかを記録するため、古い版も残す）
-scripts/             デモ用データの生成
+scripts/             デモ用データの生成と、交渉の自動評価の組み合わせ
 docs/                設計書
 ```
