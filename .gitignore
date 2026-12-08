@@ -35,3 +35,6 @@ go.work.sum
 
 # ローカル開発で保存した写真
 tmp/
+
+# Claude Code の作業ファイル
+.claude/
