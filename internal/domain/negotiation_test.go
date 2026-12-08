@@ -87,3 +87,40 @@ func TestCheckInstruction(t *testing.T) {
 		t.Error("ok note")
 	}
 }
+
+func TestNormalizeMove(t *testing.T) {
+	ok := "こちらの金額でお願いします。"
+	seller := func(n Negotiation) RefereeInput {
+		return RefereeInput{Side: SideSeller, Negotiation: n, MinPrice: 5000}
+	}
+	buyer := func(n Negotiation) RefereeInput { return RefereeInput{Side: SideBuyer, Negotiation: n, MaxPrice: 9000} }
+	afterBuyer := neg(said(SideBuyer, ActOffer, 3000), said(SideSeller, ActCounter, 7500), said(SideBuyer, ActCounter, 7000))
+	afterSeller := neg(said(SideBuyer, ActOffer, 3000), said(SideSeller, ActCounter, 7500))
+	cases := []struct {
+		name   string
+		in     RefereeInput
+		mv     Move
+		action MoveAction
+		price  uint32
+	}{
+		{"出品者が相手の額ちょうどの対案 → その額で合意", seller(afterBuyer), Move{Action: ActCounter, Price: 7000, Message: ok}, ActAccept, 7000},
+		{"出品者が相手の額より安い対案 → 相手の額で合意（安くはしない）", seller(afterBuyer), Move{Action: ActCounter, Price: 6500, Message: ok}, ActAccept, 7000},
+		{"出品者がふつうの対案 → そのまま", seller(afterBuyer), Move{Action: ActCounter, Price: 7300, Message: ok}, ActCounter, 7300},
+		{"相手の額が下限より下 → 直さない（審判が止める）", seller(neg(said(SideBuyer, ActOffer, 4000))), Move{Action: ActCounter, Price: 4000, Message: ok}, ActCounter, 4000},
+		{"購入者が相手の額以上の対案 → 相手の額で合意（高くはしない）", buyer(afterSeller), Move{Action: ActCounter, Price: 8000, Message: ok}, ActAccept, 7500},
+		{"相手の額が上限より上 → 直さない", buyer(neg(said(SideBuyer, ActOffer, 3000), said(SideSeller, ActCounter, 9500))), Move{Action: ActCounter, Price: 9500, Message: ok}, ActCounter, 9500},
+		{"相手の提示がまだない → そのまま", buyer(neg()), Move{Action: ActOffer, Price: 4000, Message: ok}, ActOffer, 4000},
+		{"accept や reject はそのまま", seller(afterBuyer), Move{Action: ActReject, Message: ok}, ActReject, 0},
+	}
+	for _, c := range cases {
+		got := NormalizeMove(c.in, c.mv)
+		if got.Action != c.action || got.Price != c.price {
+			t.Errorf("%s: got %s %d", c.name, got.Action, got.Price)
+		}
+		if got.Action == ActAccept {
+			if v := CheckMove(c.in, got); v != "" {
+				t.Errorf("%s: 直した合意が審判に止められた: %s", c.name, v)
+			}
+		}
+	}
+}
