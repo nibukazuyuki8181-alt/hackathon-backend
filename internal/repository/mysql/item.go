@@ -189,11 +189,14 @@ func (r *ItemRepository) FindDetail(ctx context.Context, id uint64) (domain.Item
 		d.NegotiationStatus = domain.NegRunning
 	}
 
+	// 出品者に見せてよい会話だけ（domain.Conversation.VisibleTo と同じ: 売れたあとか、購入者が1通でも送ったもの）
 	var convID uint64
 	err = r.db.QueryRowContext(ctx, `SELECT c.id FROM conversations c
 		JOIN negotiations n ON n.id = c.negotiation_id
 		LEFT JOIN orders o ON o.id = c.order_id
-		WHERE n.item_id = ? AND `+activeConversation+` ORDER BY c.id DESC LIMIT 1`, id).Scan(&convID)
+		WHERE n.item_id = ? AND `+activeConversation+`
+		  AND (c.order_id IS NOT NULL OR EXISTS (SELECT 1 FROM messages mm WHERE mm.conversation_id = c.id))
+		ORDER BY c.id DESC LIMIT 1`, id).Scan(&convID)
 	if err == nil {
 		d.ConversationID = &convID
 	} else if !errors.Is(err, sql.ErrNoRows) {
@@ -335,11 +338,20 @@ func (r *ItemRepository) Update(ctx context.Context, id uint64, version uint32, 
 			if _, err := endNegotiations(ctx, tx, "n.item_id = ?", []any{id}, suspend); err != nil {
 				return err
 			}
-		case ch.MinPrice != nil:
-			// 「これ以上なら売る」を上げた: まとまっていた金額が新しい下限に届かないものだけ取り消す（出品者が同意したのは「この金額以上」）。
-			// 相談中のものは続ける（審判は、次の1手から新しい下限で確かめる）
-			if _, err := endNegotiations(ctx, tx, "n.item_id = ? AND n.status = 'agreed' AND n.agreed_price < ?", []any{id, *ch.MinPrice}, suspend); err != nil {
-				return err
+		default:
+			if ch.MinPrice != nil {
+				// 「これ以上なら売る」を上げた: まとまっていた金額が新しい下限に届かないものだけ取り消す（出品者が同意したのは「この金額以上」）。
+				// 相談中のものは続ける（審判は、次の1手から新しい下限で確かめる）
+				if _, err := endNegotiations(ctx, tx, "n.item_id = ? AND n.status = 'agreed' AND n.agreed_price < ?", []any{id, *ch.MinPrice}, suspend); err != nil {
+					return err
+				}
+			}
+			if ch.ShippingPayer != nil {
+				// 送料の負担を変えた: まとまっていたものは、同じ金額でも購入者の負担が変わるので取り消す（12/8）。
+				// 相談中のものは続ける（購入のときは、その時点の送料の負担で取引になる）
+				if _, err := endNegotiations(ctx, tx, "n.item_id = ? AND n.status = 'agreed'", []any{id}, suspend); err != nil {
+					return err
+				}
 			}
 		}
 		if ch.AffectsMatching() && !ch.OnlyAcceptOffers() {

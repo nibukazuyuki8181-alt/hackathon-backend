@@ -217,11 +217,12 @@ func (r *ReviewRepository) ListOrders(ctx context.Context, userID uint64) ([]dom
 	return out, rows.Err()
 }
 
-// Ship は「発送した」にして、購入者に知らせる。受け取りの確認がなくても自動で完了する日時を残し、その時刻に動く仕事を積む。
+// Ship は「発送した」にして、購入者に知らせる（取り消しの申請が出ている間は ErrConflict）。受け取りの確認がなくても自動で完了する日時を残し、その時刻に動く仕事を積む。
 func (r *ReviewRepository) Ship(ctx context.Context, orderID, sellerID uint64, autoCompleteAt time.Time) error {
 	return inTx(ctx, r.db, func(tx *sql.Tx) error {
+		// 取り消しの申請が出ている間は発送できない（先に申請に答える。12/8）
 		res, err := tx.ExecContext(ctx, `UPDATE orders SET status = 'shipped', shipped_at = UTC_TIMESTAMP(3), auto_complete_at = ?
-			WHERE id = ? AND seller_id = ? AND status = 'awaiting_shipment'`, autoCompleteAt.UTC(), orderID, sellerID)
+			WHERE id = ? AND seller_id = ? AND status = 'awaiting_shipment' AND cancel_requested_by IS NULL`, autoCompleteAt.UTC(), orderID, sellerID)
 		if err != nil {
 			return err
 		}

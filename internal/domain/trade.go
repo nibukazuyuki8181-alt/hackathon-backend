@@ -211,6 +211,7 @@ type TradeRepository interface {
 	// Receive は、購入者が受け取った（発送済みのときだけ。違えば ErrConflict）。預かった代金は出品者の売上になる。出品者に知らせる。
 	Receive(ctx context.Context, orderID, buyerID uint64) error
 	// RequestCancel は、取引の取り消しを申請する（受け取りの前で、申請中でないとき。違えば ErrConflict）。相手に知らせる。
+	// 申請中でも、下の「すぐ成立する」場合だけは受け付ける。
 	// 購入者の申請で、未発送のまま発送の期限を過ぎていれば（CancelIsImmediate）、相手の回答を待たずに成立させる
 	// （返金、商品と探しものを募集中に戻す、双方にお知らせ）。そのとき immediate=true。
 	RequestCancel(ctx context.Context, orderID uint64, by Side, code CancelReasonCode, reason string, now time.Time) (immediate bool, err error)
@@ -225,4 +226,9 @@ type TradeRepository interface {
 	AutoComplete(ctx context.Context, orderID uint64) (ok bool, err error)
 	// RespondCancel は、相手の申請に答える。approve なら取引を取り消して返金済みにし、商品と探しものをまた相手を探す状態に戻す。
 	RespondCancel(ctx context.Context, orderID uint64, by Side, approve bool) error
+	// UnansweredCancels は、答えを待たずに成立させてよい取り消しの申請（CancelSettlesWithoutAnswer）が出ている取引を、古い順に limit 件まで。
+	UnansweredCancels(ctx context.Context, now time.Time, limit int) ([]uint64, error)
+	// SettleUnansweredCancel は、その取引の申請が、いまも答えのないまま CancelSettlesWithoutAnswer に当たれば、取り消しを成立させる
+	// （返金、商品と探しものを戻す、双方にお知らせ）。当たらなければ何もしない（ok=false）。
+	SettleUnansweredCancel(ctx context.Context, orderID uint64, now time.Time) (ok bool, err error)
 }

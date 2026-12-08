@@ -12,7 +12,7 @@ const (
 	NotifyBuyerFound    NotificationType = "buyer_found"      // 出品者へ: 買い手が見つかり、金額の相談を始めた
 	NotifyItemFound     NotificationType = "item_found"       // 購入者へ: 探しものに合う商品が見つかり、相談を始めた
 	NotifyAgreed        NotificationType = "agreed"           // 購入者へ: 金額がまとまった。購入手続きをしてください
-	NotifyRedoRequested NotificationType = "redo_requested"   // 出品者へ: 購入者が交渉し直しを始めた
+	NotifyRedoRequested NotificationType = "redo_requested"   // 出品者へ: 購入者が交渉し直しを始めた（12/8 から出さない。前に出したお知らせの表示のために残す）
 	NotifySold          NotificationType = "sold"             // 出品者へ: 売れた。発送してください（RefID は取引）
 	NotifyPurchased     NotificationType = "purchased"        // 購入者へ: 購入した（RefID は取引）
 	NotifyFailed        NotificationType = "failed"           // 両方へ: まとまらなかった（また探しに出かける）

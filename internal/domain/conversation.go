@@ -39,6 +39,20 @@ func (c Conversation) Open() bool {
 	return false
 }
 
+// VisibleTo は、その人にこの会話を見せてよいか（当事者でなければ見せない）。
+// 出品者には、購入の前の会話は、購入者が1通でも送るまで見せない（12/8）。会話は金額がまとまった時点で作られるので、
+// 先に見せると、売れる前の出品者に「この人とまとまった」ことが伝わってしまう（出品者に見せるのは人数だけ）。
+// 購入者が質問を送れば、出品者はその会話を開いて答えられる（出品者から先に送ることはできない）。
+func (c Conversation) VisibleTo(userID uint64) bool {
+	switch userID {
+	case c.BuyerID:
+		return true
+	case c.SellerID:
+		return c.OrderID != 0 || c.Last != nil
+	}
+	return false
+}
+
 // Message はメッセージ1件。
 type Message struct {
 	ID             uint64

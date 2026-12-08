@@ -176,8 +176,13 @@ func (r *TradeRepository) AutoComplete(ctx context.Context, orderID uint64) (boo
 }
 
 // cancelOrder は、取引を取り消す: 返金済みにし（決済はモック）、商品と探しものをまた相手を探す状態に戻して、探し直す。
-// 取引の行をロックした中で呼ぶ。
+// 発送のあとの取り消しでは、品物はまだ購入者の手元にあるので、商品は売却の打診を止めた状態で戻す（12/8。
+// 品物が戻ってから、出品者が商品の画面で再開する）。取引の行をロックした中で呼ぶ。
 func cancelOrder(ctx context.Context, tx *sql.Tx, orderID, itemID, negID uint64) error {
+	var status string
+	if err := tx.QueryRowContext(ctx, `SELECT status FROM orders WHERE id = ?`, orderID).Scan(&status); err != nil {
+		return fmt.Errorf("order status: %w", err)
+	}
 	if _, err := tx.ExecContext(ctx, `UPDATE orders SET status = 'cancelled', cancelled_at = UTC_TIMESTAMP(3),
 		payment_status = 'refunded', refunded_at = UTC_TIMESTAMP(3), payout_status = 'refunded' WHERE id = ?`, orderID); err != nil {
 		return fmt.Errorf("cancel order: %w", err)
@@ -187,14 +192,26 @@ func cancelOrder(ctx context.Context, tx *sql.Tx, orderID, itemID, negID uint64)
 		return err
 	}
 	// 戻したものにだけ、探し直しの job を積む
-	if err := reopenItem(ctx, tx, itemID); err != nil {
+	if err := reopenItem(ctx, tx, itemID, status != string(domain.OrderShipped)); err != nil {
 		return err
 	}
 	return reopenIntent(ctx, tx, intentID)
 }
 
+// settleCancel は、出ている申請どおりに取り消しを成立させ、双方に知らせる。取引の行をロックした中で呼ぶ。
+func settleCancel(ctx context.Context, tx *sql.Tx, orderID, itemID, negID, buyer, seller uint64) error {
+	if err := cancelOrder(ctx, tx, orderID, itemID, negID); err != nil {
+		return err
+	}
+	if err := notify(ctx, tx, buyer, string(domain.NotifyCancelled), orderID); err != nil {
+		return err
+	}
+	return notify(ctx, tx, seller, string(domain.NotifyCancelled), orderID)
+}
+
 // RequestCancel は、取引の取り消しを申請する。
 // 購入者の申請で、未発送のまま発送の期限を過ぎていれば、相手の回答を待たずに成立させる（双方に知らせる）。
+// すでに申請が出ていても、この「すぐ成立する」場合だけは受け付ける（期限の前に出した申請に答えがないまま期限を過ぎたとき）。
 func (r *TradeRepository) RequestCancel(ctx context.Context, orderID uint64, by domain.Side, code domain.CancelReasonCode, reason string, now time.Time) (bool, error) {
 	immediate := false
 	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
@@ -206,27 +223,22 @@ func (r *TradeRepository) RequestCancel(ctx context.Context, orderID uint64, by 
 			Scan(&status, &reqBy, &shipBy, &buyer, &seller, &itemID, &negID); err != nil {
 			return fmt.Errorf("lock order: %w", err)
 		}
-		// 申請できるのは、受け取りの前（発送のあとでもよい）で、申請中でないとき
-		if (status != string(domain.OrderAwaitingShipment) && status != string(domain.OrderShipped)) || reqBy.Valid {
+		var deadline *time.Time
+		if shipBy.Valid {
+			deadline = &shipBy.Time
+		}
+		immediateNow := domain.CancelIsImmediate(by, domain.OrderStatus(status), deadline, now)
+		// 申請できるのは、受け取りの前（発送のあとでもよい）で、申請中でないとき（すぐ成立する場合を除く）
+		if (status != string(domain.OrderAwaitingShipment) && status != string(domain.OrderShipped)) || (reqBy.Valid && !immediateNow) {
 			return domain.ErrConflict
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE orders SET cancel_requested_by = ?, cancel_reason_code = ?, cancel_reason = ?, cancel_requested_at = UTC_TIMESTAMP(3) WHERE id = ?`,
 			string(by), string(code), nullString(reason), orderID); err != nil {
 			return fmt.Errorf("request cancel: %w", err)
 		}
-		var deadline *time.Time
-		if shipBy.Valid {
-			deadline = &shipBy.Time
-		}
-		if domain.CancelIsImmediate(by, domain.OrderStatus(status), deadline, now) {
+		if immediateNow {
 			immediate = true
-			if err := cancelOrder(ctx, tx, orderID, itemID, negID); err != nil {
-				return err
-			}
-			if err := notify(ctx, tx, buyer, string(domain.NotifyCancelled), orderID); err != nil {
-				return err
-			}
-			return notify(ctx, tx, seller, string(domain.NotifyCancelled), orderID)
+			return settleCancel(ctx, tx, orderID, itemID, negID, buyer, seller)
 		}
 		other := seller
 		if by == domain.SideSeller {
@@ -267,6 +279,62 @@ func (r *TradeRepository) RespondCancel(ctx context.Context, orderID uint64, by 
 		}
 		return notify(ctx, tx, requester, string(domain.NotifyCancelled), orderID)
 	})
+}
+
+// UnansweredCancels は、答えを待たずに成立させてよい取り消しの申請が出ている取引（domain.CancelSettlesWithoutAnswer と同じ条件）。
+func (r *TradeRepository) UnansweredCancels(ctx context.Context, now time.Time, limit int) ([]uint64, error) {
+	rows, err := r.db.QueryContext(ctx, `SELECT id FROM orders
+		WHERE status IN ('awaiting_shipment','shipped') AND cancel_requested_by IS NOT NULL
+		  AND (cancel_requested_at <= ? OR (cancel_requested_by = 'buyer' AND status = 'awaiting_shipment' AND ship_deadline < ?))
+		ORDER BY cancel_requested_at, id LIMIT ?`, now.Add(-domain.CancelAnswerWithin).UTC(), now.UTC(), limit)
+	if err != nil {
+		return nil, fmt.Errorf("unanswered cancels: %w", err)
+	}
+	defer rows.Close()
+	var out []uint64
+	for rows.Next() {
+		var id uint64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
+// SettleUnansweredCancel は、答えのないまま期限を過ぎた取り消しの申請を、申請どおりに成立させる。
+func (r *TradeRepository) SettleUnansweredCancel(ctx context.Context, orderID uint64, now time.Time) (bool, error) {
+	ok := false
+	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
+		var status string
+		var reqBy sql.NullString
+		var shipBy, reqAt sql.NullTime
+		var buyer, seller, itemID, negID uint64
+		err := tx.QueryRowContext(ctx, `SELECT status, cancel_requested_by, ship_deadline, cancel_requested_at, buyer_id, seller_id, item_id, negotiation_id FROM orders WHERE id = ? FOR UPDATE`, orderID).
+			Scan(&status, &reqBy, &shipBy, &reqAt, &buyer, &seller, &itemID, &negID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("lock order: %w", err)
+		}
+		if !reqBy.Valid {
+			return nil // そのあいだに相手が答えた
+		}
+		var deadline, requestedAt *time.Time
+		if shipBy.Valid {
+			deadline = &shipBy.Time
+		}
+		if reqAt.Valid {
+			requestedAt = &reqAt.Time
+		}
+		if !domain.CancelSettlesWithoutAnswer(domain.Side(reqBy.String), domain.OrderStatus(status), deadline, requestedAt, now) {
+			return nil
+		}
+		ok = true
+		return settleCancel(ctx, tx, orderID, itemID, negID, buyer, seller)
+	})
+	return ok, err
 }
 
 // Rate は、当事者が取引の相手を評価する（受け取り済みで、受け付け中の取引に、1人1回だけ）。

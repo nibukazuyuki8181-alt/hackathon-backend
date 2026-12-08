@@ -352,7 +352,7 @@ func (u *NegotiationUsecase) Orders(ctx context.Context, user domain.User) ([]Or
 func (u *NegotiationUsecase) Ship(ctx context.Context, user domain.User, orderID uint64) error {
 	err := u.reviews.Ship(ctx, orderID, user.ID, u.autoCompleteAt())
 	if errors.Is(err, domain.ErrConflict) {
-		return domain.NewError(domain.KindConflict, "cannot_ship", "この取引は発送の操作ができません")
+		return domain.NewError(domain.KindConflict, "cannot_ship", "この取引は発送の操作ができません。取り消しの申請が出ているときは、先に申請に答えてください")
 	}
 	return err
 }
@@ -459,7 +459,11 @@ func (u *NegotiationUsecase) Redo(ctx context.Context, user domain.User, id uint
 	}
 	err = u.negs.Redo(ctx, id, in)
 	if errors.Is(err, domain.ErrConflict) {
-		return domain.NewError(domain.KindConflict, "redo_limit", "交渉し直せるのは、1回の交渉につき1回までです")
+		// 1回使ったからか、そのあいだに購入された・取り消されたなどで、もうまとまった状態でないからかを分けて伝える
+		if used, uerr := u.negs.RedoUsed(ctx, id); uerr == nil && used {
+			return domain.NewError(domain.KindConflict, "redo_limit", "交渉し直せるのは、1回の交渉につき1回までです")
+		}
+		return errNotAgreed
 	}
 	return err
 }

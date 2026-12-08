@@ -86,7 +86,8 @@ func TestConversation_PartnerAvatarAndPrice(t *testing.T) {
 	}
 
 	// 金額がまとまって、購入を待っている間: 出品者には price を返さない（一覧でも同じ）
-	h = chatRouter(domain.Conversation{ID: 3, NegotiationID: 8, NegotiationStatus: domain.NegAgreed, ItemName: "充電器", ItemImage: "items/1/a.jpg", Price: &price})
+	// （購入者が質問を1通送ってある。送る前は、出品者には会話そのものを見せない。下の確認）
+	h = chatRouter(domain.Conversation{ID: 3, NegotiationID: 8, NegotiationStatus: domain.NegAgreed, ItemName: "充電器", ItemImage: "items/1/a.jpg", Price: &price, Last: &domain.Message{ID: 1, Body: "箱はありますか？"}})
 	for _, path := range []string{"/conversations/3", "/conversations"} {
 		rec = do(h, http.MethodGet, path, "token-v1", "")
 		if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "5700") || !strings.Contains(rec.Body.String(), `"price":null`) {
@@ -94,8 +95,19 @@ func TestConversation_PartnerAvatarAndPrice(t *testing.T) {
 		}
 	}
 
+	// 購入者がまだ何も送っていない購入の前の会話は、出品者には見せない（まとまったことが伝わらないように。12/8）
+	h = chatRouter(domain.Conversation{ID: 3, NegotiationID: 8, NegotiationStatus: domain.NegAgreed, ItemName: "充電器", Price: &price})
+	for path, want := range map[string]int{"/conversations/3": http.StatusNotFound, "/conversations/3/messages": http.StatusNotFound, "/conversations/3/partner": http.StatusNotFound} {
+		if rec := do(h, http.MethodGet, path, "token-v1", ""); rec.Code != want {
+			t.Errorf("%s before the buyer's first message: %d %s, want %d", path, rec.Code, rec.Body, want)
+		}
+	}
+	if rec := do(h, http.MethodGet, "/conversations", "token-v1", ""); rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != "[]" {
+		t.Errorf("/conversations before the buyer's first message: %d %s, want []", rec.Code, rec.Body)
+	}
+
 	// 金額がまとまっていない（交渉し直し中）・アイコンがない: price は null、partner_avatar_url は空文字（項目は必ずある）
-	h = chatRouter(domain.Conversation{ID: 3, NegotiationStatus: domain.NegRunning, ItemName: "充電器"})
+	h = chatRouter(domain.Conversation{ID: 3, NegotiationStatus: domain.NegRunning, ItemName: "充電器", Last: &domain.Message{ID: 1, Body: "箱はありますか？"}})
 	rec = do(h, http.MethodGet, "/conversations/3", "token-v1", "")
 	got = nil
 	_ = json.Unmarshal(rec.Body.Bytes(), &got)
@@ -109,7 +121,7 @@ func TestConversation_PartnerAvatarAndPrice(t *testing.T) {
 
 // GET /conversations/{id}/partner は、交渉・取引の画面の partner と同じ形。メールアドレスや本名は返さない。当事者だけが見られる。
 func TestConversationPartner_Shape(t *testing.T) {
-	h := chatRouter(domain.Conversation{ID: 3, NegotiationStatus: domain.NegDeclined, ItemName: "充電器"})
+	h := chatRouter(domain.Conversation{ID: 3, NegotiationStatus: domain.NegDeclined, ItemName: "充電器", Last: &domain.Message{ID: 1, Body: "箱はありますか？"}})
 	rec := do(h, http.MethodGet, "/conversations/3/partner", "token-v1", "")
 	var got map[string]any
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != http.StatusOK {

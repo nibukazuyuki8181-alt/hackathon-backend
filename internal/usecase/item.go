@@ -298,7 +298,8 @@ func sameAttributes(a, b []domain.Attribute) bool {
 // 進行中の交渉は、変更に合わせて取り消す（domain.ItemRepository.Update）:
 //   - 商品名・状態・説明・項目を変えた／売却の打診を止めた → すべて取り消して、判定からやり直す（同じ相手とも、もう一度交渉できる）
 //   - 「これ以上なら売る」を上げた → まとまっていた金額が届かないものだけ取り消す。下げたときは何も取り消さない
-//   - 交渉の進め方・配送 → 何も取り消さない（次の1手から効く）
+//   - 送料の負担を変えた → 金額がまとまっていたものを取り消す（同じ金額でも、購入者の負担が変わるため。12/8）
+//   - 交渉の進め方・配送の方法 → 何も取り消さない（次の1手から効く）
 //
 // いまと同じ値の送り直しは、変更に数えない（画面が全部の項目を送っても、交渉を取り消さない）。
 func (u *ItemUsecase) Update(ctx context.Context, user domain.User, id uint64, in UpdateItemInput) (domain.ItemDetail, error) {
@@ -412,6 +413,12 @@ func (u *ItemUsecase) Update(ctx context.Context, user domain.User, id uint64, i
 	}
 	if ch.AcceptOffers != nil && *ch.AcceptOffers == d.AcceptOffers {
 		ch.AcceptOffers = nil
+	}
+	if ch.ShippingMethod != nil && *ch.ShippingMethod == d.ShippingMethod {
+		ch.ShippingMethod = nil
+	}
+	if ch.ShippingPayer != nil && *ch.ShippingPayer == d.ShippingPayer {
+		ch.ShippingPayer = nil
 	}
 
 	rematch := d.Status == domain.ItemActive && ch.AffectsMatching()
