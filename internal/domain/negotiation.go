@@ -245,6 +245,7 @@ func CheckMove(in RefereeInput, mv Move) string {
 // 審判はこれを使い分けの誤りとして止めるので、交渉係が2回続けると、範囲が重なっていても不成立になっていた。
 // 直したあとの金額は相手の提示額そのもの。それが本人の範囲の内側（出品者は下限以上・購入者は上限以下）のときだけ直す。
 // 金額や手の種類のほかの誤りは直さない（審判がそのまま止める）。
+// 交渉係の発言は対案のつもりで書かれている（「この金額でご検討ください」など）ので、合意に直したときは、合意の一言に差し替える。
 func NormalizeMove(in RefereeInput, mv Move) Move {
 	if mv.Action != ActOffer && mv.Action != ActCounter {
 		return mv
@@ -256,14 +257,20 @@ func NormalizeMove(in RefereeInput, mv Move) Move {
 	switch in.Side {
 	case SideSeller:
 		if mv.Price <= *last && *last >= in.MinPrice {
-			mv.Action, mv.Price = ActAccept, *last
+			mv.Action, mv.Price, mv.Message = ActAccept, *last, normalizedAcceptMessage[SideSeller]
 		}
 	case SideBuyer:
 		if mv.Price >= *last && *last <= in.MaxPrice {
-			mv.Action, mv.Price = ActAccept, *last
+			mv.Action, mv.Price, mv.Message = ActAccept, *last, normalizedAcceptMessage[SideBuyer]
 		}
 	}
 	return mv
+}
+
+// normalizedAcceptMessage は、対案を合意に直したときに相手に見せる一言（金額・数字は入れない）。
+var normalizedAcceptMessage = map[Side]string{
+	SideSeller: "ご提示いただいた金額でお譲りします。どうぞよろしくお願いいたします。",
+	SideBuyer:  "ご提示いただいた金額で購入させていただきます。どうぞよろしくお願いいたします。",
 }
 
 // StaleAccept は、accept された提示が、もう有効でないか。
