@@ -211,6 +211,10 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 				} else if n > 0 {
 					slog.InfoContext(ctx, "embedded", "count", n)
 				}
+				// 答えのないまま期限を過ぎた取引の取り消しの申請を、申請どおりに成立させる（取引がいつまでも終わらないのを防ぐ）
+				if _, err := trades.SettleUnansweredCancels(ctx, cancelsPerTick); err != nil {
+					slog.WarnContext(ctx, "settle unanswered cancels failed", "error", err)
+				}
 				return nil
 			},
 			Seed:   func(ctx context.Context) (any, error) { return seeder.Reset(ctx) },
@@ -226,6 +230,9 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 
 // embedPerTick は、tick 1回の見回りで作るベクトルの数の上限（出品・探しもの、それぞれ）。
 const embedPerTick = 100
+
+// cancelsPerTick は、tick 1回の見回りで成立させる、答えのない取り消しの申請の数の上限。
+const cancelsPerTick = 20
 
 // seedUsers は、デモ用データの入れ直しで使う利用者まわり（会員と住所）をまとめる。
 type seedUsers struct {

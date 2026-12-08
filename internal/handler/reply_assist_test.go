@@ -40,7 +40,7 @@ func replyRouter(ai *replyAI, conv domain.Conversation, limit int) http.Handler 
 func TestReplySuggestions(t *testing.T) {
 	price := uint32(5700)
 	open := domain.Conversation{ID: 3, NegotiationID: 8, NegotiationStatus: domain.NegCompleted, OrderID: 9, OrderStatus: domain.OrderAwaitingShipment, ItemName: "充電器", Price: &price}
-	closed := domain.Conversation{ID: 3, NegotiationID: 8, NegotiationStatus: domain.NegFailed, ItemName: "充電器"}
+	closed := domain.Conversation{ID: 3, NegotiationID: 8, NegotiationStatus: domain.NegFailed, ItemName: "充電器", Last: &domain.Message{ID: 1, Body: "箱はありますか？"}}
 	cases := []struct {
 		name       string
 		path       string
@@ -89,7 +89,7 @@ func TestReplySuggestions(t *testing.T) {
 // 1日の上限を超えたら 429 ai_daily_limit（Gemini は呼ばない）。
 func TestReplySuggestions_DailyLimit(t *testing.T) {
 	ai := &replyAI{raw: []string{"はい", "いいえ"}}
-	h := replyRouter(ai, domain.Conversation{ID: 3, NegotiationStatus: domain.NegAgreed}, 2)
+	h := replyRouter(ai, domain.Conversation{ID: 3, NegotiationStatus: domain.NegAgreed, Last: &domain.Message{ID: 1, Body: "箱はありますか？"}}, 2)
 	for i := 0; i < 2; i++ {
 		if rec := do(h, http.MethodPost, "/conversations/3/reply-suggestions", "token-v1", ""); rec.Code != http.StatusOK {
 			t.Fatalf("suggest %d: %d %s", i+1, rec.Code, rec.Body)

@@ -329,6 +329,28 @@ func (u *TradeUsecase) RespondCancel(ctx context.Context, user domain.User, id u
 	return nil
 }
 
+// SettleUnansweredCancels は、答えのないまま期限を過ぎた取り消しの申請を、申請どおりに成立させる（tick ごとの見回り。12/8）。
+// 申請から3日たっても相手が答えないとき、または購入者の申請で、未発送のまま発送の期限を過ぎたとき。成立させた数を返す。
+func (u *TradeUsecase) SettleUnansweredCancels(ctx context.Context, limit int) (int, error) {
+	now := u.now()
+	ids, err := u.trades.UnansweredCancels(ctx, now, limit)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, id := range ids {
+		ok, err := u.trades.SettleUnansweredCancel(ctx, id, now)
+		if err != nil {
+			return n, err
+		}
+		if ok {
+			n++
+			slog.InfoContext(ctx, "unanswered cancel settled", "order_id", id)
+		}
+	}
+	return n, nil
+}
+
 // AutoComplete は、発送から一定の日数（既定 9日）がたった取引を、自動で受け取り済みにする（auto_complete_order の job）。
 // 購入者が押し忘れても、出品者の売上が止まらないようにする。取り消しの申請に答えが出ていなければ、出るまで待つ。
 func (u *TradeUsecase) AutoComplete(ctx context.Context, orderID uint64) error {

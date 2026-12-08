@@ -31,6 +31,61 @@ func TestCancelIsImmediate(t *testing.T) {
 	}
 }
 
+// 取り消しの申請に答えがないまま期限を過ぎたら、申請どおりに成立させる（12/8）。
+func TestCancelSettlesWithoutAnswer(t *testing.T) {
+	now := time.Date(2026, 12, 12, 0, 0, 0, 0, time.UTC)
+	old, recent := now.Add(-CancelAnswerWithin), now.Add(-CancelAnswerWithin+time.Second)
+	past, future := now.Add(-time.Second), now.Add(time.Second)
+	cases := []struct {
+		name        string
+		by          Side
+		status      OrderStatus
+		deadline    *time.Time
+		requestedAt *time.Time
+		want        bool
+	}{
+		{"3日たっても答えがない（出品者の申請）", SideSeller, OrderAwaitingShipment, &future, &old, true},
+		{"3日たっても答えがない（発送のあと）", SideBuyer, OrderShipped, &past, &old, true},
+		{"まだ3日たっていない", SideSeller, OrderAwaitingShipment, &future, &recent, false},
+		{"購入者の申請で、未発送のまま発送の期限を過ぎた", SideBuyer, OrderAwaitingShipment, &past, &recent, true},
+		{"発送の期限を過ぎても、発送のあとなら3日を待つ", SideBuyer, OrderShipped, &past, &recent, false},
+		{"受け取り済みの取引は対象外", SideBuyer, OrderDelivered, &past, &old, false},
+		{"取り消し済みの取引は対象外", SideBuyer, OrderCancelled, &past, &old, false},
+	}
+	for _, c := range cases {
+		if got := CancelSettlesWithoutAnswer(c.by, c.status, c.deadline, c.requestedAt, now); got != c.want {
+			t.Errorf("%s: got %v", c.name, got)
+		}
+	}
+}
+
+// 出品者には、購入の前の会話を、購入者が1通送るまで見せない（12/8）。購入者にはいつも見せる。当事者以外には見せない。
+func TestConversationVisibleTo(t *testing.T) {
+	const buyer, seller, other = 1, 2, 3
+	base := Conversation{BuyerID: buyer, SellerID: seller, NegotiationStatus: NegAgreed}
+	asked := base
+	asked.Last = &Message{ID: 1, SenderID: buyer}
+	ordered := base
+	ordered.OrderID = 9
+	cases := []struct {
+		name string
+		c    Conversation
+		user uint64
+		want bool
+	}{
+		{"購入者は、まとまった時点から見られる", base, buyer, true},
+		{"出品者は、購入者が送る前は見られない", base, seller, false},
+		{"出品者は、購入者が送ったあとは見られる", asked, seller, true},
+		{"出品者は、売れたあとは見られる", ordered, seller, true},
+		{"当事者以外は見られない", ordered, other, false},
+	}
+	for _, c := range cases {
+		if got := c.c.VisibleTo(c.user); got != c.want {
+			t.Errorf("%s: got %v", c.name, got)
+		}
+	}
+}
+
 // S2: 発送から9日たって、受け取りの確認も取り消しの申請もなければ、自動で受け取り済みにする。
 func TestAutoCompleteDecision(t *testing.T) {
 	now := time.Date(2026, 12, 13, 0, 0, 0, 0, time.UTC)

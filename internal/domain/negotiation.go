@@ -381,7 +381,8 @@ type NegotiationRepository interface {
 	// Record は、交渉がまだ running で手番が side、交渉係の発言の数が seen（この1手を考え始めたときの数）のままのときだけ、
 	// 1手を記録して状態を進める（1トランザクション）。
 	// 進んだら次の1手の job を積む。不成立なら組み合わせを閉じ、空いた枠で次の相手を探すように、マッチングの job を積み直す。
-	// 状態が変わっていれば ErrConflict。
+	// 状態が変わっていれば ErrConflict。まとまる1手の金額が、いまの出品の下限に届かないとき（考えている間に出品者が下限を上げた）も、
+	// 記録せずに交渉を取り消して ErrConflict。
 	Record(ctx context.Context, id uint64, side Side, seen int, mv Move, promptVersion string, out Outcome) error
 	// Fail は、交渉を不成立で終わらせる（違反の繰り返し・Gemini の失敗など）。
 	Fail(ctx context.Context, id uint64, reason string) error

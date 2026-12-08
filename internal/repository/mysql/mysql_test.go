@@ -1362,7 +1362,8 @@ func TestActiveConversationOfItemAndIntent(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()
 	items, intents, tr := NewItemRepository(db), NewIntentRepository(db), NewTradeRepository(db)
-	check := func(label string, itemID, intentID, buyerID uint64, want uint64) {
+	// wantItem は出品者が見る出品の詳細、want は購入者が見る探しもの（詳細と一覧）
+	checkBoth := func(label string, itemID, intentID, buyerID uint64, wantItem, want uint64) {
 		t.Helper()
 		d, err := items.FindDetail(ctx, itemID)
 		if err != nil {
@@ -1377,6 +1378,10 @@ func TestActiveConversationOfItemAndIntent(t *testing.T) {
 			t.Fatalf("%s: list = %+v %v", label, list, err)
 		}
 		for name, got := range map[string]*uint64{"item": d.ConversationID, "intent": it.ConversationID, "intent list": list[0].ConversationID} {
+			want := want
+			if name == "item" {
+				want = wantItem
+			}
 			switch {
 			case want == 0 && got != nil:
 				t.Errorf("%s: %s conversation = %d, want nil", label, name, *got)
@@ -1385,9 +1390,20 @@ func TestActiveConversationOfItemAndIntent(t *testing.T) {
 			}
 		}
 	}
+	check := func(label string, itemID, intentID, buyerID uint64, want uint64) {
+		t.Helper()
+		checkBoth(label, itemID, intentID, buyerID, want, want)
+	}
 	convOf := func(negID uint64) (id uint64) {
 		_ = db.QueryRow(`SELECT id FROM conversations WHERE negotiation_id = ?`, negID).Scan(&id)
 		return
+	}
+	cr := NewConversationRepository(db)
+	ask := func(conv, buyerID uint64) {
+		t.Helper()
+		if _, err := cr.Send(ctx, domain.Message{ConversationID: conv, SenderID: buyerID, Body: "箱はありますか？"}); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	// 金額がまとまった（確認待ち）→ 購入 → 発送 → 受け取りまで、同じやりとり
@@ -1396,6 +1412,9 @@ func TestActiveConversationOfItemAndIntent(t *testing.T) {
 	if conv == 0 {
 		t.Fatal("no conversation on agree")
 	}
+	// 出品者には、購入者が1通送るまで、購入の前の会話を出さない（まとまったことが伝わらないように。12/8）
+	checkBoth("agreed, no message yet", itemID, intentID, buyerID, 0, conv)
+	ask(conv, buyerID)
 	check("agreed", itemID, intentID, buyerID, conv)
 	if err := tr.SetAddress(ctx, buyerID, domain.Address{RecipientName: "山田 花子", PostalCode: "100-0001", Prefecture: "東京都", City: "千代田区", Street: "千代田1-1", Phone: "090-1234-5678"}); err != nil {
 		t.Fatal(err)
@@ -1419,6 +1438,7 @@ func TestActiveConversationOfItemAndIntent(t *testing.T) {
 
 	// 見送った（まとまらずに終わった）やりとりは出さない
 	negID2, itemID2, intentID2, _, buyerID2 := agreedNegotiation(t, db, "32")
+	ask(convOf(negID2), buyerID2)
 	check("agreed 2", itemID2, intentID2, buyerID2, convOf(negID2))
 	if err := NewReviewRepository(db).Decline(ctx, negID2); err != nil {
 		t.Fatal(err)

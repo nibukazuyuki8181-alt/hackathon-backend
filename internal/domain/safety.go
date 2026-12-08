@@ -77,6 +77,23 @@ func CancelIsImmediate(by Side, status OrderStatus, shipDeadline *time.Time, now
 	return by == SideBuyer && status == OrderAwaitingShipment && shipDeadline != nil && now.After(*shipDeadline)
 }
 
+// CancelAnswerWithin は、取り消しの申請に相手が答えるまでの期限（12/8）。
+// 過ぎても答えがなければ、申請どおり取り消しを成立させる（答えない側が不利になる形。取引がいつまでも終わらないのを防ぐ）。
+const CancelAnswerWithin = 3 * 24 * time.Hour
+
+// CancelSettlesWithoutAnswer は、出ている取り消しの申請を、相手の答えを待たずに成立させてよいか（12/8）。
+//   - 申請から CancelAnswerWithin がたっても、相手が答えていない
+//   - 購入者の申請で、未発送のまま発送の期限を過ぎた（申請したのが期限の前でも、期限を過ぎた時点で S3 の出口を使える）
+func CancelSettlesWithoutAnswer(by Side, status OrderStatus, shipDeadline, requestedAt *time.Time, now time.Time) bool {
+	if status != OrderAwaitingShipment && status != OrderShipped {
+		return false
+	}
+	if requestedAt != nil && !now.Before(requestedAt.Add(CancelAnswerWithin)) {
+		return true
+	}
+	return CancelIsImmediate(by, status, shipDeadline, now)
+}
+
 // AutoCompleteAction は、自動完了の仕事が動いたときにすること。
 type AutoCompleteAction int
 

@@ -63,14 +63,15 @@ func openConversation(ctx context.Context, tx *sql.Tx, negID uint64) error {
 	return nil
 }
 
-// reopenItem は、売れた出品（取引が取り消された）を募集中に戻し、止めた打診の受け付けも戻して、相手を探し直す job を積む。
-// 状態が違う（削除された など）なら何もしない。
-func reopenItem(ctx context.Context, tx *sql.Tx, itemID uint64) error {
-	res, err := tx.ExecContext(ctx, `UPDATE items SET status = 'active', accept_offers = TRUE, version = version + 1 WHERE id = ? AND status = 'sold'`, itemID)
+// reopenItem は、売れた出品（取引が取り消された）を募集中に戻す。状態が違う（削除された など）なら何もしない。
+// resume なら、売却の打診の受け付けも戻して、相手を探し直す job を積む。resume でなければ（発送のあとの取り消し。
+// 品物がまだ購入者の手元にある）、打診を止めた状態で戻す。出品者が品物を受け取ってから、商品の画面で再開する。
+func reopenItem(ctx context.Context, tx *sql.Tx, itemID uint64, resume bool) error {
+	res, err := tx.ExecContext(ctx, `UPDATE items SET status = 'active', accept_offers = ?, version = version + 1 WHERE id = ? AND status = 'sold'`, resume, itemID)
 	if err != nil {
 		return fmt.Errorf("reopen item: %w", err)
 	}
-	if n, _ := res.RowsAffected(); n == 0 {
+	if n, _ := res.RowsAffected(); n == 0 || !resume {
 		return nil
 	}
 	return enqueueJob(ctx, tx, string(domain.JobMatchItem), itemID)
@@ -145,7 +146,8 @@ type endOptions struct {
 	// keepPair が true なら、組み合わせを閉じない（条件を変えた・止めたとき）。あとで判定し直して、同じ相手ともう一度交渉できる。
 	// false なら閉じる（削除・売り切れ・ほかの商品を買った）。もうマッチングしない。
 	keepPair bool
-	// buyerNotice は、購入者に出すお知らせ（空なら出さない）。agreedOnly なら、金額がまとまっていた購入者にだけ出す。
+	// buyerNotice は、購入者に出すお知らせ（空なら出さない）。agreedOnly なら、候補として見えていた購入者にだけ出す
+	// （金額がまとまっていた人と、まとまったあと交渉し直している人。12/8 に後者を足した）。
 	buyerNotice domain.NotificationType
 	agreedOnly  bool
 	// reason は、終わった理由（domain.EndReason の値）。購入者が、終わった交渉をあとから開いたときに区別できるように残す
@@ -159,7 +161,7 @@ type endOptions struct {
 // where は交渉を選ぶ条件（n＝negotiations と m＝matches を使える）。交渉の行は ID の順にロックする
 // （行のロックは、いつも 出品 → 探しもの → 交渉 の順に取る）。取り消した数を返す。
 func endNegotiations(ctx context.Context, tx *sql.Tx, where string, args []any, o endOptions) (int, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT n.id, n.status, n.item_id, m.purchase_intent_id, n.buyer_id FROM negotiations n JOIN matches m ON m.id = n.match_id
+	rows, err := tx.QueryContext(ctx, `SELECT n.id, n.status, n.item_id, m.purchase_intent_id, n.buyer_id, n.buyer_redo_used FROM negotiations n JOIN matches m ON m.id = n.match_id
 		WHERE `+where+` AND n.status IN ('running','agreed') ORDER BY n.id FOR UPDATE OF n`, args...)
 	if err != nil {
 		return 0, fmt.Errorf("open negotiations: %w", err)
@@ -167,11 +169,12 @@ func endNegotiations(ctx context.Context, tx *sql.Tx, where string, args []any, 
 	type open struct {
 		negID, itemID, intentID, buyer uint64
 		status                         string
+		redo                           bool // まとまったあと、購入者が交渉し直している
 	}
 	var list []open
 	for rows.Next() {
 		var x open
-		if err := rows.Scan(&x.negID, &x.status, &x.itemID, &x.intentID, &x.buyer); err != nil {
+		if err := rows.Scan(&x.negID, &x.status, &x.itemID, &x.intentID, &x.buyer, &x.redo); err != nil {
 			rows.Close()
 			return 0, err
 		}
@@ -194,7 +197,7 @@ func endNegotiations(ctx context.Context, tx *sql.Tx, where string, args []any, 
 	}
 	items, intents := map[uint64]bool{}, map[uint64]bool{}
 	for _, x := range list {
-		if o.buyerNotice != "" && (!o.agreedOnly || x.status == string(domain.NegAgreed)) {
+		if o.buyerNotice != "" && (!o.agreedOnly || x.status == string(domain.NegAgreed) || x.redo) {
 			if err := notify(ctx, tx, x.buyer, string(o.buyerNotice), x.negID); err != nil {
 				return 0, err
 			}

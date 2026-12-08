@@ -54,8 +54,10 @@ func TestReplySuggest(t *testing.T) {
 	seller, buyer, other := domain.User{ID: 200}, domain.User{ID: 100, NotifyLang: domain.LangEn}, domain.User{ID: 300}
 	ordered := domain.Conversation{ID: 3, BuyerID: 100, SellerID: 200, NegotiationStatus: domain.NegCompleted, OrderID: 9, OrderStatus: domain.OrderAwaitingShipment,
 		ItemName: "Anker 充電器", Price: &price, ShipDeadline: &deadline}
-	agreed := domain.Conversation{ID: 3, BuyerID: 100, SellerID: 200, NegotiationStatus: domain.NegAgreed, ItemName: "Anker 充電器", Price: &price}
-	closed := domain.Conversation{ID: 3, BuyerID: 100, SellerID: 200, NegotiationStatus: domain.NegDeclined, ItemName: "Anker 充電器"}
+	// 購入の前の会話は、購入者が1通送ってから出品者に見える（12/8）
+	question := &domain.Message{ID: 1, SenderID: 100, Body: "箱はありますか？"}
+	agreed := domain.Conversation{ID: 3, BuyerID: 100, SellerID: 200, NegotiationStatus: domain.NegAgreed, ItemName: "Anker 充電器", Price: &price, Last: question}
+	closed := domain.Conversation{ID: 3, BuyerID: 100, SellerID: 200, NegotiationStatus: domain.NegDeclined, ItemName: "Anker 充電器", Last: question}
 	cancelling := ordered
 	cancelling.CancelRequestedBy = &buyerSide
 	asked := []domain.Message{{ID: 1, SenderID: 100, Body: "発送はいつごろですか？"}}
@@ -159,7 +161,7 @@ func TestReplySuggest_DailyLimit(t *testing.T) {
 	now := time.Date(2026, 12, 5, 23, 0, 0, 0, time.UTC)
 	usage := &memUsage{}
 	ai := &fakeSuggester{raw: []string{"はい", "いいえ"}}
-	convs := &replyConvs{conv: domain.Conversation{ID: 3, BuyerID: 1, SellerID: 2, NegotiationStatus: domain.NegAgreed}}
+	convs := &replyConvs{conv: domain.Conversation{ID: 3, BuyerID: 1, SellerID: 2, NegotiationStatus: domain.NegAgreed, Last: &domain.Message{ID: 1, SenderID: 1}}}
 	uc := NewReplyUsecase(convs, ai).WithDailyLimit(usage, 2, func() time.Time { return now })
 	alice, bob := domain.User{ID: 1}, domain.User{ID: 2}
 

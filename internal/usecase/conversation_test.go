@@ -24,7 +24,7 @@ func (m *partnerConvs) Find(_ context.Context, id uint64) (domain.Conversation, 
 // 相手のプロフィールは、当事者だけが見られる。相手の ID で組み立てる（自分のものではない）。
 func TestConversationPartner(t *testing.T) {
 	ctx := context.Background()
-	convs := &partnerConvs{conv: domain.Conversation{ID: 3, BuyerID: 100, SellerID: 200, NegotiationStatus: domain.NegDeclined}}
+	convs := &partnerConvs{conv: domain.Conversation{ID: 3, BuyerID: 100, SellerID: 200, NegotiationStatus: domain.NegDeclined, Last: &domain.Message{ID: 1, SenderID: 100}}}
 	var asked []uint64
 	profile := func(_ context.Context, id uint64) (domain.PublicProfile, error) {
 		asked = append(asked, id)

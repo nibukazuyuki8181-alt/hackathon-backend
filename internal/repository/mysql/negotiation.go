@@ -83,8 +83,10 @@ func (r *NegotiationRepository) Find(ctx context.Context, id uint64) (domain.Neg
 }
 
 // Record は1手を記録して状態を進める。交渉が running で手番が side、発言の数が seen のままのときだけ（二重実行を防ぐ）。
+// まとまる1手の金額が、いまの出品の下限に届かなければ、記録せずに交渉を取り消し、ErrConflict を返す。
 func (r *NegotiationRepository) Record(ctx context.Context, id uint64, side domain.Side, seen int, mv domain.Move, promptVersion string, out domain.Outcome) error {
-	return inTx(ctx, r.db, func(tx *sql.Tx) error {
+	belowMin := false
+	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
 		var status string
 		var next sql.NullString
 		if err := tx.QueryRowContext(ctx, `SELECT status, next_turn FROM negotiations WHERE id = ? FOR UPDATE`, id).Scan(&status, &next); err != nil {
@@ -100,6 +102,22 @@ func (r *NegotiationRepository) Record(ctx context.Context, id uint64, side doma
 		}
 		if count != seen {
 			return domain.ErrConflict
+		}
+		// まとまる1手は、出品の「これ以上なら売る」をここで読み直して確かめる（12/8）。交渉係は1手を考える前に下限を読むので、
+		// 考えている間に出品者が下限を上げると、古い下限でまとまりうる。読み直しはロックを取らない読み取りなので、
+		// 出品の変更と重なっても待ち合わせにならない（変更が先に確定していればここで気づき、あとなら変更の側がこの交渉を取り消す）。
+		if out.Status == domain.NegAgreed && out.Agreed != nil {
+			var min sql.NullInt64
+			if err := tx.QueryRowContext(ctx, `SELECT i.min_price FROM items i JOIN negotiations n ON n.item_id = i.id WHERE n.id = ?`, id).Scan(&min); err != nil {
+				return fmt.Errorf("current min price: %w", err)
+			}
+			if min.Valid && int64(*out.Agreed) < min.Int64 {
+				// 出品者が内容を変えたときと同じ扱い: 取り消して、組み合わせは閉じない（新しい下限で判定し直し、もう一度交渉できる）
+				belowMin = true
+				_, err := endNegotiations(ctx, tx, "n.id = ?", []any{id},
+					endOptions{keepPair: true, buyerNotice: domain.NotifyFailed, agreedOnly: true, reason: domain.EndChanged, rematchIntents: true})
+				return err
+			}
 		}
 		var price any
 		if mv.Price > 0 {
@@ -156,6 +174,11 @@ func (r *NegotiationRepository) Record(ctx context.Context, id uint64, side doma
 		}
 		return nil
 	})
+	if err == nil && belowMin {
+		// 取り消しは確定した。この1手は記録していないので、呼び出し側には「ほかの処理が先に進めた」と同じに返す
+		return domain.ErrConflict
+	}
+	return err
 }
 
 // Fail は、交渉を不成立で終わらせる（running のときだけ）。
@@ -203,8 +226,7 @@ func (r *NegotiationRepository) Redo(ctx context.Context, id uint64, in domain.I
 	return inTx(ctx, r.db, func(tx *sql.Tx) error {
 		var status string
 		var used bool
-		var seller uint64
-		if err := tx.QueryRowContext(ctx, `SELECT status, buyer_redo_used, seller_id FROM negotiations WHERE id = ? FOR UPDATE`, id).Scan(&status, &used, &seller); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT status, buyer_redo_used FROM negotiations WHERE id = ? FOR UPDATE`, id).Scan(&status, &used); err != nil {
 			return fmt.Errorf("lock negotiation: %w", err)
 		}
 		if status != string(domain.NegAgreed) || used {
@@ -223,10 +245,8 @@ func (r *NegotiationRepository) Redo(ctx context.Context, id uint64, in domain.I
 			id, price, nullString(in.Note)); err != nil {
 			return fmt.Errorf("insert instruction: %w", err)
 		}
-		// 出品者にだけ「交渉し直しになった」と知らせる（指示の中身は知らせない）
-		if err := notify(ctx, tx, seller, string(domain.NotifyRedoRequested), id); err != nil {
-			return err
-		}
+		// 出品者には知らせない（12/8）。出品者は、金額がまとまったこと自体を知らされていない（見えるのは人数だけ）ので、
+		// 「交渉し直しになった」と知らせると、まとまっていたことが分かってしまう
 		return enqueueJob(ctx, tx, string(domain.JobNegotiateTurn), id)
 	})
 }

@@ -44,7 +44,7 @@ var errSuggestFailed = domain.NewError(domain.KindUnavailable, "suggest_failed",
 // 文案は domain.NormalizeReplySuggestions を通す（送れない文案は捨てる）。1つも残らなければ 503 suggest_failed。
 func (u *ReplyUsecase) Suggest(ctx context.Context, user domain.User, id uint64) ([]string, error) {
 	c, err := u.convs.Find(ctx, id)
-	if errors.Is(err, domain.ErrNotFound) || (err == nil && c.BuyerID != user.ID && c.SellerID != user.ID) {
+	if errors.Is(err, domain.ErrNotFound) || (err == nil && !c.VisibleTo(user.ID)) {
 		return nil, errConvNotFound
 	}
 	if err != nil {

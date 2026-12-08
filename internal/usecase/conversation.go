@@ -61,10 +61,10 @@ func (u *ConversationUsecase) view(ctx context.Context, user domain.User, c doma
 	return ConversationView{Conversation: c, Role: role, PartnerName: p.DisplayName, PartnerID: partner, PartnerAvatar: p.AvatarName}, nil
 }
 
-// Get は会話。当事者以外は「見つからない」と同じにする。
+// Get は会話。当事者以外（と、出品者に見せない会話。domain.Conversation.VisibleTo）は「見つからない」と同じにする。
 func (u *ConversationUsecase) Get(ctx context.Context, user domain.User, id uint64) (ConversationView, error) {
 	c, err := u.convs.Find(ctx, id)
-	if errors.Is(err, domain.ErrNotFound) || (err == nil && c.BuyerID != user.ID && c.SellerID != user.ID) {
+	if errors.Is(err, domain.ErrNotFound) || (err == nil && !c.VisibleTo(user.ID)) {
 		return ConversationView{}, errConvNotFound
 	}
 	if err != nil {
@@ -80,7 +80,7 @@ func (u *ConversationUsecase) Partner(ctx context.Context, user domain.User, id 
 		return domain.PublicProfile{}, errNoProfile
 	}
 	c, err := u.convs.Find(ctx, id)
-	if errors.Is(err, domain.ErrNotFound) || (err == nil && c.BuyerID != user.ID && c.SellerID != user.ID) {
+	if errors.Is(err, domain.ErrNotFound) || (err == nil && !c.VisibleTo(user.ID)) {
 		return domain.PublicProfile{}, errConvNotFound
 	}
 	if err != nil {
@@ -101,6 +101,9 @@ func (u *ConversationUsecase) List(ctx context.Context, user domain.User) ([]Con
 	}
 	out := make([]ConversationView, 0, len(cs))
 	for _, c := range cs {
+		if !c.VisibleTo(user.ID) {
+			continue // 出品者には、購入者がまだ何も送っていない購入の前の会話を見せない
+		}
 		v, err := u.view(ctx, user, c)
 		if err != nil {
 			return nil, err
