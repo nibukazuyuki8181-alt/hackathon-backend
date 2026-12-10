@@ -116,6 +116,7 @@ docker build -t hackathon-backend .   # Cloud Run と同じコンテナを作る
 ```
 go run ./cmd/evalnego              # scripts/eval/scenarios.json の組み合わせを、決めた回数ずつ回す
 go run ./cmd/evalnego -repeat 1 -only narrow
+go run ./cmd/evalnego -merge a.json,b.json   # 分けて回した結果（-only ごとなど）を、1つの表にまとめ直す
 ```
 
 結果は [docs/eval/](docs/eval/) に、表（Markdown）とすべてのやりとり（JSON）で残します。
