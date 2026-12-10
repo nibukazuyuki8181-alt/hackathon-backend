@@ -10,6 +10,7 @@
 //
 //	go run ./cmd/evalnego                    # すべての組み合わせを scenarios.json の repeat 回ずつ
 //	go run ./cmd/evalnego -repeat 1 -only narrow
+//	go run ./cmd/evalnego -merge a.json,b.json   # 分けて回した結果を、1つの表にまとめ直す（Gemini は呼ばない）
 package main
 
 import (
@@ -38,6 +39,7 @@ func main() {
 	repeat := flag.Int("repeat", 0, "1つの組み合わせを回す回数（0 ならファイルの repeat）")
 	only := flag.String("only", "", "この id の組み合わせだけ回す（カンマ区切り）")
 	parallel := flag.Int("parallel", 6, "同時に進める交渉の数")
+	merge := flag.String("merge", "", "分けて回した結果の JSON（カンマ区切り）を、1つの表にまとめ直す")
 	flag.Parse()
 
 	var file ScenarioFile
@@ -66,6 +68,12 @@ func main() {
 				scenarios = append(scenarios, s)
 			}
 		}
+	}
+
+	if *merge != "" {
+		results, calls, wall := loadResults(strings.Split(*merge, ","))
+		write(*outDir, summarize(scenarios, results, calls, wall), results)
+		return
 	}
 
 	ctx := context.Background()
@@ -121,13 +129,17 @@ func main() {
 	}
 	wg.Wait()
 
-	rep := summarize(scenarios, results, counted.calls(), time.Since(started))
+	write(*outDir, summarize(scenarios, results, counted.calls(), time.Since(started)), results)
+}
+
+// write は、表（Markdown）とすべてのやりとり（JSON）を書き出す。
+func write(outDir string, rep Report, results []Result) {
 	stamp := time.Now().Format("2006-01-02-1504")
-	if err := os.MkdirAll(*outDir, 0o755); err != nil {
+	if err := os.MkdirAll(outDir, 0o755); err != nil {
 		log.Fatal(err)
 	}
-	mdPath := filepath.Join(*outDir, "negotiation-"+stamp+".md")
-	jsonPath := filepath.Join(*outDir, "negotiation-"+stamp+".json")
+	mdPath := filepath.Join(outDir, "negotiation-"+stamp+".md")
+	jsonPath := filepath.Join(outDir, "negotiation-"+stamp+".json")
 	if err := os.WriteFile(mdPath, []byte(rep.markdown(filepath.Base(jsonPath))), 0o644); err != nil {
 		log.Fatal(err)
 	}
@@ -137,6 +149,29 @@ func main() {
 	}
 	fmt.Fprintf(os.Stderr, "\n書き出しました: %s / %s\n\n", mdPath, jsonPath)
 	fmt.Print(rep.markdown(filepath.Base(jsonPath)))
+}
+
+// loadResults は、書き出した JSON から交渉を読み戻す。Gemini を呼んだ回数とかかった時間は足し合わせる。
+func loadResults(paths []string) ([]Result, int, time.Duration) {
+	var results []Result
+	calls, wall := 0, 0.0
+	for _, p := range paths {
+		raw, err := os.ReadFile(strings.TrimSpace(p))
+		if err != nil {
+			log.Fatal(err)
+		}
+		var f struct {
+			Summary      Report   `json:"summary"`
+			Negotiations []Result `json:"negotiations"`
+		}
+		if err := json.Unmarshal(raw, &f); err != nil {
+			log.Fatalf("%s: %v", p, err)
+		}
+		results = append(results, f.Negotiations...)
+		calls += f.Summary.AgentCalls
+		wall += f.Summary.WallSeconds
+	}
+	return results, calls, time.Duration(wall * float64(time.Second))
 }
 
 // runOne は、1件の交渉を、終わるまで本番の Turn で1手ずつ進める。

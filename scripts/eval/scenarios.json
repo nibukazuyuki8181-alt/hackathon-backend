@@ -26,6 +26,14 @@
         "required": [{ "key": "capacity", "op": "gte", "value": "10000mAh" }], "preferred": [] }
     },
     {
+      "id": "wide-both-firm",
+      "note": "同じ範囲。両方じっくり",
+      "item": { "category": "モバイルバッテリー", "name": "Anker モバイルバッテリー 10000mAh", "condition": "good", "description": "半年ほど使いました。目立った傷はありません。充電ケーブルが付きます。", "min_price": 5000, "style": "firm",
+        "attributes": [{ "key": "brand", "value": "Anker" }, { "key": "capacity", "value": "10000mAh" }, { "key": "accessories", "value": "充電ケーブル" }] },
+      "intent": { "summary": "1万mAh 前後のモバイルバッテリー", "desired_condition": "fair", "max_price": 9000, "style": "firm",
+        "required": [{ "key": "capacity", "op": "gte", "value": "10000mAh" }], "preferred": [] }
+    },
+    {
       "id": "narrow",
       "note": "重なりが狭い（下限 8,000・上限 8,300）",
       "item": { "category": "ワイヤレスイヤホン", "name": "ソニー WF-1000XM4", "condition": "good", "description": "1年ほど使用。ケースに小さな擦れがあります。イヤーピースは予備も付けます。", "min_price": 8000, "style": "balanced",
