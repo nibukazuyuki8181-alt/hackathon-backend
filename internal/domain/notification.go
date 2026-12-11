@@ -11,7 +11,7 @@ type NotificationType string
 const (
 	NotifyBuyerFound    NotificationType = "buyer_found"      // 出品者へ: 買い手が見つかり、金額の相談を始めた
 	NotifyItemFound     NotificationType = "item_found"       // 購入者へ: 探しものに合う商品が見つかり、相談を始めた
-	NotifyAgreed        NotificationType = "agreed"           // 購入者へ: 金額がまとまった。購入手続きをしてください
+	NotifyAgreed        NotificationType = "agreed"           // 購入者へ: 金額がまとまり、候補に加わった
 	NotifyRedoRequested NotificationType = "redo_requested"   // 出品者へ: 購入者が交渉し直しを始めた（12/8 から出さない。前に出したお知らせの表示のために残す）
 	NotifySold          NotificationType = "sold"             // 出品者へ: 売れた。発送してください（RefID は取引）
 	NotifyPurchased     NotificationType = "purchased"        // 購入者へ: 購入した（RefID は取引）
@@ -65,7 +65,7 @@ func MailFor(t NotificationType, url string, lang Lang) Mail {
 		subject := map[NotificationType]string{
 			NotifyBuyerFound:    "A buyer was found",
 			NotifyItemFound:     "An item matching your want was found",
-			NotifyAgreed:        "A price was agreed. Please complete your purchase",
+			NotifyAgreed:        "A price was agreed and the item was added to your candidates",
 			NotifyRedoRequested: "The buyer restarted the negotiation",
 			NotifySold:          "Your item sold. Please ship it",
 			NotifyPurchased:     "Your purchase is complete",
@@ -91,7 +91,7 @@ func MailFor(t NotificationType, url string, lang Lang) Mail {
 	subject := map[NotificationType]string{
 		NotifyBuyerFound:    "買い手が見つかりました",
 		NotifyItemFound:     "探しものに合う商品が見つかりました",
-		NotifyAgreed:        "金額がまとまりました。購入手続きをしてください",
+		NotifyAgreed:        "金額がまとまり、候補に加わりました",
 		NotifyRedoRequested: "購入者が交渉し直しを始めました",
 		NotifySold:          "売れました。発送してください",
 		NotifyPurchased:     "購入しました",
