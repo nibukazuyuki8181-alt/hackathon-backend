@@ -171,6 +171,11 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 		db.Close()
 		return handler.Deps{}, nil, err
 	}
+	history, err := usecase.NewHistoryUsecase(mysql.NewUserRepository(db), mysql.NewCategoryRepository(db), mysql.NewHistoryRepository(db), time.Now)
+	if err != nil {
+		db.Close()
+		return handler.Deps{}, nil, err
+	}
 	trades := usecase.NewTradeUsecase(mysql.NewTradeRepository(db), mysql.NewReviewRepository(db), mysql.NewUserRepository(db),
 		negotiator.Profile, cfg.ShippingStep, time.Now).WithItems(mysql.NewItemRepository(db))
 	runner.Handle(domain.JobAutoCompleteOrder, trades.AutoComplete)
@@ -217,8 +222,9 @@ func build(ctx context.Context, cfg config.Config) (handler.Deps, func(), error)
 				}
 				return nil
 			},
-			Seed:   func(ctx context.Context) (any, error) { return seeder.Reset(ctx) },
-			Sample: func(ctx context.Context, email string) (any, error) { return sampler.Fill(ctx, email) },
+			Seed:    func(ctx context.Context) (any, error) { return seeder.Reset(ctx) },
+			Sample:  func(ctx context.Context, email string) (any, error) { return sampler.Fill(ctx, email) },
+			History: func(ctx context.Context, email string) (any, error) { return history.Fill(ctx, email) },
 			MailTest: func(ctx context.Context) error {
 				return mailer.Send(ctx, mail.Address(cfg.MailFrom), domain.Mail{Subject: "【wanted】メール送信の確認", Body: "wanted からのメール送信の確認です。このメールが届いていれば、通知メールを送れます。"})
 			},

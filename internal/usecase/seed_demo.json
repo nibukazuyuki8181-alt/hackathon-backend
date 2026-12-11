@@ -1,12 +1,12 @@
 {
  "seller": {
   "email": "partner-seller@wanted.example",
-  "display_name": "テスト用の売り手",
+  "display_name": "みほんの売り手",
   "bio": "デモ用の相手役です。取引内容の確認は自動で行います。"
  },
  "buyer": {
   "email": "partner-buyer@wanted.example",
-  "display_name": "テスト用の買い手",
+  "display_name": "みほんの買い手",
   "bio": "デモ用の相手役です。取引内容の確認は自動で行います。"
  },
  "items": [

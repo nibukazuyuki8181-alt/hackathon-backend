@@ -1335,7 +1335,7 @@ for path, its, (text, summary, maxp) in D:
     intents.append({'category':path,'text':text,'summary':summary,'condition':'poor','max_price':maxp,'style':'quick','required':[],'preferred':[]})
 for path,text,summary,maxp in MID:
     intents.append({'category':path,'text':text,'summary':summary,'condition':'poor','max_price':maxp,'style':'balanced','required':[],'preferred':[]})
-seller={'email':'partner-seller@wanted.example','display_name':'テスト用の売り手','bio':'デモ用の相手役です。取引内容の確認は自動で行います。'}
-buyer={'email':'partner-buyer@wanted.example','display_name':'テスト用の買い手','bio':'デモ用の相手役です。取引内容の確認は自動で行います。'}
+seller={'email':'partner-seller@wanted.example','display_name':'みほんの売り手','bio':'デモ用の相手役です。取引内容の確認は自動で行います。'}
+buyer={'email':'partner-buyer@wanted.example','display_name':'みほんの買い手','bio':'デモ用の相手役です。取引内容の確認は自動で行います。'}
 json.dump({'seller':seller,'buyer':buyer,'items':items,'intents':intents}, open(sys.argv[1],'w'), ensure_ascii=False, indent=1)
 print(len(items),'items',len(intents),'intents',len(D),'leaves covered')

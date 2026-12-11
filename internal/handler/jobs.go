@@ -35,6 +35,8 @@ type TickConfig struct {
 	Seed func(ctx context.Context) (any, error)
 	// Sample は、指定した会員に見本の出品と探しものを入れる（Cloud Scheduler の証明が必要。発表の準備用）。
 	Sample func(ctx context.Context, email string) (any, error)
+	// History は、指定した会員に取引の履歴の見本を入れる（Cloud Scheduler の証明が必要。発表の準備用）。
+	History func(ctx context.Context, email string) (any, error)
 }
 
 // sample は、指定した会員への見本の投入。本文は {"email": "..."}。
@@ -57,6 +59,29 @@ func (c TickConfig) sample(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	slog.InfoContext(r.Context(), "sample done", "result", res)
+	writeJSON(w, http.StatusOK, res)
+}
+
+// history は、指定した会員への取引の履歴の見本の投入。本文は {"email": "..."}。
+func (c TickConfig) history(w http.ResponseWriter, r *http.Request) {
+	if !c.verify(r) || c.History == nil {
+		writeError(w, r, errTickForbidden)
+		return
+	}
+	var req struct {
+		Email string `json:"email"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil || req.Email == "" {
+		writeError(w, r, domain.NewError(domain.KindBadRequest, "invalid_json", "入力の形式が正しくありません"))
+		return
+	}
+	res, err := c.History(r.Context(), req.Email)
+	if err != nil {
+		slog.ErrorContext(r.Context(), "history failed", "error", err)
+		writeError(w, r, err)
+		return
+	}
+	slog.InfoContext(r.Context(), "history done", "result", res)
 	writeJSON(w, http.StatusOK, res)
 }
 
