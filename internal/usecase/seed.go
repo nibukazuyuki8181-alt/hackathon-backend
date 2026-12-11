@@ -11,7 +11,7 @@ import (
 	"github.com/nibukazuyuki8181-alt/hackathon-backend/internal/domain"
 )
 
-// seed_demo.json は、デモラウンドテーブル用の相手役データ（テスト用の売り手の出品と、テスト用の買い手の探しもの）。
+// seed_demo.json は、デモラウンドテーブル用の相手役データ（みほんの売り手の出品と、みほんの買い手の探しもの）。
 //
 //go:embed seed_demo.json
 var demoSeedJSON []byte
@@ -63,7 +63,7 @@ type SeedUsers interface {
 }
 
 // demoAddress は、相手役の発送先（架空の住所）。来場者が相手役に売ったとき、取引の画面の発送先に出る。
-var demoAddress = domain.Address{RecipientName: "テスト用の買い手", PostalCode: "100-0000", Prefecture: "東京都", City: "テスト市",
+var demoAddress = domain.Address{RecipientName: "みほんの買い手", PostalCode: "100-0000", Prefecture: "東京都", City: "テスト市",
 	Street: "見本町1-2-3", Building: "wanted テスト用", Phone: "03-0000-0000"}
 
 // SeedImagePrefix は、相手役の出品の写真を置く場所。利用者がアップロードした写真（items/…）とは分けてある。

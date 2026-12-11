@@ -1,0 +1,140 @@
+{
+  "rename": {
+    "partner-seller@wanted.example": "みほんの売り手",
+    "partner-buyer@wanted.example": "みほんの買い手"
+  },
+  "partners": {
+    "haru": { "email": "history-haru@wanted.example", "display_name": "はる", "bio": "デモ用の見本のアカウントです。" },
+    "mana": { "email": "history-mana@wanted.example", "display_name": "mana", "bio": "デモ用の見本のアカウントです。" },
+    "takenoko": { "email": "history-takenoko@wanted.example", "display_name": "たけのこ", "bio": "デモ用の見本のアカウントです。" },
+    "yuki": { "email": "history-yuki@wanted.example", "display_name": "ゆうき", "bio": "デモ用の見本のアカウントです。" },
+    "ken": { "email": "history-ken@wanted.example", "display_name": "Ken", "bio": "デモ用の見本のアカウントです。" },
+    "misaki": { "email": "history-misaki@wanted.example", "display_name": "みさき", "bio": "デモ用の見本のアカウントです。" }
+  },
+  "trades": [
+    {
+      "role": "buy", "partner": "yuki", "seed_item": "Logicool MX Master 3",
+      "min_price": 5000, "price": 5800, "want": "在宅ワーク用の静かなマウス。ロジクールだとうれしい", "want_summary": "在宅ワーク用のマウス（ロジクール優先）", "want_max": 7000,
+      "shipping_method": "takkyubin", "status": "delivered", "days_ago": 88, "ship_hours": 20, "receive_hours": 62,
+      "messages": [
+        { "from": "partner", "hours": 1, "text": "ご購入ありがとうございます。明日の午前中に発送します。" },
+        { "from": "me", "hours": 2, "text": "よろしくお願いします！" },
+        { "from": "partner", "hours": 20, "text": "宅急便で発送しました。明後日には届く予定です。" },
+        { "from": "me", "hours": 63, "text": "届きました。思っていたよりきれいでうれしいです。ありがとうございました。" }
+      ],
+      "rating_me": { "stars": 5, "comment": "丁寧に梱包していただきました。ありがとうございました。" },
+      "rating_partner": { "stars": 5, "comment": "スムーズなお取引ありがとうございました。" }
+    },
+    {
+      "role": "sell", "partner": "ken", "seed_item": "ゼルダの伝説 ティアーズ オブ ザ キングダム",
+      "min_price": 4500, "price": 4800, "want": "ゼルダの新しいソフトを遊びたい", "want_summary": "ゼルダの伝説の新作ソフト", "want_max": 5500,
+      "shipping_method": "nekopos", "status": "delivered", "days_ago": 80, "ship_hours": 18, "receive_hours": 50,
+      "messages": [
+        { "from": "partner", "hours": 0.5, "text": "購入しました。よろしくお願いします。" },
+        { "from": "me", "hours": 1.5, "text": "ありがとうございます。明日ネコポスで発送します。" },
+        { "from": "partner", "hours": 51, "text": "無事に届きました。ありがとうございました！" }
+      ],
+      "rating_me": { "stars": 5, "comment": "すぐに受け取っていただき、ありがとうございました。" },
+      "rating_partner": { "stars": 5, "comment": "発送が早くて助かりました。" }
+    },
+    {
+      "role": "buy", "partner": "mana", "seed_item": "アロマディフューザー",
+      "min_price": 1200, "price": 1400, "want": "寝室で使うアロマディフューザー", "want_summary": "寝室用のアロマディフューザー", "want_max": 2000,
+      "shipping_method": "compact", "status": "delivered", "days_ago": 67, "ship_hours": 26, "receive_hours": 70,
+      "messages": [
+        { "from": "partner", "hours": 2, "text": "ご購入ありがとうございます。明日発送しますね。" },
+        { "from": "me", "hours": 71, "text": "受け取りました。ありがとうございました。" }
+      ],
+      "rating_me": { "stars": 5, "comment": "説明どおりの品でした。" },
+      "rating_partner": { "stars": 5, "comment": "ありがとうございました。" }
+    },
+    {
+      "role": "sell", "partner": "misaki", "seed_item": "白のデスクライト",
+      "min_price": 1500, "price": 1600, "want": "勉強机に置くライトがほしい。白がいい", "want_summary": "白いデスクライト", "want_max": 2500,
+      "shipping_method": "takkyubin", "status": "delivered", "days_ago": 58, "ship_hours": 22, "receive_hours": 60,
+      "messages": [
+        { "from": "me", "hours": 1, "text": "ご購入ありがとうございます。明日の夕方に発送予定です。" },
+        { "from": "partner", "hours": 2, "text": "よろしくお願いします。" }
+      ],
+      "rating_me": { "stars": 5, "comment": "ありがとうございました。" },
+      "rating_partner": { "stars": 5, "comment": "きれいな状態で届きました。" }
+    },
+    {
+      "role": "buy", "partner": "haru", "seed_item": "Kindle Paperwhite（第11世代）8GB",
+      "min_price": 8000, "price": 8600, "want": "Kindle がほしい。お風呂でも読みたいので防水のもの", "want_summary": "防水の Kindle", "want_max": 10000,
+      "shipping_method": "takkyubin", "status": "delivered", "days_ago": 41, "ship_hours": 40, "receive_hours": 96,
+      "messages": [
+        { "from": "partner", "hours": 3, "text": "ご購入ありがとうございます。仕事の都合で、発送は明後日になります。すみません。" },
+        { "from": "me", "hours": 4, "text": "承知しました。よろしくお願いします。" },
+        { "from": "me", "hours": 97, "text": "届きました。画面もきれいでした。ありがとうございました。" }
+      ],
+      "rating_me": { "stars": 4, "comment": "説明どおりの品でした。届くまで少し時間がかかりました。" },
+      "rating_partner": { "stars": 5, "comment": "お待たせしてすみませんでした。ありがとうございました。" }
+    },
+    {
+      "role": "sell", "partner": "mana", "seed_item": "Sony SRS-XB13 防水スピーカー",
+      "min_price": 3000, "price": 3400, "want": "お風呂で使える小さいスピーカー", "want_summary": "防水の小型スピーカー", "want_max": 4500,
+      "shipping_method": "compact", "status": "delivered", "days_ago": 35, "ship_hours": 16, "receive_hours": 52,
+      "messages": [
+        { "from": "partner", "hours": 0.5, "text": "購入しました。ストラップは付いていますか？" },
+        { "from": "me", "hours": 1, "text": "はい、付いています。明日発送しますね。" },
+        { "from": "partner", "hours": 53, "text": "届きました。音もきれいです。ありがとうございました。" }
+      ],
+      "rating_me": { "stars": 5, "comment": "ありがとうございました。" },
+      "rating_partner": { "stars": 4, "comment": "少し使用感はありましたが、音はきれいでした。" }
+    },
+    {
+      "role": "buy", "partner": "takenoko", "seed_item": "ハリオ コーヒードリッパー セット",
+      "min_price": 1200, "price": 1300, "want": "ハンドドリップを始めたい。ドリッパーのセット", "want_summary": "コーヒードリッパーのセット", "want_max": 2000,
+      "shipping_method": "takkyubin", "status": "delivered", "days_ago": 22, "ship_hours": 20, "receive_hours": 58,
+      "messages": [
+        { "from": "partner", "hours": 1, "text": "ご購入ありがとうございます。割れ物なので、しっかり包んで送ります。" },
+        { "from": "me", "hours": 59, "text": "受け取りました。丁寧な梱包ありがとうございました。" }
+      ],
+      "rating_me": { "stars": 5, "comment": "割れないように丁寧に包まれていました。" },
+      "rating_partner": { "stars": 5, "comment": "ありがとうございました。" }
+    },
+    {
+      "role": "sell", "partner": "haru", "seed_item": "ユニクロ ウルトラライトダウン",
+      "min_price": 1500, "price": 1700, "want": "秋に着られる軽いダウン", "want_summary": "薄手のライトダウン", "want_max": 2500,
+      "shipping_method": "nekopos", "status": "delivered", "days_ago": 16, "ship_hours": 20, "receive_hours": 55,
+      "messages": [
+        { "from": "me", "hours": 1, "text": "ご購入ありがとうございます。明日ネコポスで発送します。" },
+        { "from": "partner", "hours": 56, "text": "受け取りました。ありがとうございました。" }
+      ],
+      "rating_me": { "stars": 5, "comment": "ありがとうございました。" },
+      "rating_partner": { "stars": 5, "comment": "すぐに発送していただきました。" }
+    },
+    {
+      "role": "sell", "partner": "takenoko", "seed_item": "コーヒーミル 手挽き",
+      "min_price": 1500, "price": 1600, "want": "手挽きのコーヒーミル", "want_summary": "手挽きのコーヒーミル", "want_max": 2500,
+      "shipping_method": "takkyubin", "status": "shipped", "days_ago": 4, "ship_hours": 20,
+      "messages": [
+        { "from": "partner", "hours": 0.5, "text": "購入しました。よろしくお願いします。" },
+        { "from": "me", "hours": 20, "text": "本日、宅急便で発送しました。到着まで少々お待ちください。" }
+      ]
+    },
+    {
+      "role": "buy", "partner": "ken", "seed_item": "BenQ ScreenBar モニターライト",
+      "min_price": 7000, "price": 7400, "want": "モニターの上に置けるライトがほしい", "want_summary": "モニター掛けのライト", "want_max": 8500,
+      "shipping_method": "takkyubin", "status": "shipped", "days_ago": 3, "ship_hours": 22,
+      "messages": [
+        { "from": "me", "hours": 0.5, "text": "購入しました。よろしくお願いします。" },
+        { "from": "partner", "hours": 3, "text": "ご購入ありがとうございます！明日の午前中に発送予定です。" },
+        { "from": "partner", "hours": 22, "text": "本日、宅急便で発送しました。到着まで1〜2日ほどかかります。" },
+        { "from": "me", "hours": 24, "text": "ありがとうございます。届いたら確認します。" },
+        { "from": "partner", "hours": 46, "text": "念のためお伝えすると、USB の給電ケーブルも同じ箱に入れています。もし入っていなければ教えてください。" }
+      ]
+    },
+    {
+      "role": "sell", "partner": "misaki", "seed_item": "Sony MDR-7506 モニターヘッドホン",
+      "min_price": 7000, "price": 7500, "want": "宅録に使うモニターヘッドホン", "want_summary": "宅録用のモニターヘッドホン", "want_max": 9000,
+      "shipping_method": "takkyubin", "status": "awaiting_shipment", "days_ago": 1.2,
+      "messages": [
+        { "from": "partner", "hours": 0.3, "text": "購入させていただきました。よろしくお願いします。" },
+        { "from": "me", "hours": 2, "text": "ご購入ありがとうございます。明日発送する予定です。" },
+        { "from": "partner", "hours": 20, "text": "ありがとうございます。念のため、イヤーパッドに破れや汚れがないか教えていただけますか？あと、ケースは付いていますか？" }
+      ]
+    }
+  ]
+}
