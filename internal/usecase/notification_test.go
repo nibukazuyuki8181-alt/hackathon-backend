@@ -66,7 +66,7 @@ func TestSendEmail(t *testing.T) {
 	if len(mailer.sent) != 1 || mailer.to[0] != "a@example.com" {
 		t.Fatalf("sent = %+v to %v", mailer.sent, mailer.to)
 	}
-	if !strings.Contains(mailer.sent[0].Body, "https://app.example/negotiations/7/review") || !strings.Contains(mailer.sent[0].Subject, "金額がまとまりました") {
+	if !strings.Contains(mailer.sent[0].Body, "https://app.example/negotiations/7/review") || !strings.Contains(mailer.sent[0].Subject, "金額がまとまり、候補に加わりました") {
 		t.Errorf("mail = %+v", mailer.sent[0])
 	}
 }

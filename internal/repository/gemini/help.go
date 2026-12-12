@@ -11,7 +11,7 @@ import (
 
 const (
 	// HelpAskPromptVersion は、使い方の質問に答えるプロンプトの版。
-	HelpAskPromptVersion = "help_ask.v2"
+	HelpAskPromptVersion = "help_ask.v3"
 	// HelpGuideVersion は、答えの根拠にする文書（アプリの使い方と決まり）の版。
 	HelpGuideVersion = "help_guide.v2"
 )

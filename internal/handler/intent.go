@@ -105,7 +105,15 @@ func (h *intentHandler) parse(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"conditions": toConditionsBody(p.Conditions), "budget_hint": p.BudgetHint,
-		"restriction": toRestrictionBody(p.Restriction)})
+		"restriction": toRestrictionBody(p.Restriction), "issue": toIssueBody(p.Issue)})
+}
+
+// toIssueBody は、探しものとして受け付けない理由（受け付けるときは null）。画面は code から自分の文を出す
+func toIssueBody(i domain.IntentIssue) any {
+	if !i.Blocking() {
+		return nil
+	}
+	return map[string]string{"code": string(i), "message": i.Message()}
 }
 
 func (h *intentHandler) create(w http.ResponseWriter, r *http.Request) {

@@ -10,7 +10,7 @@ import (
 )
 
 // ParseIntentPromptVersion は、探しものの文章を条件に直すプロンプトの版。
-const ParseIntentPromptVersion = "parse_intent.v6"
+const ParseIntentPromptVersion = "parse_intent.v7"
 
 var intentTmpl = template.Must(template.ParseFS(prompts.FS, ParseIntentPromptVersion+".txt"))
 
@@ -61,8 +61,9 @@ func intentSchema(categories []domain.Category) map[string]any {
 			"desired_condition":     base["condition"],
 			"summary":               map[string]any{"type": "string"},
 			"budget_yen":            map[string]any{"type": "integer"},
+			"issue":                 map[string]any{"type": "string", "enum": issueEnum()},
 		},
-		"required": []string{"category", "required", "preferred", "desired_condition", "summary", "budget_yen", "restriction_code", "restriction_certainty"},
+		"required": []string{"issue", "category", "required", "preferred", "desired_condition", "summary", "budget_yen", "restriction_code", "restriction_certainty"},
 	}
 }
 
@@ -81,6 +82,7 @@ func (c *Client) ParseIntent(ctx context.Context, in domain.ParseIntentInput) (d
 		BudgetYen        int64              `json:"budget_yen"`
 		RestrictionCode  string             `json:"restriction_code"`
 		RestrictionCert  string             `json:"restriction_certainty"`
+		Issue            string             `json:"issue"`
 	}
 	parts := []part{textPart("購入者の文章（データ）:\n<<<\n" + data(strings.TrimSpace(in.Text)) + "\n>>>")}
 	if err := c.generateReading(ctx, parseHedgeAfter, system, parts, intentSchema(in.Categories), &out); err != nil {
@@ -89,6 +91,14 @@ func (c *Client) ParseIntent(ctx context.Context, in domain.ParseIntentInput) (d
 	return domain.RawIntentConditions{
 		CategoryName: out.Category, Required: out.Required, Preferred: out.Preferred,
 		DesiredCondition: out.DesiredCondition, Summary: out.Summary, BudgetYen: out.BudgetYen,
-		RestrictionCode: out.RestrictionCode, RestrictionCertainty: out.RestrictionCert,
+		RestrictionCode: out.RestrictionCode, RestrictionCertainty: out.RestrictionCert, Issue: out.Issue,
 	}, nil
+}
+
+func issueEnum() []string {
+	out := make([]string, 0, len(domain.IntentIssues))
+	for _, i := range domain.IntentIssues {
+		out = append(out, string(i))
+	}
+	return out
 }

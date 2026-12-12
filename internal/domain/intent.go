@@ -118,6 +118,7 @@ type ParsedIntent struct {
 	Conditions  IntentConditions
 	BudgetHint  *uint32
 	Restriction Restriction // 出品禁止物のルールの判定（探しものには block だけを使う）
+	Issue       IntentIssue // 探しものとして受け付けない理由（none なら受け付ける）
 }
 
 // RawIntentConditions は AI が返したそのままの条件。NormalizeIntent で検証してから使う。
@@ -128,6 +129,8 @@ type RawIntentConditions struct {
 	DesiredCondition string
 	Summary          string
 	BudgetYen        int64
+	// 探しものとして受け付けない理由（決まった code か none。DecideIntentIssue で Go の照合と合わせて決める）
+	Issue string
 	// 出品禁止物のルールの分類（決まった code か none）と確かさ（clear / possible）
 	RestrictionCode      string
 	RestrictionCertainty string

@@ -69,6 +69,7 @@ type fakeAI struct {
 	pse                    bool   // 写真に PSE マークが写っている
 	calls                  int    // 写真の読み取りを呼んだ回数
 	description            string // AI が作った説明文の下書き
+	issue                  string // 探しものとして受け付けない理由の、AI の判定
 }
 
 func (f *fakeAI) AnalyzeItem(_ context.Context, in domain.AnalyzeInput) (domain.RawAnalyzeResult, error) {
@@ -81,7 +82,7 @@ func (f *fakeAI) AnalyzeItem(_ context.Context, in domain.AnalyzeInput) (domain.
 
 func (f *fakeAI) ParseIntent(_ context.Context, in domain.ParseIntentInput) (domain.RawIntentConditions, error) {
 	return domain.RawIntentConditions{CategoryName: "充電器・モバイルバッテリー", Required: []domain.Criterion{{Key: "brand", Op: domain.OpEq, Value: "Anker"}},
-		DesiredCondition: "good", Summary: in.Text, BudgetYen: 7000, RestrictionCode: f.restriction, RestrictionCertainty: f.certainty}, f.err
+		DesiredCondition: "good", Summary: in.Text, BudgetYen: 7000, RestrictionCode: f.restriction, RestrictionCertainty: f.certainty, Issue: f.issue}, f.err
 }
 
 func (f *fakeAI) JudgeMatch(_ context.Context, in domain.JudgeMatchInput) (domain.MatchJudgement, error) {
