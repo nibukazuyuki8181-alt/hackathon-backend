@@ -25,7 +25,7 @@ func TestHistory_FillDemoAccount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Trades != 11 || res.Partners != 6 || res.Skipped {
+	if res.Trades != 11 || res.Partners != 6 || res.Skipped || res.Listings != 6 {
 		t.Fatalf("result = %+v", res)
 	}
 
@@ -72,9 +72,35 @@ func TestHistory_FillDemoAccount(t *testing.T) {
 		t.Fatalf("created_at = %v, %v", created, err)
 	}
 
-	// 2回目は入れない
+	// 出品中の商品が6件。相手探しの job は積まない（相手役が自動で買って売れてしまわないように）。写真と、過去の日付が付いている
+	var active, matchJobs, photos int
+	if err := w.db.QueryRow(`SELECT COUNT(*) FROM items WHERE owner_id = ? AND status = 'active' AND created_at < UTC_TIMESTAMP(3) - INTERVAL 12 HOUR`, demo.ID).Scan(&active); err != nil || active != 6 {
+		t.Fatalf("active listings = %d, %v", active, err)
+	}
+	if err := w.db.QueryRow(`SELECT COUNT(*) FROM jobs WHERE type = 'match_item'`).Scan(&matchJobs); err != nil || matchJobs != 0 {
+		t.Fatalf("match jobs = %d, %v", matchJobs, err)
+	}
+	if err := w.db.QueryRow(`SELECT COUNT(*) FROM item_images i JOIN items it ON it.id = i.item_id WHERE it.owner_id = ? AND it.status = 'active'`, demo.ID).Scan(&photos); err != nil || photos != 6 {
+		t.Fatalf("listing photos = %d, %v", photos, err)
+	}
+	// 自分の出品の一覧（売るタブ）に出る
+	mine, err := NewItemRepository(w.db).ListByOwner(w.ctx, demo.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := 0
+	for _, it := range mine {
+		if it.Status == domain.ItemActive {
+			listed++
+		}
+	}
+	if listed != 6 {
+		t.Fatalf("listed = %d of %d", listed, len(mine))
+	}
+
+	// 2回目は入れない（取引も出品も）
 	again, err := uc.Fill(w.ctx, demo.Email)
-	if err != nil || !again.Skipped || again.Trades != 0 {
+	if err != nil || !again.Skipped || again.Trades != 0 || again.Listings != 0 {
 		t.Fatalf("second fill = %+v, %v", again, err)
 	}
 }

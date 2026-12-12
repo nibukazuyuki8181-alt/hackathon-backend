@@ -83,6 +83,45 @@ func (r *HistoryRepository) Insert(ctx context.Context, trades []domain.HistoryT
 	})
 }
 
+// InsertListings は、出品中の商品を入れる（相手探しの job は積まない）。同じ名前の出品中の商品があれば飛ばす。
+func (r *HistoryRepository) InsertListings(ctx context.Context, listings []domain.HistoryListing) (int, error) {
+	n := 0
+	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
+		n = 0
+		for _, l := range listings {
+			var exists bool
+			if err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM items WHERE owner_id = ? AND name = ? AND status = 'active')`, l.OwnerID, l.ItemName).Scan(&exists); err != nil {
+				return err
+			}
+			if exists {
+				continue
+			}
+			at := l.ListedAt.UTC()
+			res, err := tx.ExecContext(ctx, "INSERT INTO items (owner_id, category_id, name, `condition`, description, min_price, negotiation_style, shipping_method, shipping_payer, status, accept_offers, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'seller', 'active', TRUE, ?, ?)",
+				l.OwnerID, l.CategoryID, l.ItemName, string(l.Condition), nullString(l.Description), l.MinPrice, string(l.NegotiationStyle), string(l.ShippingMethod), at, at)
+			if err != nil {
+				return fmt.Errorf("listing %q: %w", l.ItemName, err)
+			}
+			itemID, _ := res.LastInsertId()
+			if l.ImageObject != "" {
+				if _, err := tx.ExecContext(ctx, `INSERT INTO item_images (item_id, owner_id, object_name, kind, sort_order, created_at) VALUES (?, ?, ?, 'main', 0, ?)`,
+					itemID, l.OwnerID, l.ImageObject, at); err != nil {
+					return fmt.Errorf("listing image: %w", err)
+				}
+			}
+			for k, v := range l.Attributes {
+				if _, err := tx.ExecContext(ctx, "INSERT INTO item_attributes (item_id, `key`, value, verification_status, source, updated_at) VALUES (?, ?, ?, 'user_confirmed', 'user', ?)",
+					itemID, k, v, at); err != nil {
+					return fmt.Errorf("listing attribute: %w", err)
+				}
+			}
+			n++
+		}
+		return nil
+	})
+	return n, err
+}
+
 func insertHistoryTrade(ctx context.Context, tx *sql.Tx, t domain.HistoryTrade) error {
 	if t.Status != domain.OrderDelivered && t.Status != domain.OrderShipped && t.Status != domain.OrderAwaitingShipment {
 		return fmt.Errorf("unsupported status %q", t.Status)

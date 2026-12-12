@@ -23,6 +23,7 @@ type historyFile struct {
 	Rename   map[string]string         `json:"rename"`
 	Partners map[string]historyPartner `json:"partners"`
 	Trades   []historyEntry            `json:"trades"`
+	Listings []historyListing          `json:"listings"`
 }
 
 type historyPartner struct {
@@ -60,8 +61,18 @@ type historyStars struct {
 }
 
 // HistoryResult は、入れたものの数。
+// historyListing は、出品中の商品1件（seed_demo.json の商品を使う）。
+type historyListing struct {
+	SeedItem       string  `json:"seed_item"`
+	MinPrice       uint32  `json:"min_price"`
+	Style          string  `json:"style"`
+	ShippingMethod string  `json:"shipping_method"`
+	DaysAgo        float64 `json:"days_ago"`
+}
+
 type HistoryResult struct {
 	Trades   int      `json:"trades"`
+	Listings int      `json:"listings"`
 	Skipped  bool     `json:"skipped,omitempty"`
 	Renamed  []string `json:"renamed,omitempty"`
 	Partners int      `json:"partners"`
@@ -99,6 +110,9 @@ func NewHistoryUsecase(users interface {
 	if _, err := u.plan(time.Now(), 1, map[string]uint64{}, "", nil); err != nil {
 		return nil, err
 	}
+	if _, err := u.planListings(time.Now(), 1, nil); err != nil {
+		return nil, err
+	}
 	return u, nil
 }
 
@@ -129,14 +143,6 @@ func (u *HistoryUsecase) Fill(ctx context.Context, email string) (HistoryResult,
 		all = append(all, id)
 	}
 	res.Partners = len(ids)
-	done, err := u.repo.HasTradesWith(ctx, user.ID, all)
-	if err != nil {
-		return res, err
-	}
-	if done {
-		res.Skipped = true
-		return res, nil
-	}
 	cats, err := u.categories.List(ctx)
 	if err != nil {
 		return res, err
@@ -146,6 +152,22 @@ func (u *HistoryUsecase) Fill(ctx context.Context, email string) (HistoryResult,
 		if c.Leaf {
 			byName[c.Name] = uint32(c.ID)
 		}
+	}
+	// 出品中の商品（12/12）。取引の履歴とは別に、毎回入れる（同じ名前の出品中の商品があれば飛ばすので、増えない）
+	listings, err := u.planListings(now, user.ID, byName)
+	if err != nil {
+		return res, err
+	}
+	if res.Listings, err = u.repo.InsertListings(ctx, listings); err != nil {
+		return res, err
+	}
+	done, err := u.repo.HasTradesWith(ctx, user.ID, all)
+	if err != nil {
+		return res, err
+	}
+	if done {
+		res.Skipped = true
+		return res, nil
 	}
 	trades, err := u.plan(now, user.ID, ids, user.DisplayName, byName)
 	if err != nil {
@@ -159,6 +181,34 @@ func (u *HistoryUsecase) Fill(ctx context.Context, email string) (HistoryResult,
 	}
 	res.Trades = len(trades)
 	return res, nil
+}
+
+// planListings は、出品中の商品の見本を作る。cats が nil なら、分類は確かめない（作るときの検証用）。
+func (u *HistoryUsecase) planListings(now time.Time, me uint64, cats map[string]uint32) ([]domain.HistoryListing, error) {
+	out := make([]domain.HistoryListing, 0, len(u.data.Listings))
+	for i, e := range u.data.Listings {
+		s, ok := u.seed[e.SeedItem]
+		if !ok {
+			return nil, fmt.Errorf("listing[%d]: no seed item %q", i, e.SeedItem)
+		}
+		l := domain.HistoryListing{
+			OwnerID: me, ItemName: s.Name, Condition: domain.Condition(s.Condition), Description: s.Description, Attributes: s.Attributes, ImageObject: s.Image,
+			MinPrice: e.MinPrice, NegotiationStyle: domain.NegotiationStyle(e.Style), ShippingMethod: domain.ShippingMethod(e.ShippingMethod),
+			ListedAt: now.Add(-time.Duration(e.DaysAgo * 24 * float64(time.Hour))),
+		}
+		if !l.NegotiationStyle.Valid() || !l.ShippingMethod.Valid() || l.MinPrice < domain.MinPrice || e.DaysAgo <= 0 {
+			return nil, fmt.Errorf("listing[%d]: invalid %+v", i, e)
+		}
+		if cats != nil {
+			id, ok := cats[s.Category]
+			if !ok {
+				return nil, fmt.Errorf("listing[%d]: category must be a leaf: %q", i, s.Category)
+			}
+			l.CategoryID = id
+		}
+		out = append(out, l)
+	}
+	return out, nil
 }
 
 func (u *HistoryUsecase) maxDaysAgo() float64 {

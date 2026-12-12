@@ -11,6 +11,14 @@
     "ken": { "email": "history-ken@wanted.example", "display_name": "Ken", "bio": "デモ用の見本のアカウントです。" },
     "misaki": { "email": "history-misaki@wanted.example", "display_name": "みさき", "bio": "デモ用の見本のアカウントです。" }
   },
+  "listings": [
+    { "seed_item": "OLYMPUS PEN E-PL9 レンズキット", "min_price": 24000, "style": "balanced", "shipping_method": "takkyubin", "days_ago": 12 },
+    { "seed_item": "Canon EF 50mm F1.8 STM", "min_price": 9500, "style": "firm", "shipping_method": "takkyubin", "days_ago": 9 },
+    { "seed_item": "YAMAHA アコースティックギター", "min_price": 8000, "style": "balanced", "shipping_method": "takkyubin", "days_ago": 18 },
+    { "seed_item": "パタゴニア レトロX ジャケット", "min_price": 11000, "style": "balanced", "shipping_method": "takkyubin", "days_ago": 6 },
+    { "seed_item": "可変式ダンベル 20kg", "min_price": 5500, "style": "quick", "shipping_method": "takkyubin", "days_ago": 3 },
+    { "seed_item": "ミステリー小説 文庫 5冊セット", "min_price": 800, "style": "quick", "shipping_method": "nekopos", "days_ago": 0.8 }
+  ],
   "trades": [
     {
       "role": "buy", "partner": "yuki", "seed_item": "Logicool MX Master 3",
