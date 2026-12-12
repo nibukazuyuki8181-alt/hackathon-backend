@@ -60,12 +60,21 @@ func (u *IntentUsecase) Parse(ctx context.Context, user domain.User, text string
 	parsed := domain.NormalizeIntent(raw, cats)
 	// 出品禁止物のルール: 探しものには block だけを使う（AI の判定と、文章・まとめの言葉の照合）
 	parsed.Restriction = domain.DecideIntent(raw.RestrictionCode, raw.RestrictionCertainty, domain.CheckText(text, parsed.Conditions.Summary))
+	// 探しものとして受け付けない文（AI への指示・無料で欲しい・あいさつ など）は、理由を返して画面がチャットで伝える
+	parsed.Issue = domain.DecideIntentIssue(raw.Issue, text, raw.BudgetYen)
+	if parsed.Issue.Blocking() {
+		slog.InfoContext(ctx, "intent issue", "user_id", user.ID, "issue", string(parsed.Issue), "ai", raw.Issue)
+	}
 	return parsed, nil
 }
 
 // checkIntentRestriction は、取引できないものを探す登録を断る（422 prohibited_intent）。
 // 文章と、条件（まとめ・値）の言葉を照らす。
 func checkIntentRestriction(text string, c domain.IntentConditions) error {
+	// AI への指示や、無料で欲しいという文は、登録でも断る（言葉の照合だけ。AI は使わない）
+	if issue := domain.DetectIntentIssue(text); issue.Blocking() {
+		return domain.NewError(domain.KindUnprocessable, "intent_issue", issue.Message())
+	}
 	texts := []string{text, c.Summary}
 	for _, cr := range append(append([]domain.Criterion{}, c.Required...), c.Preferred...) {
 		texts = append(texts, cr.Label+" "+cr.Value)
