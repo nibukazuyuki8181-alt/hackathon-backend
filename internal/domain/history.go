@@ -46,6 +46,22 @@ type HistoryTrade struct {
 	Notices  []HistoryNotice
 }
 
+// HistoryListing は、デモ用アカウントに入れる、出品中の商品1件（12/12）。
+// ふつうの出品と違い、相手探し（match_item）の job は積まない（相手役が自動で買って、すぐ売れてしまわないように）。
+type HistoryListing struct {
+	OwnerID          uint64
+	CategoryID       uint32
+	ItemName         string
+	Condition        Condition
+	Description      string
+	Attributes       map[string]string
+	ImageObject      string
+	MinPrice         uint32
+	NegotiationStyle NegotiationStyle
+	ShippingMethod   ShippingMethod
+	ListedAt         time.Time
+}
+
 // HistoryMove は、交渉係どうしのやりとり1手。
 type HistoryMove struct {
 	Side    Side
@@ -89,6 +105,8 @@ type HistoryRepository interface {
 	Insert(ctx context.Context, trades []HistoryTrade) error
 	// SetCreatedAtNoLaterThan は、会員の登録日を since より後なら since にする（数か月使っている様子に合わせる）。
 	SetCreatedAtNoLaterThan(ctx context.Context, userID uint64, since time.Time) error
+	// InsertListings は、出品中の商品を入れる。同じ名前の出品中の商品がすでにあれば入れない。入れた数を返す。
+	InsertListings(ctx context.Context, listings []HistoryListing) (int, error)
 	// RenameUser は、表示名を変える（相手役の名前の変更用）。
 	RenameUser(ctx context.Context, email, displayName string) error
 }
